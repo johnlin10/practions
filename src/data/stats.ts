@@ -167,12 +167,20 @@ function diffDays(a: string, b: string): number {
   return Math.round((db - da) / (24 * 60 * 60 * 1000))
 }
 
-/** 依當日作答題數對應熱力圖色階（0–4）。 */
-export function heatmapLevel(answered: number): HeatmapLevel {
+// 熱力圖動態色階基準下限：避免剛開始只做幾題就顯示最深色
+const HEATMAP_MIN_PEAK = 100
+
+/** 依當日作答題數與區間最高題數對應熱力圖色階（0–4）。 */
+export function heatmapLevel(
+  answered: number,
+  peak: number = HEATMAP_MIN_PEAK,
+): HeatmapLevel {
   if (answered <= 0) return 0
-  if (answered <= 15) return 1
-  if (answered <= 40) return 2
-  if (answered <= 80) return 3
+  const scale = Math.max(peak, HEATMAP_MIN_PEAK)
+  const ratio = answered / scale
+  if (ratio <= 0.15) return 1
+  if (ratio <= 0.35) return 2
+  if (ratio <= 0.65) return 3
   return 4
 }
 
@@ -191,6 +199,7 @@ export function buildHeatmap(
   const months: HeatmapMonthLabel[] = []
   let prevMonth = -1
   let totalAnsweredInRange = 0
+  let maxAnsweredInRange = 0
 
   for (let w = 0; w < weekCount; w++) {
     const column: HeatmapCell[] = []
@@ -202,7 +211,10 @@ export function buildHeatmap(
       const activity = isFuture ? undefined : dailyActivity.get(date)
       const answered = activity?.answered ?? 0
       const sessions = activity?.sessions ?? 0
-      if (!isFuture) totalAnsweredInRange += answered
+      if (!isFuture) {
+        totalAnsweredInRange += answered
+        if (answered > maxAnsweredInRange) maxAnsweredInRange = answered
+      }
 
       // 月份標籤以該週第一個出現的新月份為主（1 號或首欄）
       const monthNum = Number(date.slice(5, 7))
@@ -216,7 +228,7 @@ export function buildHeatmap(
         date,
         answered,
         sessions,
-        level: isFuture ? 0 : heatmapLevel(answered),
+        level: 0,
         isToday: date === today,
         isFuture,
       })
@@ -235,6 +247,16 @@ export function buildHeatmap(
     }
 
     weeks.push(column)
+  }
+
+  // 依顯示範圍內的單日最高題數動態計算色階，拉開輕度與高強度練習日的層次
+  const peak = Math.max(maxAnsweredInRange, HEATMAP_MIN_PEAK)
+  for (const column of weeks) {
+    for (const cell of column) {
+      if (!cell.isFuture) {
+        cell.level = heatmapLevel(cell.answered, peak)
+      }
+    }
   }
 
   return { weeks, months, totalAnsweredInRange }

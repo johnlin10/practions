@@ -247,20 +247,28 @@ describe('collectLearningStats', () => {
 })
 
 describe('buildHeatmap & heatmapLevel', () => {
-  it('依作答題數切分 0–4 五個色階', () => {
+  it('依基準上限動態切分 0–4 五個色階（預設基準 100 題）', () => {
     expect(heatmapLevel(0)).toBe(0)
     expect(heatmapLevel(1)).toBe(1)
     expect(heatmapLevel(15)).toBe(1)
     expect(heatmapLevel(16)).toBe(2)
-    expect(heatmapLevel(40)).toBe(2)
-    expect(heatmapLevel(41)).toBe(3)
-    expect(heatmapLevel(80)).toBe(3)
-    expect(heatmapLevel(81)).toBe(4)
+    expect(heatmapLevel(35)).toBe(2)
+    expect(heatmapLevel(36)).toBe(3)
+    expect(heatmapLevel(65)).toBe(3)
+    expect(heatmapLevel(66)).toBe(4)
+
+    // 高刷題量（最高 360 題）時能清楚區分輕、中、重度練習日
+    expect(heatmapLevel(30, 360)).toBe(1)
+    expect(heatmapLevel(90, 360)).toBe(2)
+    expect(heatmapLevel(180, 360)).toBe(3)
+    expect(heatmapLevel(360, 360)).toBe(4)
   })
 
-  it('產生指定週數的 7 天欄位並正確標記今天與未來日期', () => {
+  it('產生指定週數的 7 天欄位並依區間最高題數動態計算色階', () => {
     const daily = new Map([
-      ['2026-12-10', { date: '2026-12-10', answered: 45, sessions: 2 }],
+      ['2026-12-08', { date: '2026-12-08', answered: 90, sessions: 3 }],
+      ['2026-12-09', { date: '2026-12-09', answered: 180, sessions: 6 }],
+      ['2026-12-10', { date: '2026-12-10', answered: 360, sessions: 14 }],
     ])
     // 2026-12-10 為週四（getDay() === 4）
     const heatmap = buildHeatmap(daily, new Date('2026-12-10T15:00:00'), 10)
@@ -268,17 +276,19 @@ describe('buildHeatmap & heatmapLevel', () => {
     expect(heatmap.weeks.every((w) => w.length === 7)).toBe(true)
 
     const lastWeek = heatmap.weeks[9]
+    expect(lastWeek[2]).toMatchObject({ date: '2026-12-08', level: 2 })
+    expect(lastWeek[3]).toMatchObject({ date: '2026-12-09', level: 3 })
     expect(lastWeek[4]).toMatchObject({
       date: '2026-12-10',
-      answered: 45,
-      sessions: 2,
-      level: 3,
+      answered: 360,
+      sessions: 14,
+      level: 4,
       isToday: true,
       isFuture: false,
     })
     expect(lastWeek[5].isFuture).toBe(true)
     expect(lastWeek[6].isFuture).toBe(true)
-    expect(heatmap.totalAnsweredInRange).toBe(45)
+    expect(heatmap.totalAnsweredInRange).toBe(630)
   })
 })
 
