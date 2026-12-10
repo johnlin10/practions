@@ -98,6 +98,13 @@
         }
       }
 
+      // 危險操作（刪除帳號）：使用紅色文字與圖示警示
+      &.danger {
+        > p {
+          color: var(--danger-text-color);
+        }
+      }
+
       > p {
         display: flex;
         align-items: center;
@@ -145,123 +152,6 @@
       &.font-size-item {
         flex-wrap: wrap;
         gap: 8px 12px;
-      }
-
-      // 已登入的帳號資訊列（頭像、暱稱、Email、同步狀態）
-      &.account-profile {
-        gap: 8px;
-        padding: 14px 12px;
-
-        .account-identity {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          min-width: 0;
-          flex: 1;
-          border-radius: 0;
-
-          > .avatar {
-            width: 2.25rem;
-            height: 2.25rem;
-            border-radius: 50%;
-            object-fit: cover;
-            flex-shrink: 0;
-            border: 2px solid var(--divider-color);
-          }
-
-          > .avatar-icon {
-            font-size: 2.25rem;
-            color: var(--text-muted-color);
-            flex-shrink: 0;
-          }
-        }
-
-        .account-names {
-          display: flex;
-          flex-direction: column;
-          min-width: 0;
-          gap: 1px;
-          border-radius: 0;
-
-          > .account-name {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--foreground-900);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-
-          > .account-sub {
-            font-size: 0.75rem;
-            color: var(--text-muted-color);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-          }
-        }
-
-        > .sync-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
-          flex-shrink: 0;
-          padding: 2px 8px 2px 6px;
-          border: 2px solid var(--divider-color);
-          border-radius: 999px;
-          font-size: 0.75rem;
-          color: var(--text-muted-color);
-
-          > .icon {
-            font-size: 0.95rem;
-          }
-        }
-      }
-
-      // 已登入的精簡 3 欄數據摘要（純展示）
-      &.account-stats {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        padding: 12px;
-
-        .account-stat {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 2px;
-          min-width: 0;
-          text-align: center;
-          border-radius: 0;
-
-          > .account-stat-value {
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: var(--foreground-900);
-            font-variant-numeric: tabular-nums;
-            line-height: 1.2;
-
-            > small {
-              margin-left: 1px;
-              font-size: 0.72rem;
-              font-weight: 600;
-              color: var(--text-muted-color);
-            }
-          }
-
-          > .account-stat-label {
-            font-size: 0.72rem;
-            color: var(--text-muted-color);
-          }
-
-          &.hot > .account-stat-value {
-            color: var(--primary-color);
-
-            > small {
-              color: var(--primary-color);
-            }
-          }
-        }
       }
       > .icon {
         font-size: 1.2rem;

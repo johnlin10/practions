@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 import '../Settings/Settings.scss'
-import './Stats.scss'
+import './Me.scss'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
@@ -25,7 +25,10 @@ import {
 } from '@/data/stats'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { dueToday, useWrongQuestions } from '@/data/wrongQuestions'
+import { useNewVersion } from '@/utils/serviceWorker'
 import { showAlert } from '@/utils/dialog'
+import { GUIDE_PATH } from '@/pages/Guide/meta'
+import { TRANSFER_PATH } from '@/pages/Transfer/meta'
 
 const SYNC_LABELS = {
   synced: { icon: 'check', label: '已同步' },
@@ -44,8 +47,34 @@ const MAX_HEATMAP_WEEKS = 52
 
 function computeFitWeeks(width: number): number {
   if (!Number.isFinite(width) || width <= 0) return HEATMAP_WEEKS
-  const fit = Math.floor((width + HEATMAP_GAP) / (HEATMAP_CELL_BASE + HEATMAP_GAP))
+  const fit = Math.floor(
+    (width + HEATMAP_GAP) / (HEATMAP_CELL_BASE + HEATMAP_GAP),
+  )
   return Math.max(MIN_HEATMAP_WEEKS, Math.min(MAX_HEATMAP_WEEKS, fit))
+}
+
+/** Google 標誌（官方配色） */
+function GoogleIcon(): React.ReactElement {
+  return (
+    <svg className="me-google-icon" viewBox="0 0 48 48" aria-hidden="true">
+      <path
+        fill="#EA4335"
+        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+      />
+      <path
+        fill="#4285F4"
+        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+      />
+      <path
+        fill="#34A853"
+        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+      />
+    </svg>
+  )
 }
 
 /** 近期測驗正確率走勢圖（純 SVG，不引入外部圖表套件） */
@@ -178,12 +207,13 @@ function ScoreTrendChart({
 }
 
 /**
- * [page] Stats page
- * 學習統計（僅限已登入）：個人檔案、暱稱編輯、總覽指標、GitHub 風格熱力圖、測驗走勢與各科表現
+ * [page] Me page
+ * 我的：個人檔案、暱稱編輯與完整學習統計；右上角進入「設定」
  */
-function Stats(): React.ReactElement {
+function Me(): React.ReactElement {
   const slideTo = useSlideNavigate()
   const auth = useAuth()
+  const newVersion = useNewVersion()
   const signedIn = auth.status === 'signed-in'
   const ready = useHistoryReady()
   const stats = useLearningStats()
@@ -238,9 +268,7 @@ function Stats(): React.ReactElement {
     setNicknameOpen(true)
   }
 
-  const handleSaveNickname = async (
-    e?: React.FormEvent,
-  ): Promise<void> => {
+  const handleSaveNickname = async (e?: React.FormEvent): Promise<void> => {
     e?.preventDefault()
     if (savingNickname) return
     setSavingNickname(true)
@@ -315,15 +343,18 @@ function Stats(): React.ReactElement {
   return (
     <div className="page">
       <div className="page-container">
-        <h1>
-          <SlideLink
-            direction="pop"
-            className="pre-path no-style"
-            to="/settings"
-          >
-            設定 /
-          </SlideLink>{' '}
-          學習統計
+        {/* 標題列右上角「設定 >」，樣式同測驗與練習頁的「紀錄 >」 */}
+        <h1 className="quiz-to-history">
+          我的
+          <SlideLink to="/settings" className="no-style">
+            {newVersion !== null && (
+              <span className="me-update-dot" aria-label="有新版本" />
+            )}
+            <p>設定</p>
+            <span className="material-symbols-rounded" aria-hidden="true">
+              chevron_right
+            </span>
+          </SlideLink>
         </h1>
 
         <div className="stats-page">
@@ -332,38 +363,114 @@ function Stats(): React.ReactElement {
               <p>正在確認登入狀態…</p>
             </div>
           ) : !signedIn || isLegacySite ? (
-            <div className="stats-empty-card">
-              <span
-                className="material-symbols-rounded stats-empty-icon"
-                aria-hidden="true"
-              >
-                bar_chart
-              </span>
-              <h2>登入後查看學習統計</h2>
-              <p>
-                {isLegacySite
-                  ? '登入與學習統計只在新網址 practions.app 提供。'
-                  : '使用 Google 帳號登入後，即可查看作答熱力圖、測驗分數走勢與各題庫表現。'}
-              </p>
-              <div className="stats-empty-actions">
+            <>
+              <div className="stats-empty-card">
+                <span
+                  className="material-symbols-rounded stats-empty-icon"
+                  aria-hidden="true"
+                >
+                  {isLegacySite ? 'swap_horiz' : 'bar_chart'}
+                </span>
+                <h2>
+                  {isLegacySite ? '請前往新網址登入' : '登入查看學習統計'}
+                </h2>
+                <p>
+                  {isLegacySite
+                    ? '登入與個人學習統計只在新網址 practions.app 提供，請先轉移測驗紀錄。'
+                    : '使用 Google 帳號登入後，測驗紀錄會自動同步到雲端，並顯示每日活躍熱力圖、測驗分數走勢與各題庫表現。'}
+                </p>
+                <div className="stats-empty-actions">
+                  {isLegacySite ? (
+                    <>
+                      <button
+                        type="button"
+                        className="stats-primary-btn"
+                        onClick={() => slideTo(TRANSFER_PATH)}
+                      >
+                        如何轉移資料
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          window.open('https://practions.app', '_blank')
+                        }
+                      >
+                        前往 practions.app
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      className="me-google-btn"
+                      disabled={authBusy}
+                      onClick={() => void handleSignIn()}
+                    >
+                      <GoogleIcon />
+                      使用 Google 登入
+                    </button>
+                  )}
+                </div>
                 {!isLegacySite && (
+                  <p className="me-guest-terms">
+                    登入即表示同意
+                    <SlideLink to="/settings/terms">服務條款</SlideLink>與
+                    <SlideLink to="/settings/privacy">隱私權政策</SlideLink>。
+                  </p>
+                )}
+                {auth.error && <p className="me-auth-error">{auth.error}</p>}
+              </div>
+
+              {/* 訪客快捷列：快速前往偏好設定與使用指南 */}
+              <div className="settings-list me-guest-shortcuts">
+                <div className="settings-list-group">
                   <button
                     type="button"
-                    className="stats-primary-btn"
-                    disabled={authBusy}
-                    onClick={() => void handleSignIn()}
+                    className="settings-list-group-item action"
+                    onClick={() => slideTo('/settings')}
                   >
-                    使用 Google 登入
+                    <p>
+                      <span
+                        className="material-symbols-outlined icon"
+                        aria-hidden="true"
+                      >
+                        settings
+                      </span>
+                      設定
+                    </p>
+                    <p className="info">
+                      主題、輔助功能、紀錄備份
+                      <span
+                        className="material-symbols-rounded icon"
+                        aria-hidden="true"
+                      >
+                        chevron_right
+                      </span>
+                    </p>
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => slideTo('/settings', 'pop')}
-                >
-                  返回設定
-                </button>
+                  <button
+                    type="button"
+                    className="settings-list-group-item action"
+                    onClick={() => slideTo(GUIDE_PATH, 'jump')}
+                  >
+                    <p>
+                      <span
+                        className="material-symbols-outlined icon"
+                        aria-hidden="true"
+                      >
+                        menu_book
+                      </span>
+                      使用指南
+                    </p>
+                    <span
+                      className="material-symbols-rounded icon"
+                      aria-hidden="true"
+                    >
+                      chevron_right
+                    </span>
+                  </button>
+                </div>
               </div>
-            </div>
+            </>
           ) : (
             <>
               {/* 個人標頭卡 */}
@@ -425,6 +532,9 @@ function Stats(): React.ReactElement {
                     </div>
                   </div>
                 </div>
+                {auth.error && (
+                  <p className="me-auth-error profile">{auth.error}</p>
+                )}
               </section>
 
               {!ready ? (
@@ -440,7 +550,9 @@ function Stats(): React.ReactElement {
                     quiz
                   </span>
                   <h2>還沒有練習紀錄</h2>
-                  <p>完成第一次測驗或練習後，這裡就會顯示你的學習統計與熱力圖。</p>
+                  <p>
+                    完成第一次測驗或練習後，這裡就會顯示你的學習統計與熱力圖。
+                  </p>
                   <div className="stats-empty-actions">
                     <button
                       type="button"
@@ -529,11 +641,12 @@ function Stats(): React.ReactElement {
                       </div>
                     </div>
                     <div className="stats-card-body">
-
                       <div
                         className="heatmap-layout"
                         style={
-                          { '--hm-weeks': heatmap.weeks.length } as React.CSSProperties
+                          {
+                            '--hm-weeks': heatmap.weeks.length,
+                          } as React.CSSProperties
                         }
                       >
                         <div className="heatmap-months-row" aria-hidden="true">
@@ -797,7 +910,10 @@ function Stats(): React.ReactElement {
             </>
           }
         >
-          <form className="nickname-form" onSubmit={(e) => void handleSaveNickname(e)}>
+          <form
+            className="nickname-form"
+            onSubmit={(e) => void handleSaveNickname(e)}
+          >
             <label htmlFor="practions-nickname" className="nickname-label">
               在 Practions 顯示的暱稱
             </label>
@@ -832,4 +948,4 @@ function Stats(): React.ReactElement {
   )
 }
 
-export default Stats
+export default Me

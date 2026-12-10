@@ -4,16 +4,7 @@ import packageJson from '../../../package.json'
 import { useQuizHistory } from '@/hooks/useQuizHistory'
 import { downloadBackup, importBackup } from '@/utils/backup'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
-import {
-  deleteAccount,
-  isLegacySite,
-  resolveAccountName,
-  signIn,
-  signOut,
-  useAuth,
-} from '@/data/authStore'
-import { useHistoryReady } from '@/data/historyStore'
-import { useLearningStats } from '@/data/stats'
+import { deleteAccount, signOut, useAuth } from '@/data/authStore'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import { applyUpdate, useNewVersion } from '@/utils/serviceWorker'
 import { GUIDE_PATH } from '@/pages/Guide/meta'
@@ -49,40 +40,9 @@ const FONT_SIZE_OPTIONS: { value: FontSizeSetting; label: string }[] = [
   { value: 'large', label: '較大' },
 ]
 
-// 帳號列的同步狀態
-const SYNC_LABELS = {
-  synced: { icon: 'check', label: '已同步' },
-  syncing: { icon: 'sync', label: '同步中' },
-  offline: { icon: 'cloud_off', label: '離線' },
-} as const
-
-/** Google 標誌（官方配色） */
-function GoogleIcon(): React.ReactElement {
-  return (
-    <svg className="google-icon" viewBox="0 0 48 48" aria-hidden="true">
-      <path
-        fill="#EA4335"
-        d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-      />
-      <path
-        fill="#4285F4"
-        d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-      />
-      <path
-        fill="#34A853"
-        d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-      />
-    </svg>
-  )
-}
-
 /**
  * Settings component
- * 設定頁面，包含測驗記錄管理和開發資訊
+ * 設定頁面，包含偏好設定、測驗紀錄管理和開發資訊
  */
 function Settings(): React.ReactElement {
   // 進出二級畫面時左右淡入淡出
@@ -117,36 +77,18 @@ function Settings(): React.ReactElement {
     updateSettings({ theme: e.target.checked ? 'system' : getSystemTheme() })
   }
 
-  // 帳號：登入後測驗紀錄改存雲端
+  // 帳號：登入狀態用於清除紀錄提示與底部帳號管理（退出登錄、刪除帳號）
   const auth = useAuth()
-  const historyReady = useHistoryReady()
-  const learningStats = useLearningStats()
   // 有新版時為新版的版本號（取得前為空字串）
   const newVersion = useNewVersion()
   const signedIn = auth.status === 'signed-in'
-  const accountName = resolveAccountName(auth)
-  const showEmailSub = Boolean(auth.email && accountName !== auth.email)
-  const showStreakMetric = learningStats.currentStreak > 3
   const [authBusy, setAuthBusy] = useState<boolean>(false)
-  const [avatarFailed, setAvatarFailed] = useState<boolean>(false)
-
-  const handleSignIn = async (): Promise<void> => {
-    if (authBusy || auth.status !== 'guest') return
-    setAuthBusy(true)
-    try {
-      await signIn()
-    } catch (error) {
-      void showAlert((error as Error).message)
-    } finally {
-      setAuthBusy(false)
-    }
-  }
 
   const handleSignOut = async (): Promise<void> => {
     if (authBusy) return
     const ok = await showConfirm('測驗紀錄會保留在雲端，下次登入即可看到。', {
-      title: '確定要登出嗎？',
-      confirmText: '登出',
+      title: '確定要退出登錄嗎？',
+      confirmText: '退出登錄',
     })
     if (!ok) return
     setAuthBusy(true)
@@ -223,215 +165,14 @@ function Settings(): React.ReactElement {
   return (
     <div className="page">
       <div className="page-container">
-        <h1>設定</h1>
+        <h1>
+          <SlideLink direction="pop" className="pre-path no-style" to="/me">
+            我的 /
+          </SlideLink>{' '}
+          設定
+        </h1>
 
         <div className="settings-list">
-          <div className="settings-list-group has-title">
-            <h5>帳號</h5>
-            {isLegacySite ? (
-              <>
-                {/* 先說明為什麼，再依順序列出動作：先轉移紀錄，再前往新網址 */}
-                <div className="settings-list-group-item notice">
-                  <p>
-                    <span
-                      className="material-symbols-outlined icon"
-                      aria-hidden="true"
-                    >
-                      info
-                    </span>
-                    <span>
-                      網址已改為
-                      practions.app，登入功能只在新網址提供。請先轉移測驗紀錄，再到新網址登入。
-                    </span>
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="settings-list-group-item action"
-                  onClick={() => slideTo(TRANSFER_PATH)}
-                >
-                  <p>
-                    <span
-                      className="material-symbols-outlined icon"
-                      aria-hidden="true"
-                    >
-                      swap_horiz
-                    </span>
-                    如何轉移資料
-                  </p>
-                  <span
-                    className="material-symbols-rounded icon"
-                    aria-hidden="true"
-                  >
-                    chevron_right
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="settings-list-group-item action"
-                  onClick={() => openLink('https://practions.app')}
-                >
-                  <p>
-                    <span
-                      className="material-symbols-outlined icon"
-                      aria-hidden="true"
-                    >
-                      open_in_new
-                    </span>
-                    前往新網址 practions.app
-                  </p>
-                </button>
-              </>
-            ) : signedIn ? (
-              <>
-                <div className="settings-list-group-item account-profile">
-                  <div className="account-identity">
-                    {auth.photoURL && !avatarFailed ? (
-                      <img
-                        className="avatar"
-                        src={auth.photoURL}
-                        alt=""
-                        // Google 頭像帶 Referer 時可能被拒
-                        referrerPolicy="no-referrer"
-                        onError={() => setAvatarFailed(true)}
-                      />
-                    ) : (
-                      <span
-                        className="material-symbols-outlined avatar-icon"
-                        aria-hidden="true"
-                      >
-                        account_circle
-                      </span>
-                    )}
-                    <div className="account-names">
-                      <span className="account-name" title={accountName}>
-                        {accountName}
-                      </span>
-                      {showEmailSub && (
-                        <span className="account-sub" title={auth.email}>
-                          {auth.email}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <span className="sync-pill">
-                    <span
-                      className="material-symbols-outlined icon"
-                      aria-hidden="true"
-                    >
-                      {SYNC_LABELS[auth.sync ?? 'syncing'].icon}
-                    </span>
-                    {SYNC_LABELS[auth.sync ?? 'syncing'].label}
-                  </span>
-                </div>
-                {historyReady && (
-                  <div className="settings-list-group-item account-stats">
-                    <div className="account-stat">
-                      <span className="account-stat-value">
-                        {learningStats.totalAnswered.toLocaleString()}
-                        <small>題</small>
-                      </span>
-                      <span className="account-stat-label">累計作答</span>
-                    </div>
-                    <div className="account-stat">
-                      <span className="account-stat-value">
-                        {learningStats.averageQuizScore !== null ? (
-                          <>
-                            {learningStats.averageQuizScore}
-                            <small>%</small>
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </span>
-                      <span className="account-stat-label">測驗平均</span>
-                    </div>
-                    <div
-                      className={`account-stat${showStreakMetric ? ' hot' : ''}`}
-                    >
-                      <span className="account-stat-value">
-                        {showStreakMetric
-                          ? learningStats.currentStreak
-                          : learningStats.activeDays}
-                        <small>天</small>
-                      </span>
-                      <span className="account-stat-label">
-                        {showStreakMetric ? '連續練習' : '練習天數'}
-                      </span>
-                    </div>
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="settings-list-group-item action"
-                  onClick={() => slideTo('/settings/stats')}
-                >
-                  <p>
-                    <span
-                      className="material-symbols-outlined icon"
-                      aria-hidden="true"
-                    >
-                      bar_chart
-                    </span>
-                    學習統計
-                  </p>
-                  <span
-                    className="material-symbols-rounded icon"
-                    aria-hidden="true"
-                  >
-                    chevron_right
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className={`settings-list-group-item action ${
-                    authBusy ? 'disabled' : ''
-                  }`}
-                  disabled={authBusy}
-                  onClick={handleSignOut}
-                >
-                  <p>
-                    <span
-                      className="material-symbols-outlined icon"
-                      aria-hidden="true"
-                    >
-                      logout
-                    </span>
-                    登出
-                  </p>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                className={`settings-list-group-item action ${
-                  auth.status !== 'guest' || authBusy ? 'disabled' : ''
-                }`}
-                disabled={auth.status !== 'guest' || authBusy}
-                onClick={handleSignIn}
-              >
-                <p>
-                  <GoogleIcon />
-                  {auth.status === 'checking'
-                    ? '正在確認登入狀態'
-                    : '使用 Google 登入'}
-                </p>
-              </button>
-            )}
-            {auth.error && (
-              <div className="settings-list-group-item">
-                <p className="info">{auth.error}</p>
-              </div>
-            )}
-          </div>
-          {!isLegacySite && !signedIn && (
-            <p className="settings-list-note">
-              登入後，測驗紀錄會自動同步到雲端，換裝置也看得到。登入即表示同意
-              <SlideLink to="/settings/terms">服務條款</SlideLink>與
-              <SlideLink to="/settings/privacy">隱私權政策</SlideLink>。
-            </p>
-          )}
-
           <div className="settings-list-group has-title">
             <h5>主題設定</h5>
             <label className="settings-list-group-item action">
@@ -815,6 +556,24 @@ function Settings(): React.ReactElement {
               <button
                 type="button"
                 className={`settings-list-group-item action ${
+                  authBusy ? 'disabled' : ''
+                }`}
+                disabled={authBusy}
+                onClick={handleSignOut}
+              >
+                <p>
+                  <span
+                    className="material-symbols-outlined icon"
+                    aria-hidden="true"
+                  >
+                    logout
+                  </span>
+                  退出登錄
+                </p>
+              </button>
+              <button
+                type="button"
+                className={`settings-list-group-item action danger ${
                   authBusy ? 'disabled' : ''
                 }`}
                 disabled={authBusy}

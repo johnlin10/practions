@@ -7,6 +7,16 @@
   margin-top: 24px;
 }
 
+// 標題列「設定 >」旁的新版本小綠點
+.me-update-dot {
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background-color: var(--success-color);
+  flex-shrink: 0;
+}
+
 // ── 空狀態 / 未登入 / 載入中卡片 ──
 .stats-empty-card {
   display: flex;
@@ -42,6 +52,46 @@
     justify-content: center;
     gap: 10px;
     margin-top: 8px;
+  }
+}
+
+.me-google-btn {
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.me-google-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex-shrink: 0;
+}
+
+.me-guest-terms {
+  margin-top: 4px;
+  font-size: 0.78rem !important;
+  color: var(--text-faint-color) !important;
+
+  > a {
+    color: inherit;
+    text-decoration: underline;
+    border-radius: 0;
+  }
+}
+
+.me-guest-shortcuts {
+  margin-top: 0;
+}
+
+.me-auth-error {
+  font-size: 0.8rem;
+  color: var(--text-muted-color);
+
+  &.profile {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 2px solid var(--divider-color);
   }
 }
 

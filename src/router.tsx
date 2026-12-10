@@ -10,7 +10,7 @@ import SingleBank from './pages/Bank/ui/SingleBank'
 import History from './pages/History/History'
 import SingleHistory from './pages/History/ui/SingleHistory'
 import Settings from './pages/Settings/Settings'
-import Stats from './pages/Stats/Stats'
+import Me from './pages/Me/Me'
 import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
 import Guide from './pages/Guide/Guide'
@@ -71,8 +71,10 @@ export const router = createBrowserRouter(
             ...legacyRedirects('/bank'),
           ],
         },
+        { path: '/me', element: <Me /> },
         { path: '/settings', element: <Settings /> },
-        { path: '/settings/stats', element: <Stats /> },
+        // 學習統計升級為「我的」主頁前的舊網址
+        { path: '/settings/stats', element: <Navigate to="/me" replace /> },
         { path: GUIDE_PATH, element: <Guide /> },
         { path: INSTALL_PATH, element: <Install /> },
         { path: TRANSFER_PATH, element: <Transfer /> },

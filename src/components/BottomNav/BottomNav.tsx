@@ -52,10 +52,11 @@ function BottomNav(): React.ReactElement {
         active: pathname.includes('/bank'),
       },
       {
-        path: '/settings',
-        label: '設定',
-        icon: 'settings',
-        active: pathname.includes('/settings'),
+        path: '/me',
+        label: '我的',
+        icon: 'person',
+        active:
+          pathname.startsWith('/me') || pathname.startsWith('/settings'),
       },
     ],
     [pathname],
