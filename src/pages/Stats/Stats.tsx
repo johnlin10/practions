@@ -1,0 +1,835 @@
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
+import '../Settings/Settings.scss'
+import './Stats.scss'
+import SlideLink from '@/components/SlideLink/SlideLink'
+import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import Modal from '@/components/Modal/Modal'
+import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
+import {
+  NICKNAME_MAX_LENGTH,
+  isLegacySite,
+  resolveAccountName,
+  signIn,
+  updateNickname,
+  useAuth,
+} from '@/data/authStore'
+import { useHistoryReady } from '@/data/historyStore'
+import {
+  HEATMAP_WEEKS,
+  buildHeatmap,
+  formatShortDay,
+  formatStudyDuration,
+  useLearningStats,
+  type HeatmapCell,
+  type RecentQuizPoint,
+} from '@/data/stats'
+import { masteryPercent, useMastery } from '@/data/mastery'
+import { dueToday, useWrongQuestions } from '@/data/wrongQuestions'
+import { showAlert } from '@/utils/dialog'
+
+const SYNC_LABELS = {
+  synced: { icon: 'check', label: '已同步' },
+  syncing: { icon: 'sync', label: '同步中' },
+  offline: { icon: 'cloud_off', label: '離線' },
+} as const
+
+// 星期標籤（僅標一、三、五，與 GitHub 熱力圖一致）
+const WEEKDAY_LABELS = ['', '一', '', '三', '', '五', '']
+
+// 熱力圖單欄基準寬度（格子 13px + 間距 3px）
+const HEATMAP_CELL_BASE = 13
+const HEATMAP_GAP = 3
+const MIN_HEATMAP_WEEKS = 8
+const MAX_HEATMAP_WEEKS = 52
+
+function computeFitWeeks(width: number): number {
+  if (!Number.isFinite(width) || width <= 0) return HEATMAP_WEEKS
+  const fit = Math.floor((width + HEATMAP_GAP) / (HEATMAP_CELL_BASE + HEATMAP_GAP))
+  return Math.max(MIN_HEATMAP_WEEKS, Math.min(MAX_HEATMAP_WEEKS, fit))
+}
+
+/** 近期測驗正確率走勢圖（純 SVG，不引入外部圖表套件） */
+function ScoreTrendChart({
+  points,
+}: {
+  points: RecentQuizPoint[]
+}): React.ReactElement {
+  const gradientId = useId()
+  const [selectedIndex, setSelectedIndex] = useState<number>(points.length - 1)
+  const safeIndex = Math.min(selectedIndex, points.length - 1)
+  const active = points[safeIndex]
+
+  const width = 360
+  const height = 140
+  const padLeft = 34
+  const padRight = 14
+  const padTop = 14
+  const padBottom = 22
+  const innerW = width - padLeft - padRight
+  const innerH = height - padTop - padBottom
+
+  const coords = points.map((p, i) => {
+    const x =
+      points.length === 1
+        ? padLeft + innerW / 2
+        : padLeft + (i / (points.length - 1)) * innerW
+    const y = padTop + ((100 - p.score) / 100) * innerH
+    return { x, y, point: p }
+  })
+
+  const linePath = coords
+    .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
+    .join(' ')
+  const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(
+    padTop + innerH
+  ).toFixed(1)} L${coords[0].x.toFixed(1)},${(padTop + innerH).toFixed(1)} Z`
+
+  return (
+    <div className="trend-chart-wrap">
+      <div className="trend-chart-plot">
+        <svg
+          className="trend-chart"
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={`最近 ${points.length} 次正式測驗正確率走勢，最近一次為 ${points[points.length - 1].score}%`}
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="0%"
+                stopColor="var(--primary-color)"
+                stopOpacity="0.26"
+              />
+              <stop
+                offset="100%"
+                stopColor="var(--primary-color)"
+                stopOpacity="0"
+              />
+            </linearGradient>
+          </defs>
+
+          {[0, 50, 100].map((val) => {
+            const y = padTop + ((100 - val) / 100) * innerH
+            return (
+              <g key={val}>
+                <line
+                  className="trend-grid-line"
+                  x1={padLeft}
+                  x2={width - padRight}
+                  y1={y}
+                  y2={y}
+                />
+                <text className="trend-axis-label" x={padLeft - 6} y={y + 3.5}>
+                  {val}%
+                </text>
+              </g>
+            )
+          })}
+
+          <path
+            className="trend-area"
+            d={areaPath}
+            fill={`url(#${gradientId})`}
+          />
+          <path className="trend-line" d={linePath} />
+
+          {coords.map(({ x, y, point }, index) => {
+            const isSelected = index === safeIndex
+            return (
+              <g
+                key={point.id}
+                className={`trend-point${isSelected ? ' selected' : ''}`}
+                role="button"
+                tabIndex={0}
+                aria-label={`${formatShortDay(point.day)} ${point.subjectName} ${point.score}%`}
+                onClick={() => setSelectedIndex(index)}
+                onFocus={() => setSelectedIndex(index)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setSelectedIndex(index)
+                  }
+                }}
+              >
+                {/* 較大的透明點擊區，手機好點 */}
+                <circle className="trend-hit" cx={x} cy={y} r="12" />
+                <circle
+                  className="trend-dot"
+                  cx={x}
+                  cy={y}
+                  r={isSelected ? '5' : '3.5'}
+                />
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+
+      {active && (
+        <div className="trend-caption">
+          <span className="trend-caption-meta">
+            {formatShortDay(active.day)} · {active.subjectName}
+          </span>
+          <strong className="trend-caption-score">{active.score}%</strong>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * [page] Stats page
+ * 學習統計（僅限已登入）：個人檔案、暱稱編輯、總覽指標、GitHub 風格熱力圖、測驗走勢與各科表現
+ */
+function Stats(): React.ReactElement {
+  const slideTo = useSlideNavigate()
+  const auth = useAuth()
+  const signedIn = auth.status === 'signed-in'
+  const ready = useHistoryReady()
+  const stats = useLearningStats()
+  const mastery = useMastery()
+  const dueGroups = dueToday(useWrongQuestions())
+
+  const [avatarFailed, setAvatarFailed] = useState(false)
+  const [selectedCell, setSelectedCell] = useState<HeatmapCell | null>(null)
+  const [heatmapWeeks, setHeatmapWeeks] = useState<number>(HEATMAP_WEEKS)
+  const [nicknameOpen, setNicknameOpen] = useState(false)
+  const [nicknameDraft, setNicknameDraft] = useState('')
+  const [savingNickname, setSavingNickname] = useState(false)
+  const [nicknameError, setNicknameError] = useState('')
+  const [authBusy, setAuthBusy] = useState(false)
+
+  const heatmapAreaRef = useRef<HTMLDivElement>(null)
+  const nicknameInputRef = useRef<HTMLInputElement>(null)
+
+  // 依熱力圖容器寬度自動計算可完整填滿的週數（不橫向滾動）
+  useEffect(() => {
+    const el = heatmapAreaRef.current
+    if (!el) return
+    const update = (): void => {
+      const next = computeFitWeeks(el.clientWidth)
+      setHeatmapWeeks((prev) => (prev === next ? prev : next))
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [signedIn, ready, stats.totalSessions])
+
+  const heatmap = useMemo(
+    () =>
+      heatmapWeeks === stats.heatmap.weeks.length
+        ? stats.heatmap
+        : buildHeatmap(stats.dailyActivity, new Date(), heatmapWeeks),
+    [heatmapWeeks, stats.dailyActivity, stats.heatmap],
+  )
+
+  // 開啟修改暱稱彈窗後聚焦輸入框
+  useEffect(() => {
+    if (!nicknameOpen) return
+    const timer = setTimeout(() => nicknameInputRef.current?.focus(), 60)
+    return () => clearTimeout(timer)
+  }, [nicknameOpen])
+
+  const openNicknameModal = (): void => {
+    setNicknameDraft(auth.nickname ?? '')
+    setNicknameError('')
+    setNicknameOpen(true)
+  }
+
+  const handleSaveNickname = async (
+    e?: React.FormEvent,
+  ): Promise<void> => {
+    e?.preventDefault()
+    if (savingNickname) return
+    setSavingNickname(true)
+    setNicknameError('')
+    try {
+      await updateNickname(nicknameDraft)
+      setNicknameOpen(false)
+    } catch (error) {
+      setNicknameError((error as Error).message)
+    } finally {
+      setSavingNickname(false)
+    }
+  }
+
+  const handleSignIn = async (): Promise<void> => {
+    if (authBusy || auth.status !== 'guest') return
+    setAuthBusy(true)
+    try {
+      await signIn()
+    } catch (error) {
+      void showAlert((error as Error).message)
+    } finally {
+      setAuthBusy(false)
+    }
+  }
+
+  const accountName = resolveAccountName(auth)
+  const showEmailSub = Boolean(auth.email && accountName !== auth.email)
+
+  // 全部題庫累計已掌握項數
+  let totalMastered = 0
+  for (const m of mastery.values()) totalMastered += m.mastered
+
+  // 各科目今日待複習錯題數
+  const dueBySubject = new Map<string, number>()
+  for (const g of dueGroups) dueBySubject.set(g.subject.id, g.items.length)
+
+  // 模式分布比例
+  const modeTotalAnswered =
+    stats.modeBreakdown.quiz.answered +
+    stats.modeBreakdown.practice.answered +
+    stats.modeBreakdown.review.answered
+  const modeRows = [
+    {
+      key: 'quiz',
+      label: '正式測驗',
+      stat: stats.modeBreakdown.quiz,
+      colorClass: 'quiz',
+    },
+    {
+      key: 'practice',
+      label: '隨手練',
+      stat: stats.modeBreakdown.practice,
+      colorClass: 'practice',
+    },
+    {
+      key: 'review',
+      label: '錯題複習',
+      stat: stats.modeBreakdown.review,
+      colorClass: 'review',
+    },
+  ] as const
+
+  const firstDateLabel = stats.firstPracticeDate
+    ? stats.firstPracticeDate.toLocaleDateString('zh-TW', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : null
+
+  return (
+    <div className="page">
+      <div className="page-container">
+        <h1>
+          <SlideLink
+            direction="pop"
+            className="pre-path no-style"
+            to="/settings"
+          >
+            設定 /
+          </SlideLink>{' '}
+          學習統計
+        </h1>
+
+        <div className="stats-page">
+          {auth.status === 'checking' ? (
+            <div className="stats-empty-card">
+              <p>正在確認登入狀態…</p>
+            </div>
+          ) : !signedIn || isLegacySite ? (
+            <div className="stats-empty-card">
+              <span
+                className="material-symbols-rounded stats-empty-icon"
+                aria-hidden="true"
+              >
+                bar_chart
+              </span>
+              <h2>登入後查看學習統計</h2>
+              <p>
+                {isLegacySite
+                  ? '登入與學習統計只在新網址 practions.app 提供。'
+                  : '使用 Google 帳號登入後，即可查看作答熱力圖、測驗分數走勢與各題庫表現。'}
+              </p>
+              <div className="stats-empty-actions">
+                {!isLegacySite && (
+                  <button
+                    type="button"
+                    className="stats-primary-btn"
+                    disabled={authBusy}
+                    onClick={() => void handleSignIn()}
+                  >
+                    使用 Google 登入
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => slideTo('/settings', 'pop')}
+                >
+                  返回設定
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* 個人標頭卡 */}
+              <section className="stats-profile-card" aria-label="個人資料">
+                <div className="stats-profile-main">
+                  {auth.photoURL && !avatarFailed ? (
+                    <img
+                      className="stats-avatar"
+                      src={auth.photoURL}
+                      alt=""
+                      referrerPolicy="no-referrer"
+                      onError={() => setAvatarFailed(true)}
+                    />
+                  ) : (
+                    <span
+                      className="material-symbols-outlined stats-avatar-fallback"
+                      aria-hidden="true"
+                    >
+                      account_circle
+                    </span>
+                  )}
+                  <div className="stats-profile-info">
+                    <div className="stats-name-row">
+                      <h2 title={accountName}>{accountName}</h2>
+                      <button
+                        type="button"
+                        className="stats-edit-btn"
+                        aria-label="修改暱稱"
+                        onClick={openNicknameModal}
+                      >
+                        <span
+                          className="material-symbols-outlined"
+                          aria-hidden="true"
+                        >
+                          edit
+                        </span>
+                      </button>
+                    </div>
+                    {showEmailSub && (
+                      <p className="stats-email" title={auth.email}>
+                        {auth.email}
+                      </p>
+                    )}
+                    <div className="stats-profile-meta">
+                      <span className="stats-sync-pill">
+                        <span
+                          className="material-symbols-outlined"
+                          aria-hidden="true"
+                        >
+                          {SYNC_LABELS[auth.sync ?? 'syncing'].icon}
+                        </span>
+                        {SYNC_LABELS[auth.sync ?? 'syncing'].label}
+                      </span>
+                      {firstDateLabel && (
+                        <span className="stats-since">
+                          自 {firstDateLabel} 起練習
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {!ready ? (
+                <div className="stats-empty-card">
+                  <p>正在載入測驗紀錄…</p>
+                </div>
+              ) : stats.totalSessions === 0 ? (
+                <div className="stats-empty-card">
+                  <span
+                    className="material-symbols-rounded stats-empty-icon"
+                    aria-hidden="true"
+                  >
+                    quiz
+                  </span>
+                  <h2>還沒有練習紀錄</h2>
+                  <p>完成第一次測驗或練習後，這裡就會顯示你的學習統計與熱力圖。</p>
+                  <div className="stats-empty-actions">
+                    <button
+                      type="button"
+                      className="stats-primary-btn"
+                      onClick={() => slideTo('/quiz', 'jump')}
+                    >
+                      前往測驗
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => slideTo('/practice', 'jump')}
+                    >
+                      開始練習
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {/* 總覽數據格 */}
+                  <section
+                    className="stats-summary-grid"
+                    aria-label="學習總覽數據"
+                  >
+                    <div className="stats-kpi-card">
+                      <span className="kpi-label">累計作答</span>
+                      <strong className="kpi-value">
+                        {stats.totalAnswered.toLocaleString()}
+                        <small>題</small>
+                      </strong>
+                      <span className="kpi-sub">
+                        共 {stats.totalSessions} 次練習
+                      </span>
+                    </div>
+                    <div className="stats-kpi-card">
+                      <span className="kpi-label">測驗平均</span>
+                      <strong className="kpi-value">
+                        {stats.averageQuizScore !== null ? (
+                          <>
+                            {stats.averageQuizScore}
+                            <small>%</small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </strong>
+                      <span className="kpi-sub">
+                        {stats.quizCount > 0
+                          ? `共 ${stats.quizCount} 次正式測驗`
+                          : '尚無正式測驗'}
+                      </span>
+                    </div>
+                    <div className="stats-kpi-card">
+                      <span className="kpi-label">已掌握</span>
+                      <strong className="kpi-value">
+                        {totalMastered.toLocaleString()}
+                        <small>項</small>
+                      </strong>
+                      <span className="kpi-sub">跨日答對 2 次</span>
+                    </div>
+                    <div className="stats-kpi-card">
+                      <span className="kpi-label">累計時間</span>
+                      <strong className="kpi-value kpi-duration">
+                        {formatStudyDuration(stats.totalDurationMs)}
+                      </strong>
+                      <span className="kpi-sub">所有測驗與練習</span>
+                    </div>
+                  </section>
+
+                  {/* GitHub 風格熱力圖 */}
+                  <section className="settings-list-group has-title stats-section">
+                    <h5>學習活躍度</h5>
+                    <div className="streak-bar">
+                      <div className="streak-item">
+                        <span>練習天數</span>
+                        <strong>{stats.activeDays} 天</strong>
+                      </div>
+                      <div
+                        className={`streak-item${stats.currentStreak > 3 ? ' hot' : ''}`}
+                      >
+                        <span>目前連續</span>
+                        <strong>{stats.currentStreak} 天</strong>
+                      </div>
+                      <div className="streak-item">
+                        <span>最長連續</span>
+                        <strong>{stats.longestStreak} 天</strong>
+                      </div>
+                    </div>
+                    <div className="stats-card-body">
+
+                      <div
+                        className="heatmap-layout"
+                        style={
+                          { '--hm-weeks': heatmap.weeks.length } as React.CSSProperties
+                        }
+                      >
+                        <div className="heatmap-months-row" aria-hidden="true">
+                          <span className="heatmap-corner" />
+                          <div className="heatmap-months" ref={heatmapAreaRef}>
+                            {heatmap.weeks.map((_, weekIdx) => {
+                              const m = heatmap.months.find(
+                                (item) => item.weekIndex === weekIdx,
+                              )
+                              const isEnd =
+                                weekIdx >= heatmap.weeks.length - 1
+                              return (
+                                <span
+                                  key={weekIdx}
+                                  className={`heatmap-month${isEnd ? ' end' : ''}`}
+                                >
+                                  {m?.label ?? ''}
+                                </span>
+                              )
+                            })}
+                          </div>
+                        </div>
+                        <div className="heatmap-body-row">
+                          <div className="heatmap-weekdays" aria-hidden="true">
+                            {WEEKDAY_LABELS.map((label, i) => (
+                              <span key={i}>{label}</span>
+                            ))}
+                          </div>
+                          <div
+                            className="heatmap-grid"
+                            role="grid"
+                            aria-label={`近 ${heatmap.weeks.length} 週每日作答熱力圖`}
+                          >
+                            {heatmap.weeks.map((week, wIdx) => (
+                              <div
+                                key={wIdx}
+                                className="heatmap-col"
+                                role="row"
+                              >
+                                {week.map((cell) =>
+                                  cell.isFuture ? (
+                                    <span
+                                      key={cell.date}
+                                      className="heatmap-cell future"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <button
+                                      key={cell.date}
+                                      type="button"
+                                      className={`heatmap-cell level-${cell.level}${
+                                        cell.isToday ? ' today' : ''
+                                      }${
+                                        selectedCell?.date === cell.date
+                                          ? ' is-selected'
+                                          : ''
+                                      }`}
+                                      aria-label={`${formatShortDay(cell.date)}：${
+                                        cell.answered > 0
+                                          ? `${cell.answered} 題，${cell.sessions} 次練習`
+                                          : '沒有練習'
+                                      }`}
+                                      onClick={() => setSelectedCell(cell)}
+                                    />
+                                  ),
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="heatmap-footer">
+                        <p className="heatmap-detail">
+                          {selectedCell ? (
+                            selectedCell.answered > 0 ? (
+                              <>
+                                <strong>
+                                  {formatShortDay(selectedCell.date)}
+                                </strong>
+                                {' · '}
+                                {selectedCell.answered} 題（
+                                {selectedCell.sessions} 次練習）
+                              </>
+                            ) : (
+                              <>
+                                <strong>
+                                  {formatShortDay(selectedCell.date)}
+                                </strong>
+                                {' · 沒有練習紀錄'}
+                              </>
+                            )
+                          ) : (
+                            `近 ${heatmap.weeks.length} 週共作答 ${heatmap.totalAnsweredInRange.toLocaleString()} 題`
+                          )}
+                        </p>
+                        <div className="heatmap-legend" aria-hidden="true">
+                          <span>少</span>
+                          {[0, 1, 2, 3, 4].map((lv) => (
+                            <span
+                              key={lv}
+                              className={`heatmap-swatch level-${lv}`}
+                            />
+                          ))}
+                          <span>多</span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* 近期測驗正確率走勢 */}
+                  {stats.recentQuizScores.length >= 2 && (
+                    <section className="settings-list-group has-title stats-section">
+                      <h5>近期測驗走勢</h5>
+                      <ScoreTrendChart points={stats.recentQuizScores} />
+                    </section>
+                  )}
+
+                  {/* 各題庫表現明細（純展示） */}
+                  {stats.subjectStats.length > 0 && (
+                    <section className="settings-list-group has-title stats-section">
+                      <h5>各題庫表現</h5>
+                      {stats.subjectStats.map((item) => {
+                        const subjectMastery = mastery.get(item.subjectId)
+                        const dueCount = dueBySubject.get(item.subjectId) ?? 0
+
+                        return (
+                          <div
+                            key={item.subjectId}
+                            className="subject-stat-item"
+                          >
+                            <div className="subject-stat-head">
+                              <span className="subject-stat-name">
+                                {item.subjectName}
+                              </span>
+                              {dueCount > 0 && (
+                                <span className="subject-due-badge">
+                                  {dueCount} 題待複習
+                                </span>
+                              )}
+                            </div>
+
+                            {subjectMastery && (
+                              <div className="subject-stat-mastery">
+                                <span>掌握度</span>
+                                <MasteryBar
+                                  percent={masteryPercent(subjectMastery)}
+                                />
+                                <strong>
+                                  <MasteryPercent
+                                    percent={masteryPercent(subjectMastery)}
+                                  />
+                                </strong>
+                              </div>
+                            )}
+
+                            <div className="subject-stat-meta">
+                              {item.averageScore !== null && (
+                                <span>
+                                  平均 <strong>{item.averageScore}%</strong>
+                                </span>
+                              )}
+                              {item.bestScore !== null && (
+                                <span>
+                                  最高 <strong>{item.bestScore}%</strong>
+                                </span>
+                              )}
+                              <span>
+                                {item.totalAnswered.toLocaleString()} 題 ·{' '}
+                                {item.sessionCount} 次
+                              </span>
+                              {item.officialAttemptCount > 0 && (
+                                <span>
+                                  官方模擬通過 {item.officialPassedCount}/
+                                  {item.officialAttemptCount}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </section>
+                  )}
+
+                  {/* 練習方式分布 */}
+                  <section className="settings-list-group has-title stats-section">
+                    <h5>練習方式分布</h5>
+                    <div className="stats-card-body">
+                      {modeTotalAnswered > 0 && (
+                        <div className="mode-bar" aria-hidden="true">
+                          {modeRows.map(({ key, stat, colorClass }) => {
+                            if (stat.answered === 0) return null
+                            const pct =
+                              (stat.answered / modeTotalAnswered) * 100
+                            return (
+                              <span
+                                key={key}
+                                className={`mode-bar-seg ${colorClass}`}
+                                style={{ width: `${pct}%` }}
+                              />
+                            )
+                          })}
+                        </div>
+                      )}
+                      <div className="mode-list">
+                        {modeRows.map(({ key, label, stat, colorClass }) => {
+                          const pct =
+                            modeTotalAnswered > 0
+                              ? Math.round(
+                                  (stat.answered / modeTotalAnswered) * 100,
+                                )
+                              : 0
+                          return (
+                            <div key={key} className="mode-row">
+                              <span className="mode-label">
+                                <span
+                                  className={`mode-dot ${colorClass}`}
+                                  aria-hidden="true"
+                                />
+                                {label}
+                              </span>
+                              <span className="mode-value">
+                                {stat.sessions} 次 ·{' '}
+                                {stat.answered.toLocaleString()} 題
+                                {modeTotalAnswered > 0 && ` (${pct}%)`}
+                              </span>
+                            </div>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  </section>
+                </>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* 修改暱稱彈窗 */}
+        <Modal
+          open={nicknameOpen}
+          onClose={() => !savingNickname && setNicknameOpen(false)}
+          title="修改暱稱"
+          actions={
+            <>
+              <button
+                type="button"
+                disabled={savingNickname}
+                onClick={() => setNicknameOpen(false)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="nickname-save-btn"
+                disabled={savingNickname}
+                onClick={() => void handleSaveNickname()}
+              >
+                {savingNickname ? '儲存中…' : '儲存'}
+              </button>
+            </>
+          }
+        >
+          <form className="nickname-form" onSubmit={(e) => void handleSaveNickname(e)}>
+            <label htmlFor="practions-nickname" className="nickname-label">
+              在 Practions 顯示的暱稱
+            </label>
+            <input
+              ref={nicknameInputRef}
+              id="practions-nickname"
+              type="text"
+              className="nickname-input"
+              value={nicknameDraft}
+              maxLength={NICKNAME_MAX_LENGTH}
+              placeholder={auth.displayName || '輸入暱稱'}
+              disabled={savingNickname}
+              onChange={(e) => setNicknameDraft(e.target.value)}
+            />
+            <div className="nickname-meta">
+              <span className="nickname-hint">
+                留空將恢復顯示 Google 帳號名稱，不影響你的 Google 帳號。
+              </span>
+              <span className="nickname-count">
+                {nicknameDraft.trim().length}/{NICKNAME_MAX_LENGTH}
+              </span>
+            </div>
+            {nicknameError && (
+              <p className="nickname-error" role="alert">
+                {nicknameError}
+              </p>
+            )}
+          </form>
+        </Modal>
+      </div>
+    </div>
+  )
+}
+
+export default Stats

@@ -1,15 +1,73 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model（假設資料結構）
+// ===============================================================
+//
+// 集合：users
+// 文件 ID：{uid}（對應 Firebase Auth UID）
+// 欄位：
+//   - nickname: string（必填，長度 0..40）- 使用者在 Practions 的自訂顯示暱稱（空字串表示重設為預設 Google 名稱）
+//
+// 集合：users/{uid}/records
+// 文件 ID：{recordId}
+// 欄位：
+//   - date: string（必填）- 測驗日期字串，供排序使用
+//   - data: string（必填）- 整筆測驗紀錄與引用快照的 JSON 字串
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 測驗紀錄：只有本人能讀寫；data 為整筆紀錄的 JSON 字串，date 供排序
-    match /users/{uid}/records/{recordId} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['date', 'data'])
-        && request.resource.data.date is string
-        && request.resource.data.data is string;
+    // ===============================================================
+    // Helper Functions（共用輔助函式）
+    // ===============================================================
+
+    // 確認使用者已登入
+    function isAuthenticated() {
+      return request.auth != null;
     }
+
+    // 確認目前登入者即為路徑對應的擁有者
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // 驗證文件僅包含允許的欄位，且必填欄位皆存在
+    function hasExactFields(data, fields) {
+      return data.keys().hasOnly(fields) && data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators（資料結構驗證，create 與 update 共用）
+    // ===============================================================
+
+    // 驗證使用者個人檔案（users/{uid}）
+    function isValidUserProfile(data) {
+      return hasExactFields(data, ['nickname'])
+        && data.nickname is string
+        && data.nickname.size() <= 40;
+    }
+
+    // 驗證測驗紀錄（users/{uid}/records/{recordId}）
+    function isValidRecord(data) {
+      return hasExactFields(data, ['date', 'data'])
+        && data.date is string
+        && data.data is string;
+    }
+
+    // 使用者個人檔案：只有本人能讀寫刪；nickname 為自訂顯示暱稱（空字串可重設）
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && isValidUserProfile(request.resource.data);
+
+      // 測驗紀錄：只有本人能讀寫；data 為整筆紀錄的 JSON 字串，date 供排序
+      match /records/{recordId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidRecord(request.resource.data);
+      }
+    }
+
     // 其他路徑一律拒絕（未列出的 match 預設即拒絕）
   }
 }

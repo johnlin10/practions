@@ -20,6 +20,7 @@ import {
 import {
   clearIndexedDbPersistence,
   collection,
+  deleteDoc,
   doc,
   getDocsFromServer,
   initializeFirestore,
@@ -28,6 +29,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
+  setDoc,
   terminate,
   waitForPendingWrites,
   writeBatch,
@@ -43,7 +45,11 @@ import {
   type CloudEntry,
   type CloudSink,
 } from './historyStore'
-import { patchAuthState, setAuthState } from './authStore'
+import {
+  NICKNAME_MAX_LENGTH,
+  patchAuthState,
+  setAuthState,
+} from './authStore'
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -67,6 +73,7 @@ const db = initializeFirestore(app, {
 const BATCH_SIZE = 100
 
 let unsubscribe: Unsubscribe | null = null
+let unsubscribeProfile: Unsubscribe | null = null
 let started = false
 // 正在整頁導向登入：Firebase 啟動時回報的「未登入」不能清掉導向前寫入的旗標
 let redirecting = false
@@ -85,6 +92,10 @@ function updateSync(): void {
 
 function recordsOf(uid: string) {
   return collection(db, 'users', uid, 'records')
+}
+
+function profileDoc(uid: string) {
+  return doc(db, 'users', uid)
 }
 
 function sinkFor(uid: string): CloudSink {
@@ -136,6 +147,8 @@ export function start(): void {
   onAuthStateChanged(auth, (user) => {
     unsubscribe?.()
     unsubscribe = null
+    unsubscribeProfile?.()
+    unsubscribeProfile = null
 
     if (!user) {
       if (!redirecting) remove(STORAGE_KEYS.SIGNED_IN)
@@ -148,10 +161,24 @@ export function start(): void {
     setAuthState({
       status: 'signed-in',
       email: user.email ?? '',
+      displayName: user.displayName ?? undefined,
       photoURL: user.photoURL ?? undefined,
       sync: navigator.onLine ? 'syncing' : 'offline',
     })
     attachCloud(sinkFor(user.uid))
+
+    unsubscribeProfile = onSnapshot(
+      profileDoc(user.uid),
+      (snapshot) => {
+        const raw = snapshot.exists() ? snapshot.data()?.nickname : undefined
+        const nickname = typeof raw === 'string' ? raw.trim() : ''
+        patchAuthState({ nickname })
+      },
+      (error) => {
+        // 讀取失敗（例如規則尚未部署）時不影響測驗紀錄同步，維持 Google 顯示名稱
+        console.warn('[cloud] 讀取個人資料失敗：', error)
+      },
+    )
 
     let first = true
     unsubscribe = onSnapshot(
@@ -257,12 +284,34 @@ async function resetAndReload(): Promise<void> {
   location.reload()
 }
 
+/** 更新使用者在 Practions 的暱稱（留空表示恢復為 Google 帳號名稱）。 */
+export async function updateNickname(rawNickname: string): Promise<void> {
+  const user = auth.currentUser
+  if (!user) throw new Error('請先登入')
+  if (!navigator.onLine) throw new Error('目前沒有網路，請連上網路後再修改暱稱')
+  const nickname = rawNickname.trim()
+  if (nickname.length > NICKNAME_MAX_LENGTH) {
+    throw new Error(`暱稱最多 ${NICKNAME_MAX_LENGTH} 個字`)
+  }
+  try {
+    await setDoc(profileDoc(user.uid), { nickname })
+    patchAuthState({ nickname })
+  } catch (error) {
+    console.error('[cloud] 更新暱稱失敗：', error)
+    throw Object.assign(new Error('儲存暱稱失敗，請稍後再試'), {
+      cause: error,
+    })
+  }
+}
+
 /** 登出並清除這個瀏覽器的雲端快取，共用電腦的下一位使用者看不到紀錄。 */
 export async function signOut(): Promise<void> {
   // 尚未上傳的紀錄會隨快取一起清掉，先確認都送出了
   await flushPendingWrites('還有紀錄尚未上傳到雲端，請連上網路後再登出')
   unsubscribe?.()
   unsubscribe = null
+  unsubscribeProfile?.()
+  unsubscribeProfile = null
   await firebaseSignOut(auth)
   await resetAndReload()
 }
@@ -312,8 +361,11 @@ export async function deleteAccount(): Promise<boolean> {
     await flushPendingWrites('還有紀錄尚未上傳，請確認網路連線後再試一次')
     const snapshot = await getDocsFromServer(recordsOf(user.uid))
     await sinkFor(user.uid).remove(snapshot.docs.map((d) => d.id))
+    await deleteDoc(profileDoc(user.uid)).catch(() => {})
     unsubscribe?.()
     unsubscribe = null
+    unsubscribeProfile?.()
+    unsubscribeProfile = null
     await deleteUser(user)
   } catch (error) {
     console.error('[cloud] 刪除帳號失敗：', error)

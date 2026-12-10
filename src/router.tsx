@@ -10,6 +10,7 @@ import SingleBank from './pages/Bank/ui/SingleBank'
 import History from './pages/History/History'
 import SingleHistory from './pages/History/ui/SingleHistory'
 import Settings from './pages/Settings/Settings'
+import Stats from './pages/Stats/Stats'
 import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
 import Guide from './pages/Guide/Guide'
@@ -71,6 +72,7 @@ export const router = createBrowserRouter(
           ],
         },
         { path: '/settings', element: <Settings /> },
+        { path: '/settings/stats', element: <Stats /> },
         { path: GUIDE_PATH, element: <Guide /> },
         { path: INSTALL_PATH, element: <Install /> },
         { path: TRANSFER_PATH, element: <Transfer /> },

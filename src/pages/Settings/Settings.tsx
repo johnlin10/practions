@@ -7,10 +7,13 @@ import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import {
   deleteAccount,
   isLegacySite,
+  resolveAccountName,
   signIn,
   signOut,
   useAuth,
 } from '@/data/authStore'
+import { useHistoryReady } from '@/data/historyStore'
+import { useLearningStats } from '@/data/stats'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import { applyUpdate, useNewVersion } from '@/utils/serviceWorker'
 import { GUIDE_PATH } from '@/pages/Guide/meta'
@@ -116,9 +119,14 @@ function Settings(): React.ReactElement {
 
   // 帳號：登入後測驗紀錄改存雲端
   const auth = useAuth()
+  const historyReady = useHistoryReady()
+  const learningStats = useLearningStats()
   // 有新版時為新版的版本號（取得前為空字串）
   const newVersion = useNewVersion()
   const signedIn = auth.status === 'signed-in'
+  const accountName = resolveAccountName(auth)
+  const showEmailSub = Boolean(auth.email && accountName !== auth.email)
+  const showStreakMetric = learningStats.currentStreak > 3
   const [authBusy, setAuthBusy] = useState<boolean>(false)
   const [avatarFailed, setAvatarFailed] = useState<boolean>(false)
 
@@ -276,8 +284,8 @@ function Settings(): React.ReactElement {
               </>
             ) : signedIn ? (
               <>
-                <div className="settings-list-group-item account">
-                  <p>
+                <div className="settings-list-group-item account-profile">
+                  <div className="account-identity">
                     {auth.photoURL && !avatarFailed ? (
                       <img
                         className="avatar"
@@ -289,17 +297,24 @@ function Settings(): React.ReactElement {
                       />
                     ) : (
                       <span
-                        className="material-symbols-outlined icon"
+                        className="material-symbols-outlined avatar-icon"
                         aria-hidden="true"
                       >
                         account_circle
                       </span>
                     )}
-                    <span className="email" title={auth.email}>
-                      {auth.email}
-                    </span>
-                  </p>
-                  <p className="info">
+                    <div className="account-names">
+                      <span className="account-name" title={accountName}>
+                        {accountName}
+                      </span>
+                      {showEmailSub && (
+                        <span className="account-sub" title={auth.email}>
+                          {auth.email}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <span className="sync-pill">
                     <span
                       className="material-symbols-outlined icon"
                       aria-hidden="true"
@@ -307,8 +322,66 @@ function Settings(): React.ReactElement {
                       {SYNC_LABELS[auth.sync ?? 'syncing'].icon}
                     </span>
                     {SYNC_LABELS[auth.sync ?? 'syncing'].label}
-                  </p>
+                  </span>
                 </div>
+                {historyReady && (
+                  <div className="settings-list-group-item account-stats">
+                    <div className="account-stat">
+                      <span className="account-stat-value">
+                        {learningStats.totalAnswered.toLocaleString()}
+                        <small>題</small>
+                      </span>
+                      <span className="account-stat-label">累計作答</span>
+                    </div>
+                    <div className="account-stat">
+                      <span className="account-stat-value">
+                        {learningStats.averageQuizScore !== null ? (
+                          <>
+                            {learningStats.averageQuizScore}
+                            <small>%</small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </span>
+                      <span className="account-stat-label">測驗平均</span>
+                    </div>
+                    <div
+                      className={`account-stat${showStreakMetric ? ' hot' : ''}`}
+                    >
+                      <span className="account-stat-value">
+                        {showStreakMetric
+                          ? learningStats.currentStreak
+                          : learningStats.activeDays}
+                        <small>天</small>
+                      </span>
+                      <span className="account-stat-label">
+                        {showStreakMetric ? '連續練習' : '練習天數'}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="settings-list-group-item action"
+                  onClick={() => slideTo('/settings/stats')}
+                >
+                  <p>
+                    <span
+                      className="material-symbols-outlined icon"
+                      aria-hidden="true"
+                    >
+                      bar_chart
+                    </span>
+                    學習統計
+                  </p>
+                  <span
+                    className="material-symbols-rounded icon"
+                    aria-hidden="true"
+                  >
+                    chevron_right
+                  </span>
+                </button>
                 <button
                   type="button"
                   className={`settings-list-group-item action ${

@@ -10,6 +10,7 @@ $compact-title-space: 1.75rem;
   display: flex;
   flex-direction: column;
   border: 2px solid var(--divider-color);
+  border-radius: 12px;
 
   &.has-title {
     margin-top: $space;

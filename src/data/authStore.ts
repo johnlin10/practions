@@ -18,10 +18,24 @@ export interface AuthState {
   // checking：登入過的瀏覽器正在恢復登入狀態
   status: 'guest' | 'checking' | 'signed-in'
   email?: string
+  /** Google 帳號預設顯示名稱 */
+  displayName?: string
+  /** 使用者在 Practions 自訂的暱稱（存在 Firestore users/{uid}） */
+  nickname?: string
   photoURL?: string
   // synced：已連上伺服器且沒有待上傳的紀錄；syncing：上傳中或連線中；offline：裝置離線
   sync?: 'synced' | 'syncing' | 'offline'
   error?: string
+}
+
+/** 暱稱字數上限（與 Firestore 規則上限 40 留有餘裕） */
+export const NICKNAME_MAX_LENGTH = 20
+
+/** 顯示用名稱：自訂暱稱 → Google 顯示名稱 → Email。 */
+export function resolveAccountName(
+  auth: Pick<AuthState, 'nickname' | 'displayName' | 'email'>,
+): string {
+  return auth.nickname?.trim() || auth.displayName?.trim() || auth.email || ''
 }
 
 let state: AuthState = {
@@ -90,6 +104,12 @@ export async function signIn(): Promise<void> {
 export async function signOut(): Promise<void> {
   const cloud = await loadCloud()
   await cloud.signOut()
+}
+
+/** 更新在 Practions 的暱稱（空字串表示清除暱稱，改回顯示 Google 名稱）。 */
+export async function updateNickname(nickname: string): Promise<void> {
+  const cloud = await loadCloud()
+  await cloud.updateNickname(nickname)
 }
 
 /** 刪除帳號與所有測驗紀錄。取消確認身分時回傳 false，失敗時丟出帶訊息的 Error。 */
