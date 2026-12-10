@@ -41,6 +41,8 @@ import { historyPath } from '../History/meta'
 
 // utils
 import { speakEnglish, cancelSpeech } from '../../utils/tts'
+import { ensureSubjectAudioPack, formatBytes } from '../../utils/audio-pack'
+import { getSettings } from '@/data/settingsStore'
 import { playFeedbackSound, playPerfectSound } from '../../utils/sound'
 import { QUIZ_MODES, needsCheckButton } from '../../types/quiz-modes'
 import {
@@ -163,6 +165,13 @@ function Quiz(): React.ReactElement {
   const [preparing, setPreparing] = useState<boolean>(true)
   // 這次準備畫面停留的時間（每次隨機）
   const [prepareMs, setPrepareMs] = useState<number>(randomPrepareMs)
+  // 需要下載語音包時，由三段流程接管進度條與提示文字（準備題目 → 下載語音包 → 準備題目）
+  const [prepareStage, setPrepareStage] = useState<{
+    barPercent: number
+    hint: string
+  } | null>(null)
+  // 三段流程結束後的淡出階段
+  const [prepareFadingOut, setPrepareFadingOut] = useState<boolean>(false)
   // 準備畫面的進度條
   const prepareBarRef = useRef<HTMLDivElement>(null)
   // 已經按過「繼續」的再練一次階段（之前先顯示過渡畫面）
@@ -214,15 +223,59 @@ function Quiz(): React.ReactElement {
       : (location.state as any)?.customFlowConfig
   const flowConfig = customFlowConfig ?? subject?.flowConfig
 
-  // 當科目 ID 或路徑狀態改變時，先顯示「正在準備」，結束後才出題並開始計時
+  // 當科目 ID 或路徑狀態改變時，先顯示「正在準備」；若開啟朗讀且需要下載語音包，
+  // 將下載語音包嵌入準備流程中段（準備題目 → 下載語音包 → 準備題目），並維持足夠緩衝時長
   useEffect(() => {
     if (!subject) return
 
+    let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let rafId: number | null = null
+    const controller = new AbortController()
+    const wait = (duration: number) =>
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, duration)
+      })
+    const animateSpan = (
+      durationMs: number,
+      onFrame: (progress: number) => void,
+    ) =>
+      new Promise<void>((resolve) => {
+        if (durationMs <= 0) {
+          onFrame(1)
+          resolve()
+          return
+        }
+        const start = performance.now()
+        const tick = (now: number) => {
+          if (cancelled) return
+          const t = Math.min(1, (now - start) / durationMs)
+          // ease-out 曲線，滑動感與原本進度條一致
+          const eased = 1 - (1 - t) * (1 - t)
+          onFrame(eased)
+          if (t < 1) {
+            rafId = requestAnimationFrame(tick)
+          } else {
+            rafId = null
+            resolve()
+          }
+        }
+        rafId = requestAnimationFrame(tick)
+      })
+
     const ms = debug ? 0 : randomPrepareMs()
+    const startedAt = Date.now()
     setPrepareMs(ms)
     setPreparing(true)
+    setPrepareStage(null)
+    setPrepareFadingOut(false)
     setRetryIntroDone(null)
-    const timeout = setTimeout(() => {
+
+    const needsAudioPack =
+      getSettings().readAloud && subject.baseQuestionType !== 'vocabulary'
+
+    const finishPrepare = () => {
+      if (cancelled) return
       startQuiz(
         customFlowConfig
           ? { ...subject, flowConfig: customFlowConfig }
@@ -232,24 +285,171 @@ function Quiz(): React.ReactElement {
       const startIndex = subject.questions.findIndex((q) => q.id === debugParam)
       if (startIndex > 0) handleNext(startIndex)
       setPreparing(false)
-    }, ms)
-    return () => clearTimeout(timeout)
+      setPrepareStage(null)
+      setPrepareFadingOut(false)
+    }
+
+    void (async () => {
+      if (!needsAudioPack) {
+        if (ms > 0) await wait(ms)
+        finishPrepare()
+        return
+      }
+
+      // 真實下載進度與狀態（與三段視覺節奏解耦，背景立即開始串流，畫面則依序平順呈現）
+      let didStartDownload = false
+      let downloadDone = false
+      let downloadFailed = false
+      let totalBytes = 0
+      let realRatio = 0
+      let resolveStartSignal: (() => void) | null = null
+      const downloadStartedPromise = new Promise<void>((resolve) => {
+        resolveStartSignal = resolve
+      })
+
+      const downloadPromise = ensureSubjectAudioPack(subject.id, {
+        signal: controller.signal,
+        onDownloadStart: (bytes) => {
+          didStartDownload = true
+          totalBytes = bytes
+          resolveStartSignal?.()
+        },
+        onProgress: (progress) => {
+          didStartDownload = true
+          totalBytes = progress.totalBytes || totalBytes
+          // 寫入 IndexedDB 完成前最多保留在 99%，確保 100% 代表本機已可播放
+          realRatio = Math.min(
+            0.99,
+            progress.totalBytes > 0
+              ? progress.loadedBytes / progress.totalBytes
+              : progress.percent / 100,
+          )
+          resolveStartSignal?.()
+        },
+      }).then((result) => {
+        downloadDone = true
+        if (result === 'downloaded') {
+          realRatio = 1
+        } else if (result !== 'cached') {
+          downloadFailed = true
+        }
+        resolveStartSignal?.()
+        return result
+      })
+
+      // 等待確認「需要下載」或「已快取／不需下載」
+      await downloadStartedPromise
+      if (cancelled) return
+
+      if (!didStartDownload) {
+        const result = await downloadPromise
+        if (cancelled || result === 'aborted') return
+        const remaining = Math.max(0, ms - (Date.now() - startedAt))
+        if (remaining > 0) await wait(remaining)
+        finishPrepare()
+        return
+      }
+
+      if (debug) {
+        const result = await downloadPromise
+        if (cancelled || result === 'aborted') return
+        finishPrepare()
+        return
+      }
+
+      // 三段式準備流程：準備題目（0→22%）→ 下載語音包（22→84%）→ 準備題目（84→100%）
+      const PHASE1_END = 22
+      const PHASE2_END = 84
+      const phase1Ms = 550
+      const minDownloadMs = 1100 + Math.random() * 400
+      const phase3Ms = 550 + Math.random() * 250
+
+      // 階段一：正在準備題目（0% → 22%）
+      setPrepareStage({ barPercent: 0, hint: '正在準備題目' })
+      await animateSpan(phase1Ms, (eased) => {
+        setPrepareStage({
+          barPercent: PHASE1_END * eased,
+          hint: '正在準備題目',
+        })
+      })
+      if (cancelled) return
+
+      // 階段二：正在下載語音包（22% → 84%，受真實進度與基本時長雙重控制）
+      await new Promise<void>((resolve) => {
+        const phase2Start = performance.now()
+        const tick = (now: number) => {
+          if (cancelled) return
+          const timeCap = Math.min(1, (now - phase2Start) / minDownloadMs)
+          const visualRatio = downloadFailed
+            ? timeCap
+            : Math.min(realRatio, timeCap)
+          const pct = Math.min(100, Math.round(visualRatio * 100))
+          const shownLoaded = Math.round(totalBytes * visualRatio)
+          const hint =
+            totalBytes > 0
+              ? `正在下載語音包 · ${pct}%（${formatBytes(shownLoaded)} / ${formatBytes(totalBytes)}）`
+              : '正在下載語音包'
+
+          setPrepareStage({
+            barPercent: PHASE1_END + (PHASE2_END - PHASE1_END) * visualRatio,
+            hint,
+          })
+
+          if (
+            downloadDone &&
+            (downloadFailed || (realRatio >= 1 && timeCap >= 1))
+          ) {
+            rafId = null
+            resolve()
+          } else {
+            rafId = requestAnimationFrame(tick)
+          }
+        }
+        rafId = requestAnimationFrame(tick)
+      })
+      if (cancelled) return
+
+      const finalResult = await downloadPromise
+      if (cancelled || finalResult === 'aborted') return
+
+      // 階段三：收尾準備題目（84% → 100%），最後停留片刻並淡出進入題目
+      await animateSpan(phase3Ms, (eased) => {
+        setPrepareStage({
+          barPercent: PHASE2_END + (100 - PHASE2_END) * eased,
+          hint: '正在準備題目',
+        })
+      })
+      if (cancelled) return
+
+      await wait(120)
+      if (cancelled) return
+      setPrepareFadingOut(true)
+      await wait(200)
+      finishPrepare()
+    })()
+
+    return () => {
+      cancelled = true
+      controller.abort()
+      if (timer) clearTimeout(timer)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+    }
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [subjectId, location.state, location.search])
 
-  // 準備畫面的進度條：隨機分段跑滿，在畫面淡出前跑完
+  // 準備畫面的進度條：沒有下載語音包時隨機分段跑滿；進入三段下載流程時交由 prepareStage 控制
   useEffect(() => {
     const bar = prepareBarRef.current
-    // 偵錯模式不停留（prepareMs 為 0），不跑進度條
-    if (!preparing || !bar || !prepareMs) return
+    // 偵錯模式不停留（prepareMs 為 0），或正在執行三段語音包流程時，不跑隨機動畫
+    if (!preparing || !bar || !prepareMs || prepareStage !== null) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const animation = bar.animate(randomPrepareFrames(), {
       duration: prepareMs - 300,
       fill: 'forwards',
     })
     return () => animation.cancel()
-  }, [preparing, prepareMs])
+  }, [preparing, prepareMs, prepareStage])
 
   //* 計算是否所有題目都已回答完畢（包含所有階段）
   const isAllQuestionsCompleted = useMemo(() => {
@@ -734,6 +934,7 @@ function Quiz(): React.ReactElement {
         default:
           return (
             <StandardQuestion
+              key={answerKey(currentStage.stageId, question.id)}
               question={question}
               currentAnswer={currentAnswer}
               onSubmit={(id, answer) => submitAnswer(id, answer)}
@@ -746,6 +947,8 @@ function Quiz(): React.ReactElement {
     const isMixed = new Set(currentQuestions.map((q) => q.type)).size > 1
     return (
       <StandardQuestion
+        key={answerKey(currentStage.stageId, question.id)}
+        subjectId={subject?.id}
         question={question}
         currentAnswer={currentAnswer}
         typeLabel={isMixed ? QUESTION_TYPE_LABELS[question.type] : undefined}
@@ -763,17 +966,21 @@ function Quiz(): React.ReactElement {
       >
         {subjectId ? (
           subject && preparing ? (
-            //* 正在準備：顯示科目、題數與時間
+            //* 正在準備：顯示科目、題數與時間（需要語音包時在中段嵌入下載進度）
             <div
               className={`quiz-preparing${
                 flowConfig?.flowMode === 'review' ? ' review' : ''
+              }${prepareStage ? ' downloading' : ''}${
+                prepareFadingOut ? ' fading-out' : ''
               }`}
               role="status"
-              // 最後 0.2 秒淡出（見 Quiz.scss）
+              // 非下載模式在最後 0.2 秒淡出（見 Quiz.scss）
               style={
-                {
-                  '--prepare-out': `${prepareMs - 200}ms`,
-                } as React.CSSProperties
+                prepareStage
+                  ? undefined
+                  : ({
+                      '--prepare-out': `${prepareMs - 200}ms`,
+                    } as React.CSSProperties)
               }
             >
               <span className="quiz-preparing-icon material-symbols-rounded fill">
@@ -803,9 +1010,18 @@ function Quiz(): React.ReactElement {
                 })()}
               </p>
               <div className="quiz-preparing-bar">
-                <div ref={prepareBarRef} />
+                <div
+                  ref={prepareBarRef}
+                  style={
+                    prepareStage
+                      ? { width: `${prepareStage.barPercent}%` }
+                      : undefined
+                  }
+                />
               </div>
-              <p className="quiz-preparing-hint">正在準備題目</p>
+              <p className="quiz-preparing-hint">
+                {prepareStage ? prepareStage.hint : '正在準備題目'}
+              </p>
             </div>
           ) : subject && finished && summary.perfect ? (
             //* 完美作答：第一輪就全部答對

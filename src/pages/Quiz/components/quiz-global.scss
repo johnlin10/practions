@@ -183,7 +183,55 @@ p.question-prompt {
   white-space: pre-line;
   font-size: 1rem;
   font-weight: 500;
+  line-height: 1.6;
   color: var(--foreground-900);
+
+  // 輔助功能：題目開頭的朗讀按鈕（僅圖示），不設負邊距避免被父層 overflow 裁切
+  > .question-speak-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    vertical-align: -0.35em;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: 0 6px 0 0;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    box-shadow: none;
+    translate: none;
+    color: var(--text-muted-color);
+    cursor: pointer;
+
+    > .material-symbols-rounded {
+      font-size: 1.25rem;
+      letter-spacing: 0;
+      transition: color 0.2s ease;
+    }
+
+    &:not(:disabled):hover {
+      border: none;
+      box-shadow: none;
+      background: var(--fill-color);
+      color: var(--primary-color);
+    }
+
+    &:not(:disabled):active {
+      transform: none;
+      box-shadow: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+
+    // 念的時候圖示變藍，念完或再點一次恢復
+    &.playing {
+      color: var(--primary-color);
+    }
+  }
 }
 
 // 即時回饋：已檢查的選項鎖定，正確答案標綠、選錯的標紅，多選題漏選的正確答案只加綠框

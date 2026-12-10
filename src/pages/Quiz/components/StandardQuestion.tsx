@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import './quiz-global.scss'
 import './standard.scss'
 
@@ -9,8 +9,19 @@ import {
   OptionImage,
   QuestionImages,
 } from '../../../components/QuestionImage/QuestionImage'
+import { useSettingsStore } from '@/data/settingsStore'
+import {
+  buildQuestionSpeechSegments,
+  cancelSpeech,
+  speakChineseSequence,
+} from '@/utils/tts'
+import {
+  cancelAudioPackPlayback,
+  playQuestionFromAudioPack,
+} from '@/utils/audio-pack'
 
 interface Props {
+  subjectId?: string
   question: Question
   currentAnswer?: string | number | number[] | boolean
   // 混合題型的測驗顯示這題的題型，取代「請回答以下問題」
@@ -33,6 +44,7 @@ interface Props {
  * @returns {React.ReactElement} - 標準題目元件
  */
 function StandardQuestion({
+  subjectId,
   question,
   currentAnswer,
   typeLabel,
@@ -44,11 +56,99 @@ function StandardQuestion({
     string | number | number[] | boolean | null
   >(currentAnswer !== undefined ? currentAnswer : null)
 
+  // 輔助功能：朗讀題目（僅套用標準題型；開啟時顯示按鈕，開啟自動朗讀時換題自動念）
+  const { readAloud, autoReadAloud } = useSettingsStore()
+  const speechSegments = useMemo(
+    () => buildQuestionSpeechSegments(question),
+    [question],
+  )
+  const showReadAloud = readAloud && speechSegments.length > 0
+  const [isSpeaking, setIsSpeaking] = useState(false)
+  const speakToken = useRef(0)
+  const speakingActive = useRef(false)
+
+  const stopReading = useCallback(() => {
+    speakToken.current++
+    if (speakingActive.current) {
+      speakingActive.current = false
+      cancelAudioPackPlayback()
+      cancelSpeech()
+    }
+    setIsSpeaking(false)
+  }, [])
+
+  const startReading = useCallback(() => {
+    if (speechSegments.length === 0) return
+    const token = ++speakToken.current
+    const done = () => {
+      if (speakToken.current === token) {
+        speakingActive.current = false
+        setIsSpeaking(false)
+      }
+    }
+    speakingActive.current = true
+    setIsSpeaking(true)
+
+    void (async () => {
+      // 優先播放本機已下載的高品質語音包；若尚未下載或缺少該題才退回瀏覽器內建語音
+      if (subjectId) {
+        const played = await playQuestionFromAudioPack(subjectId, question.id, {
+          onEnd: done,
+          onError: done,
+        })
+        if (played || speakToken.current !== token) return
+      }
+
+      speakChineseSequence(speechSegments, {
+        onEnd: done,
+        onError: done,
+      })
+    })()
+  }, [subjectId, question.id, speechSegments])
+
+  const handleReadAloudClick = () => {
+    if (isSpeaking) stopReading()
+    else startReading()
+  }
+
   // 當題目切換或已存在的答案改變時，更新 selectedAnswer
   useEffect(() => {
     // 設置選擇的答案
     setSelectedAnswer(currentAnswer !== undefined ? currentAnswer : null)
   }, [question.id, currentAnswer])
+
+  // 換題或進入題目時，若開啟自動朗讀則延遲片刻後自動開始；切換或關閉設定時停止朗讀
+  useEffect(() => {
+    if (!showReadAloud || !autoReadAloud || reveal) return
+
+    const timer = setTimeout(() => {
+      startReading()
+    }, 250)
+
+    return () => {
+      clearTimeout(timer)
+      stopReading()
+    }
+  }, [
+    question.id,
+    showReadAloud,
+    autoReadAloud,
+    reveal,
+    startReading,
+    stopReading,
+  ])
+
+  // 即時回饋顯示對錯結果時停止進行中的朗讀，避免蓋過答題回饋音效（之後仍可手動重聽）
+  useEffect(() => {
+    if (reveal) stopReading()
+  }, [reveal, stopReading])
+
+  // 元件卸載（換題、離開測驗、進入結算或再練一次畫面）時清理語音合成
+  useEffect(() => {
+    return () => {
+      stopReading()
+    }
+  }, [stopReading])
 
   /**
    * [function] renderSingleChoice
@@ -234,13 +334,31 @@ function StandardQuestion({
    * @returns {React.ReactElement} - 渲染題目文字
    */
   const renderQuestionText = () => {
+    const readAloudButton = showReadAloud ? (
+      <button
+        type="button"
+        className={`question-speak-btn${isSpeaking ? ' playing' : ''}`}
+        aria-label={isSpeaking ? '停止朗讀題目' : '朗讀題目'}
+        aria-pressed={isSpeaking}
+        title={isSpeaking ? '停止朗讀' : '朗讀題目'}
+        onClick={handleReadAloudClick}
+      >
+        <span className="material-symbols-rounded" aria-hidden="true">
+          volume_up
+        </span>
+      </button>
+    ) : null
+
     // 根據題型渲染題目文字
     switch (question.type) {
       case 'single_choice':
       case 'multiple_choice':
         return (
           <div className="question-prompt-container">
-            <p className="question-prompt">{question.question}</p>
+            <p className="question-prompt">
+              {readAloudButton}
+              {question.question}
+            </p>
             <QuestionImages images={question.images} />
           </div>
         )
@@ -248,7 +366,10 @@ function StandardQuestion({
       case 'true_false':
         return (
           <div className="question-prompt-container">
-            <p className="question-prompt">{question.question}</p>
+            <p className="question-prompt">
+              {readAloudButton}
+              {question.question}
+            </p>
           </div>
         )
 

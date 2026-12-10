@@ -530,6 +530,19 @@ h1.quiz-to-history {
     quiz-fade-in 0.25s ease-out,
     quiz-fade-out 0.2s ease-in var(--prepare-out) forwards;
 
+  // 下載語音包期間不提前淡出，由三段流程的 requestAnimationFrame 控制進度條，完成後加上 .fading-out
+  &.downloading {
+    animation: quiz-fade-in 0.25s ease-out;
+
+    &.fading-out {
+      animation: quiz-fade-out 0.2s ease-in forwards;
+    }
+
+    > .quiz-preparing-hint {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
   &.review {
     --accent: var(--review-color);
     --accent-dark: var(--orange-600);
@@ -613,7 +626,7 @@ h1.quiz-to-history {
     animation: none;
   }
 
-  .quiz-preparing > .quiz-preparing-bar > div {
+  .quiz-preparing:not(.downloading) > .quiz-preparing-bar > div {
     width: 100%;
   }
 }

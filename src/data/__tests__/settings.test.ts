@@ -46,3 +46,31 @@ describe('appSettingsSchema reviewLimit', () => {
     }
   })
 })
+
+describe('appSettingsSchema readAloud', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('舊版設定沒有朗讀題目欄位時預設關閉', () => {
+    const settings = appSettingsSchema.parse({ pvqc })
+    expect(settings.readAloud).toBe(false)
+    expect(settings.autoReadAloud).toBe(false)
+  })
+
+  it('型別不合法時退回預設關閉，保留合法布林值', () => {
+    const invalid = appSettingsSchema.parse({
+      pvqc,
+      readAloud: 'yes',
+      autoReadAloud: 1,
+    })
+    expect(invalid.readAloud).toBe(false)
+    expect(invalid.autoReadAloud).toBe(false)
+
+    const valid = appSettingsSchema.parse({
+      pvqc,
+      readAloud: true,
+      autoReadAloud: true,
+    })
+    expect(valid.readAloud).toBe(true)
+    expect(valid.autoReadAloud).toBe(true)
+  })
+})

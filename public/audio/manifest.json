@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "voice": "zh-TW-HsiaoChenNeural",
+  "mime": "audio/mp4",
+  "packs": {
+    "accounting": {
+      "file": "accounting.1c8e9ed9.pack",
+      "hash": "1c8e9ed9",
+      "bytes": 7236860,
+      "count": 103
+    },
+    "ail_certification_exam": {
+      "file": "ail_certification_exam.87fa8da7.pack",
+      "hash": "87fa8da7",
+      "bytes": 25572135,
+      "count": 233
+    },
+    "erp_distribution": {
+      "file": "erp_distribution.f520f6cd.pack",
+      "hash": "f520f6cd",
+      "bytes": 54585471,
+      "count": 689
+    },
+    "information_security": {
+      "file": "information_security.46330203.pack",
+      "hash": "46330203",
+      "bytes": 22062220,
+      "count": 208
+    }
+  }
+}

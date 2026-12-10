@@ -24,6 +24,14 @@ import {
 } from '@/utils/theme'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import Modal from '@/components/Modal/Modal'
+import { findSubject } from '@/data/subjects'
+import {
+  deleteAllAudioPacks,
+  deleteAudioPack,
+  formatBytes,
+  useDownloadedAudioPacks,
+} from '@/utils/audio-pack'
 
 const THEME_OPTIONS: { value: ResolvedTheme; label: string; icon: string }[] = [
   { value: 'light', label: '淺色', icon: 'light_mode' },
@@ -76,6 +84,21 @@ function Settings(): React.ReactElement {
   const appSettings = useSettingsStore()
   const isAutoTheme = appSettings.theme === 'system'
   const resolvedTheme = useResolvedTheme()
+
+  // 已下載的語音包（關閉朗讀功能不刪除，一律可在此管理）
+  const downloadedPacks = useDownloadedAudioPacks()
+  const [audioPacksOpen, setAudioPacksOpen] = useState(false)
+  const totalAudioBytes = downloadedPacks.reduce((sum, p) => sum + p.bytes, 0)
+
+  const handleDeleteAudioPack = async (subjectId: string): Promise<void> => {
+    await deleteAudioPack(subjectId)
+    if (downloadedPacks.length <= 1) setAudioPacksOpen(false)
+  }
+
+  const handleDeleteAllAudioPacks = async (): Promise<void> => {
+    await deleteAllAudioPacks()
+    setAudioPacksOpen(false)
+  }
 
   const handleAutoThemeChange = (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -354,6 +377,62 @@ function Settings(): React.ReactElement {
           </div>
 
           <div className="settings-list-group has-title">
+            <h5>輔助功能</h5>
+            <label className="settings-list-group-item action">
+              <p>朗讀題目</p>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={appSettings.readAloud}
+                onChange={(e) =>
+                  updateSettings({ readAloud: e.target.checked })
+                }
+              />
+            </label>
+            {appSettings.readAloud && (
+              <label className="settings-list-group-item action">
+                <p>自動朗讀</p>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={appSettings.autoReadAloud}
+                  onChange={(e) =>
+                    updateSettings({ autoReadAloud: e.target.checked })
+                  }
+                />
+              </label>
+            )}
+            {(appSettings.readAloud || downloadedPacks.length > 0) && (
+              <div
+                className={`settings-list-group-item action${
+                  downloadedPacks.length === 0 ? ' disabled' : ''
+                }`}
+                onClick={() => {
+                  if (downloadedPacks.length > 0) setAudioPacksOpen(true)
+                }}
+              >
+                <p>已下載的語音包</p>
+                {downloadedPacks.length > 0 ? (
+                  <p className="info">
+                    {downloadedPacks.length} 個題庫 ·{' '}
+                    {formatBytes(totalAudioBytes)}
+                    <span className="material-symbols-rounded icon">
+                      chevron_right
+                    </span>
+                  </p>
+                ) : (
+                  <p className="info">進入測驗時自動下載</p>
+                )}
+              </div>
+            )}
+          </div>
+          <p className="settings-list-note">
+            作答單選、多選與是非題時，顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載，關閉功能不會刪除已下載的語音包。
+          </p>
+
+          <div className="settings-list-group has-title">
             <h5>測驗與練習紀錄</h5>
             <input
               ref={importInputRef}
@@ -558,6 +637,54 @@ function Settings(): React.ReactElement {
             </div>
           )}
         </div>
+
+        <Modal
+          open={audioPacksOpen}
+          onClose={() => setAudioPacksOpen(false)}
+          title="已下載的語音包"
+          actions={
+            <>
+              {downloadedPacks.length > 1 && (
+                <button
+                  className="audio-pack-clear-all"
+                  onClick={() => void handleDeleteAllAudioPacks()}
+                >
+                  全部刪除
+                </button>
+              )}
+              <button onClick={() => setAudioPacksOpen(false)}>完成</button>
+            </>
+          }
+        >
+          <div className="audio-pack-list">
+            {downloadedPacks.map((pack) => {
+              const name = findSubject(pack.subjectId)?.name ?? pack.subjectId
+              return (
+                <div key={pack.subjectId} className="audio-pack-item">
+                  <div className="audio-pack-meta">
+                    <p className="audio-pack-name">{name}</p>
+                    <p className="audio-pack-size">
+                      {pack.count} 題 · {formatBytes(pack.bytes)}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="audio-pack-delete"
+                    aria-label={`刪除 ${name} 語音包`}
+                    onClick={() => void handleDeleteAudioPack(pack.subjectId)}
+                  >
+                    <span
+                      className="material-symbols-outlined"
+                      aria-hidden="true"
+                    >
+                      delete
+                    </span>
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        </Modal>
 
         <div className="copyright">
           <p>

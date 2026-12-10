@@ -273,3 +273,75 @@
     margin-bottom: -2px;
   }
 }
+
+// 設定頁「已下載的語音包」管理彈窗
+.audio-pack-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+
+  > .audio-pack-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 2px solid var(--divider-color);
+    border-radius: 12px;
+
+    > .audio-pack-meta {
+      min-width: 0;
+
+      > .audio-pack-name {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--foreground-900);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      > .audio-pack-size {
+        margin-top: 2px;
+        font-size: 0.8rem;
+        color: var(--text-muted-color);
+        font-variant-numeric: tabular-nums;
+      }
+    }
+
+    > .audio-pack-delete {
+      flex: none;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      box-shadow: none;
+      translate: none;
+      color: var(--text-muted-color);
+      cursor: pointer;
+
+      > .material-symbols-outlined {
+        font-size: 1.25rem;
+      }
+
+      &:not(:disabled):hover {
+        border: none;
+        box-shadow: none;
+        background: var(--fill-color);
+        color: var(--danger-color, #e53935);
+      }
+
+      &:not(:disabled):active {
+        transform: none;
+        box-shadow: none;
+      }
+    }
+  }
+}
+
+.modal-actions > .audio-pack-clear-all {
+  color: var(--danger-color, #e53935);
+}

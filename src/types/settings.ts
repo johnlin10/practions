@@ -40,6 +40,10 @@ export interface AppSettings {
   practiceSubjectAt: number
   // 互動音效：錯題複習答對／答錯、完美作答時播放
   sound: boolean
+  // 輔助功能：作答時顯示朗讀按鈕，依序念出題目與選項
+  readAloud: boolean
+  // 輔助功能：開啟朗讀題目時，換題自動開始朗讀
+  autoReadAloud: boolean
   // 題庫單字列表的檢視方式（所有單字題庫共用）
   bankMask: BankMask
   bankSort: BankSort
@@ -75,6 +79,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   practiceSubject: '',
   practiceSubjectAt: 0,
   sound: true,
+  readAloud: false,
+  autoReadAloud: false,
   bankMask: 'none',
   bankSort: 'none',
   bankGroup: 'none',
