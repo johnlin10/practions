@@ -274,29 +274,42 @@
   }
 }
 
-// 設定頁「已下載的語音包」管理彈窗
+// 設定頁「已下載的語音包」管理彈窗（彈窗本體見 Modal.scss）
+.audio-pack-scroll {
+  // 上下留出標題與底部按鈕的漸變（Modal.scss 的 12px），左右對齊標題與按鈕的 20px
+  padding: 12px 20px;
+  overflow-y: auto;
+  border-radius: 0;
+}
+
+// 列表外觀同設定頁與「調整」彈窗：單一圓角外框，列與列之間以分隔線隔開
 .audio-pack-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  overflow-y: auto;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
 
   > .audio-pack-item {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 12px;
-    border: 2px solid var(--divider-color);
-    border-radius: 12px;
+    padding: 12px;
+    // 覆蓋全域 div 圓角，避免分隔線兩端彎曲
+    border-radius: 0;
+
+    &:not(:last-child) {
+      border-bottom: 2px solid var(--divider-color);
+    }
 
     > .audio-pack-meta {
       min-width: 0;
+      border-radius: 0;
 
       > .audio-pack-name {
         font-size: 0.9rem;
         font-weight: 600;
-        color: var(--foreground-900);
+        color: var(--foreground-800);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -304,7 +317,7 @@
 
       > .audio-pack-size {
         margin-top: 2px;
-        font-size: 0.8rem;
+        font-size: 0.75rem;
         color: var(--text-muted-color);
         font-variant-numeric: tabular-nums;
       }
@@ -312,8 +325,9 @@
 
     > .audio-pack-delete {
       flex: none;
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
+      margin: -4px -4px -4px 0;
       padding: 0;
       border: none;
       border-radius: 8px;
@@ -324,7 +338,7 @@
       cursor: pointer;
 
       > .material-symbols-outlined {
-        font-size: 1.25rem;
+        font-size: 1.2rem;
       }
 
       &:not(:disabled):hover {

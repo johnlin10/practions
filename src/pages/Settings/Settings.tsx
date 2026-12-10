@@ -656,33 +656,35 @@ function Settings(): React.ReactElement {
             </>
           }
         >
-          <div className="audio-pack-list">
-            {downloadedPacks.map((pack) => {
-              const name = findSubject(pack.subjectId)?.name ?? pack.subjectId
-              return (
-                <div key={pack.subjectId} className="audio-pack-item">
-                  <div className="audio-pack-meta">
-                    <p className="audio-pack-name">{name}</p>
-                    <p className="audio-pack-size">
-                      {pack.count} 題 · {formatBytes(pack.bytes)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    className="audio-pack-delete"
-                    aria-label={`刪除 ${name} 語音包`}
-                    onClick={() => void handleDeleteAudioPack(pack.subjectId)}
-                  >
-                    <span
-                      className="material-symbols-outlined"
-                      aria-hidden="true"
+          <div className="audio-pack-scroll">
+            <div className="audio-pack-list">
+              {downloadedPacks.map((pack) => {
+                const name = findSubject(pack.subjectId)?.name ?? pack.subjectId
+                return (
+                  <div key={pack.subjectId} className="audio-pack-item">
+                    <div className="audio-pack-meta">
+                      <p className="audio-pack-name">{name}</p>
+                      <p className="audio-pack-size">
+                        {pack.count} 題 · {formatBytes(pack.bytes)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="audio-pack-delete"
+                      aria-label={`刪除 ${name} 語音包`}
+                      onClick={() => void handleDeleteAudioPack(pack.subjectId)}
                     >
-                      delete
-                    </span>
-                  </button>
-                </div>
-              )
-            })}
+                      <span
+                        className="material-symbols-outlined"
+                        aria-hidden="true"
+                      >
+                        delete
+                      </span>
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </Modal>
 
