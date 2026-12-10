@@ -25,6 +25,8 @@ import {
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
+import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
+import type { FontSizeSetting } from '@/types/settings'
 import { findSubject } from '@/data/subjects'
 import {
   deleteAllAudioPacks,
@@ -36,6 +38,12 @@ import {
 const THEME_OPTIONS: { value: ResolvedTheme; label: string; icon: string }[] = [
   { value: 'light', label: '淺色', icon: 'light_mode' },
   { value: 'dark', label: '深色', icon: 'dark_mode' },
+]
+
+const FONT_SIZE_OPTIONS: { value: FontSizeSetting; label: string }[] = [
+  { value: 'small', label: '較小' },
+  { value: 'default', label: '預設' },
+  { value: 'large', label: '較大' },
 ]
 
 // 帳號列的同步狀態
@@ -217,38 +225,54 @@ function Settings(): React.ReactElement {
                 {/* 先說明為什麼，再依順序列出動作：先轉移紀錄，再前往新網址 */}
                 <div className="settings-list-group-item notice">
                   <p>
-                    <span className="material-symbols-outlined icon">info</span>
+                    <span
+                      className="material-symbols-outlined icon"
+                      aria-hidden="true"
+                    >
+                      info
+                    </span>
                     <span>
                       網址已改為
                       practions.app，登入功能只在新網址提供。請先轉移測驗紀錄，再到新網址登入。
                     </span>
                   </p>
                 </div>
-                <div
+                <button
+                  type="button"
                   className="settings-list-group-item action"
                   onClick={() => slideTo(TRANSFER_PATH)}
                 >
                   <p>
-                    <span className="material-symbols-outlined icon">
+                    <span
+                      className="material-symbols-outlined icon"
+                      aria-hidden="true"
+                    >
                       swap_horiz
                     </span>
                     如何轉移資料
                   </p>
-                  <span className="material-symbols-rounded icon">
+                  <span
+                    className="material-symbols-rounded icon"
+                    aria-hidden="true"
+                  >
                     chevron_right
                   </span>
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
                   className="settings-list-group-item action"
                   onClick={() => openLink('https://practions.app')}
                 >
                   <p>
-                    <span className="material-symbols-outlined icon">
+                    <span
+                      className="material-symbols-outlined icon"
+                      aria-hidden="true"
+                    >
                       open_in_new
                     </span>
                     前往新網址 practions.app
                   </p>
-                </div>
+                </button>
               </>
             ) : signedIn ? (
               <>
@@ -264,7 +288,10 @@ function Settings(): React.ReactElement {
                         onError={() => setAvatarFailed(true)}
                       />
                     ) : (
-                      <span className="material-symbols-outlined icon">
+                      <span
+                        className="material-symbols-outlined icon"
+                        aria-hidden="true"
+                      >
                         account_circle
                       </span>
                     )}
@@ -273,31 +300,41 @@ function Settings(): React.ReactElement {
                     </span>
                   </p>
                   <p className="info">
-                    <span className="material-symbols-outlined icon">
+                    <span
+                      className="material-symbols-outlined icon"
+                      aria-hidden="true"
+                    >
                       {SYNC_LABELS[auth.sync ?? 'syncing'].icon}
                     </span>
                     {SYNC_LABELS[auth.sync ?? 'syncing'].label}
                   </p>
                 </div>
-                <div
+                <button
+                  type="button"
                   className={`settings-list-group-item action ${
                     authBusy ? 'disabled' : ''
                   }`}
+                  disabled={authBusy}
                   onClick={handleSignOut}
                 >
                   <p>
-                    <span className="material-symbols-outlined icon">
+                    <span
+                      className="material-symbols-outlined icon"
+                      aria-hidden="true"
+                    >
                       logout
                     </span>
                     登出
                   </p>
-                </div>
+                </button>
               </>
             ) : (
-              <div
+              <button
+                type="button"
                 className={`settings-list-group-item action ${
                   auth.status !== 'guest' || authBusy ? 'disabled' : ''
                 }`}
+                disabled={auth.status !== 'guest' || authBusy}
                 onClick={handleSignIn}
               >
                 <p>
@@ -306,7 +343,7 @@ function Settings(): React.ReactElement {
                     ? '正在確認登入狀態'
                     : '使用 Google 登入'}
                 </p>
-              </div>
+              </button>
             )}
             {auth.error && (
               <div className="settings-list-group-item">
@@ -342,7 +379,12 @@ function Settings(): React.ReactElement {
                 }`}
               >
                 <p>
-                  <span className="material-symbols-outlined icon">{icon}</span>
+                  <span
+                    className="material-symbols-outlined icon"
+                    aria-hidden="true"
+                  >
+                    {icon}
+                  </span>
                   {label}
                 </p>
                 <input
@@ -354,7 +396,10 @@ function Settings(): React.ReactElement {
                   onChange={() => updateSettings({ theme: value })}
                 />
                 {resolvedTheme === value && (
-                  <span className="material-symbols-rounded icon selected">
+                  <span
+                    className="material-symbols-rounded icon selected"
+                    aria-hidden="true"
+                  >
                     check
                   </span>
                 )}
@@ -378,6 +423,15 @@ function Settings(): React.ReactElement {
 
           <div className="settings-list-group has-title">
             <h5>輔助功能</h5>
+            <div className="settings-list-group-item font-size-item">
+              <p>字體大小</p>
+              <SegmentedControl
+                label="字體大小"
+                value={appSettings.fontSize}
+                onChange={(fontSize) => updateSettings({ fontSize })}
+                options={FONT_SIZE_OPTIONS}
+              />
+            </div>
             <label className="settings-list-group-item action">
               <p>朗讀題目</p>
               <input
@@ -405,27 +459,30 @@ function Settings(): React.ReactElement {
               </label>
             )}
             {(appSettings.readAloud || downloadedPacks.length > 0) && (
-              <div
+              <button
+                type="button"
                 className={`settings-list-group-item action${
                   downloadedPacks.length === 0 ? ' disabled' : ''
                 }`}
-                onClick={() => {
-                  if (downloadedPacks.length > 0) setAudioPacksOpen(true)
-                }}
+                disabled={downloadedPacks.length === 0}
+                onClick={() => setAudioPacksOpen(true)}
               >
                 <p>已下載的語音包</p>
                 {downloadedPacks.length > 0 ? (
                   <p className="info">
                     {downloadedPacks.length} 個題庫 ·{' '}
                     {formatBytes(totalAudioBytes)}
-                    <span className="material-symbols-rounded icon">
+                    <span
+                      className="material-symbols-rounded icon"
+                      aria-hidden="true"
+                    >
                       chevron_right
                     </span>
                   </p>
                 ) : (
                   <p className="info">進入測驗時自動下載</p>
                 )}
-              </div>
+              </button>
             )}
           </div>
           <p className="settings-list-note">
@@ -441,34 +498,54 @@ function Settings(): React.ReactElement {
               hidden
               onChange={handleImportFile}
             />
-            <div
+            <button
+              type="button"
               className={`settings-list-group-item action ${
                 !hasHistory ? 'disabled' : ''
               }`}
+              disabled={!hasHistory}
               onClick={handleExportClick}
             >
               <p>
-                <span className="material-symbols-outlined icon">download</span>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  download
+                </span>
                 匯出紀錄
               </p>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => importInputRef.current?.click()}
             >
               <p>
-                <span className="material-symbols-outlined icon">upload</span>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  upload
+                </span>
                 匯入紀錄
               </p>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className={`settings-list-group-item action ${
                 !hasHistory ? 'disabled' : ''
               }`}
+              disabled={!hasHistory}
               onClick={handleClearHistoryClick}
             >
               <p>
-                <span className="material-symbols-outlined icon">delete</span>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  delete
+                </span>
                 清除紀錄
               </p>
               {!hasHistory ? (
@@ -476,7 +553,7 @@ function Settings(): React.ReactElement {
               ) : (
                 <p className="info">{history.length} 筆紀錄</p>
               )}
-            </div>
+            </button>
           </div>
 
           <div className="settings-list-group has-title">
@@ -493,46 +570,69 @@ function Settings(): React.ReactElement {
                 </span>
               </SlideLink>
             </h5>
-            <div
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => slideTo(INSTALL_PATH)}
             >
               <p>
-                <span className="material-symbols-outlined icon">
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
                   add_to_home_screen
                 </span>
                 加入主畫面
               </p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 chevron_right
               </span>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => slideTo(TRANSFER_PATH)}
             >
               <p>
-                <span className="material-symbols-outlined icon">
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
                   swap_horiz
                 </span>
                 如何轉移資料
               </p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 chevron_right
               </span>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => slideTo(LEARNING_PATH)}
             >
               <p>
-                <span className="material-symbols-outlined icon">school</span>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  school
+                </span>
                 Practions 如何幫你記住
               </p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 chevron_right
               </span>
-            </div>
+            </button>
           </div>
 
           {newVersion !== null && (
@@ -563,77 +663,100 @@ function Settings(): React.ReactElement {
               <p>版本</p>
               <p className="info">{packageJson.version}</p>
             </div>
-            <div
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => slideTo('/settings/changelog')}
             >
               <p>更新紀錄</p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 chevron_right
               </span>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => openLink('https://github.com/johnlin10/practions')}
             >
               <p>開放原始碼</p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 arrow_outward
               </span>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => openLink('https://github.com/johnlin10')}
             >
               <p>開發者</p>
               <p className="info">John Lin</p>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => openEmail('support@practions.app')}
             >
               <p>支援</p>
               <p className="info">support@practions.app</p>
-            </div>
+            </button>
           </div>
           <div className="settings-list-group has-title">
             <h5>條款與政策</h5>
-            <div
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => slideTo('/settings/terms')}
             >
               <p>服務條款</p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 chevron_right
               </span>
-            </div>
-            <div
+            </button>
+            <button
+              type="button"
               className="settings-list-group-item action"
               onClick={() => slideTo('/settings/privacy')}
             >
               <p>隱私權政策</p>
-              <span className="material-symbols-rounded icon">
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
                 chevron_right
               </span>
-            </div>
+            </button>
           </div>
           {/* 不常用的操作放最下面，避免太顯眼 */}
           {signedIn && (
             <div className="settings-list-group has-title">
               <h5>帳號管理</h5>
-              <div
+              <button
+                type="button"
                 className={`settings-list-group-item action ${
                   authBusy ? 'disabled' : ''
                 }`}
+                disabled={authBusy}
                 onClick={handleDeleteAccount}
               >
                 <p>
-                  <span className="material-symbols-outlined icon">
+                  <span
+                    className="material-symbols-outlined icon"
+                    aria-hidden="true"
+                  >
                     person_remove
                   </span>
                   刪除帳號
                 </p>
-              </div>
+              </button>
             </div>
           )}
         </div>

@@ -14,6 +14,10 @@ export interface PVQCSettings {
 // 主題：跟隨系統（自動模式），或手動指定淺色 / 深色
 export type ThemeSetting = 'system' | 'light' | 'dark'
 
+// 全站字體大小（輔助功能）：較小（87.5%）/ 預設（100%）/ 較大（125%）
+export const FONT_SIZES = ['small', 'default', 'large'] as const
+export type FontSizeSetting = (typeof FONT_SIZES)[number]
+
 // 題庫單字列表的檢視方式：遮住哪一邊、排序、分組
 export const BANK_MASKS = ['none', 'chinese', 'english'] as const
 export const BANK_SORTS = ['none', 'short', 'alphabet', 'random'] as const
@@ -40,6 +44,8 @@ export interface AppSettings {
   practiceSubjectAt: number
   // 互動音效：錯題複習答對／答錯、完美作答時播放
   sound: boolean
+  // 輔助功能：全站字體大小
+  fontSize: FontSizeSetting
   // 輔助功能：作答時顯示朗讀按鈕，依序念出題目與選項
   readAloud: boolean
   // 輔助功能：開啟朗讀題目時，換題自動開始朗讀
@@ -79,6 +85,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   practiceSubject: '',
   practiceSubjectAt: 0,
   sound: true,
+  fontSize: 'default',
   readAloud: false,
   autoReadAloud: false,
   bankMask: 'none',

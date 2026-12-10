@@ -183,9 +183,11 @@ function StandardQuestion({
           return (
             <button
               key={index}
+              type="button"
               className={`option ${
                 reveal ? mark : selectedAnswer === index ? 'selected' : ''
               }`}
+              aria-pressed={selectedAnswer === index}
               onClick={reveal ? undefined : () => handleSingleSelect(index)}
             >
               <span className="option-letter">
@@ -262,9 +264,11 @@ function StandardQuestion({
           return (
             <button
               key={index}
+              type="button"
               className={`option ${
                 reveal ? mark : isSelected ? 'selected' : ''
               }`}
+              aria-pressed={isSelected}
               onClick={reveal ? undefined : () => handleMultiSelect(index)}
             >
               <span className="option-letter">
@@ -313,16 +317,26 @@ function StandardQuestion({
     return (
       <div className={`options true-false-options${reveal ? ' revealed' : ''}`}>
         <button
+          type="button"
           className={`option ${tfClass(true)}`}
+          aria-label="是（正確）"
+          aria-pressed={selectedAnswer === true}
           onClick={reveal ? undefined : () => handleTrueFalseSelect(true)}
         >
-          <span className="material-symbols-outlined">circle</span>
+          <span className="material-symbols-outlined" aria-hidden="true">
+            circle
+          </span>
         </button>
         <button
+          type="button"
           className={`option ${tfClass(false)}`}
+          aria-label="否（錯誤）"
+          aria-pressed={selectedAnswer === false}
           onClick={reveal ? undefined : () => handleTrueFalseSelect(false)}
         >
-          <span className="material-symbols-outlined">close</span>
+          <span className="material-symbols-outlined" aria-hidden="true">
+            close
+          </span>
         </button>
       </div>
     )

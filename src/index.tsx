@@ -7,10 +7,12 @@ import { RouterProvider } from 'react-router-dom'
 import { QuizProvider } from '@/context/QuizContext'
 import ErrorBoundary from '@/components/ErrorBoundary/ErrorBoundary'
 import { initTheme } from '@/utils/theme'
+import { initFontSize } from '@/utils/fontSize'
 import { initAuth } from '@/data/authStore'
 import { registerServiceWorker } from '@/utils/serviceWorker'
 
 initTheme()
+initFontSize()
 initAuth()
 registerServiceWorker()
 
@@ -27,7 +29,7 @@ root.render(
         <RouterProvider router={router} future={{ v7_startTransition: true }} />
       </QuizProvider>
     </ErrorBoundary>
-  </React.StrictMode>
+  </React.StrictMode>,
 )
 
 // 從主畫面開啟（PWA）時，首屏至少顯示 SPLASH_MIN_MS（從開啟頁面起算），再淡出露出畫面

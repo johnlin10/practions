@@ -119,10 +119,13 @@ function PVQCListenQuestion({
       <div className="question-content">
         <div className="word-card no-border">
           <button
+            type="button"
             onClick={isPlaying ? undefined : playAudio}
             className={`audio-play${isPlaying ? ' playing' : ''}`}
           >
-            <span className="material-symbols-rounded">volume_up</span>
+            <span className="material-symbols-rounded" aria-hidden="true">
+              volume_up
+            </span>
             {isPlaying ? '播放中...' : '播放音訊'}
           </button>
         </div>
@@ -147,9 +150,11 @@ function PVQCListenQuestion({
             return (
               <button
                 key={index}
+                type="button"
                 className={`option ${
                   reveal ? mark : selectedOption === index ? 'selected' : ''
                 }`}
+                aria-pressed={selectedOption === index}
                 onClick={reveal ? undefined : () => handleOptionClick(index)}
                 disabled={!reveal && !hasPlayed && selectedOption === null}
               >

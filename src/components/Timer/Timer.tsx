@@ -82,7 +82,7 @@ function Timer({ duration, onTimeUp }: TimerProps): React.ReactElement {
       } else {
         // 重新計算結束時間（使用當前的 timeLeft）
         const currentTimeLeft = Math.ceil(
-          (endTimeRef.current - Date.now()) / 1000
+          (endTimeRef.current - Date.now()) / 1000,
         )
         // 如果剩餘時間大於 0，則重新計算結束時間
         if (currentTimeLeft > 0) {
@@ -111,9 +111,13 @@ function Timer({ duration, onTimeUp }: TimerProps): React.ReactElement {
   // 計算秒數
   const seconds = timeLeft % 60
 
-  // 渲染倒數計時器
+  // 渲染倒數計時器（不設 aria-live，避免每秒播報干擾作答）
   return (
-    <div className="timer">
+    <div
+      className="timer"
+      role="timer"
+      aria-label={`剩餘時間 ${minutes} 分 ${seconds} 秒`}
+    >
       {minutes}:{seconds.toString().padStart(2, '0')}
     </div>
   )

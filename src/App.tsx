@@ -36,11 +36,16 @@ function App(): React.ReactElement {
 
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        跳至主要內容
+      </a>
       <ScrollRestoration getKey={scrollKey} />
       <BottomNav />
       {/* 進出第二層時，上層畫面左緣的柔和漸層（App.scss） */}
       <div className="push-edge" aria-hidden="true" />
-      <Outlet />
+      <main id="main-content" tabIndex={-1}>
+        <Outlet />
+      </main>
       <Dialog />
     </>
   )

@@ -121,12 +121,14 @@ function PVQCPronunciationQuestion({
             return (
               <button
                 key={index}
+                type="button"
                 className={`option ${
                   reveal ? mark : submittedOption === index ? 'selected' : ''
                 }`}
+                aria-pressed={submittedOption === index}
                 onClick={() => playAudio(index)}
               >
-                <span className="material-symbols-rounded">
+                <span className="material-symbols-rounded" aria-hidden="true">
                   {isPlaying[index] ? 'volume_up' : 'play_arrow'}
                 </span>
                 <span className="option-letter">

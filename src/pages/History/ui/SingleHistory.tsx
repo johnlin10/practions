@@ -169,7 +169,7 @@ function SingleHistory(): React.ReactElement {
           stageId: result.stageId,
           retryCorrect:
             !result.isCorrect && retried.has(`${mode}/${result.questionId}`),
-        })
+        }),
       )
     } else if (record.results && record.results.stageResults) {
       // PVQC 多階段格式：合併所有階段的結果
@@ -327,7 +327,7 @@ function SingleHistory(): React.ReactElement {
           if (showWrongOnly) {
             // 再練一次答對的不算錯誤題目（複習紀錄的「還要加強」）
             filteredQuestions = filteredQuestions.filter(
-              (q) => !q.isCorrect && !q.retryCorrect
+              (q) => !q.isCorrect && !q.retryCorrect,
             )
           }
 
@@ -346,7 +346,10 @@ function SingleHistory(): React.ReactElement {
 
           // 返回分組後的題目資料
           return {
-            title: stats?.label || stage.label || getStageDisplayName(stage.mode, index),
+            title:
+              stats?.label ||
+              stage.label ||
+              getStageDisplayName(stage.mode, index),
             questions: filteredQuestions,
             stageId: stage.stageId,
             mode: stage.mode,
@@ -381,7 +384,7 @@ function SingleHistory(): React.ReactElement {
           if (showWrongOnly) {
             // 再練一次答對的不算錯誤題目（複習紀錄的「還要加強」）
             filteredQuestions = filteredQuestions.filter(
-              (q) => !q.isCorrect && !q.retryCorrect
+              (q) => !q.isCorrect && !q.retryCorrect,
             )
           }
 
@@ -416,12 +419,22 @@ function SingleHistory(): React.ReactElement {
     const status = analyzed.isCorrect
       ? 'correct'
       : analyzed.retryCorrect
-      ? 'retry'
-      : analyzed.isUnanswered
-      ? 'unanswered'
-      : 'wrong'
-    const icon = { correct: 'check', retry: 'replay', wrong: 'close', unanswered: 'remove' }[status]
-    const label = { correct: '答對', retry: '再練答對', wrong: '答錯', unanswered: '未作答' }[status]
+        ? 'retry'
+        : analyzed.isUnanswered
+          ? 'unanswered'
+          : 'wrong'
+    const icon = {
+      correct: 'check',
+      retry: 'replay',
+      wrong: 'close',
+      unanswered: 'remove',
+    }[status]
+    const label = {
+      correct: '答對',
+      retry: '再練答對',
+      wrong: '答錯',
+      unanswered: '未作答',
+    }[status]
     return (
       <div className="question-header">
         <h3>#{analyzed.question.id}</h3>
@@ -455,7 +468,7 @@ function SingleHistory(): React.ReactElement {
    */
   const renderQuestionContent = (
     analyzed: AnalyzedQuestion,
-    mode?: string
+    mode?: string,
   ): JSX.Element => {
     // 取得題目
     const { question } = analyzed
@@ -510,11 +523,7 @@ function SingleHistory(): React.ReactElement {
 
     // 返回渲染選擇題
     return (
-      <div
-        id={question.id}
-        key={question.id}
-        className="question-item"
-      >
+      <div id={question.id} key={question.id} className="question-item">
         {renderQuestionHeader(analyzed)}
         <p>
           {'question' in question
@@ -573,11 +582,7 @@ function SingleHistory(): React.ReactElement {
 
     // 返回渲染是非題
     return (
-      <div
-        id={question.id}
-        key={question.id}
-        className="question-item"
-      >
+      <div id={question.id} key={question.id} className="question-item">
         {renderQuestionHeader(analyzed)}
         <p className="true-false-question">
           {q.correctAnswer ? (
@@ -588,7 +593,11 @@ function SingleHistory(): React.ReactElement {
           {q.question}
         </p>
         {renderUserAnswer(
-          typeof userAnswer === 'boolean' ? (userAnswer ? 'O' : 'X') : undefined
+          typeof userAnswer === 'boolean'
+            ? userAnswer
+              ? 'O'
+              : 'X'
+            : undefined,
         )}
       </div>
     )
@@ -603,7 +612,7 @@ function SingleHistory(): React.ReactElement {
    */
   const renderVocabularyQuestion = (
     analyzed: AnalyzedQuestion,
-    mode?: string
+    mode?: string,
   ): JSX.Element => {
     // 取得題目
     const { question, userAnswer, isCorrect } = analyzed
@@ -630,15 +639,21 @@ function SingleHistory(): React.ReactElement {
       : q.english
 
     return (
-      <div
-        id={question.id}
-        key={question.id}
-        className="question-item"
-      >
+      <div id={question.id} key={question.id} className="question-item">
         {renderQuestionHeader(analyzed)}
         <div
           className="vocabulary-content"
+          role={isEnglishQuestion ? 'button' : undefined}
+          tabIndex={isEnglishQuestion ? 0 : undefined}
+          aria-label={isEnglishQuestion ? `播放 ${q.english} 發音` : undefined}
           onClick={() => isEnglishQuestion && playWord(q)}
+          onKeyDown={(e) => {
+            if (!isEnglishQuestion) return
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault()
+              playWord(q)
+            }
+          }}
         >
           <div className="vocabulary-content-text">
             {isEnglishQuestion ? (
@@ -661,9 +676,20 @@ function SingleHistory(): React.ReactElement {
             ) : (
               <p
                 className="correct-answer-text pronunciation-text"
+                role="button"
+                tabIndex={0}
+                aria-label={`播放 ${q.english} 發音`}
                 onClick={() => playWord(q)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    playWord(q)
+                  }
+                }}
               >
-                <span className="material-symbols-rounded">volume_up</span>
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  volume_up
+                </span>
                 {correctAnswerText}
               </p>
             )}
@@ -701,12 +727,12 @@ function SingleHistory(): React.ReactElement {
     flowMode === 'review'
       ? '錯題複習'
       : flowMode === 'practice'
-      ? '隨手練'
-      : flowMode === 'pvqc_official'
-      ? 'PVQC 官方模擬'
-      : flowMode === 'pvqc_custom'
-      ? 'PVQC 自訂'
-      : '標準測驗'
+        ? '隨手練'
+        : flowMode === 'pvqc_official'
+          ? 'PVQC 官方模擬'
+          : flowMode === 'pvqc_custom'
+            ? 'PVQC 自訂'
+            : '標準測驗'
   // 錯題複習、隨手練：一次答對、再練答對、還要加強（不顯示分數）
   const review = reviewSummary(record)
   // 只有官方模擬有整體通過與否
@@ -718,7 +744,7 @@ function SingleHistory(): React.ReactElement {
     record.results?.questionResults?.length ||
     record.results?.stageResults?.reduce(
       (sum, stage) => sum + stage.questionResults.length,
-      0
+      0,
     ) ||
     record.questions?.length ||
     0
@@ -727,8 +753,15 @@ function SingleHistory(): React.ReactElement {
   return (
     <div className="single-history">
       <div className="single-history-container">
-        <button className="close-btn" onClick={handleClose}>
-          <span className="material-symbols-rounded">close</span>
+        <button
+          type="button"
+          className="close-btn"
+          aria-label="關閉"
+          onClick={handleClose}
+        >
+          <span className="material-symbols-rounded" aria-hidden="true">
+            close
+          </span>
         </button>
 
         <div className="single-history-header">
@@ -755,11 +788,15 @@ function SingleHistory(): React.ReactElement {
           <div className="summary review-summary">
             <div className="summary-bar">
               <div
-                style={{ width: `${(review.first / Math.max(review.total, 1)) * 100}%` }}
+                style={{
+                  width: `${(review.first / Math.max(review.total, 1)) * 100}%`,
+                }}
               />
               <div
                 className="retry"
-                style={{ width: `${(review.retry / Math.max(review.total, 1)) * 100}%` }}
+                style={{
+                  width: `${(review.retry / Math.max(review.total, 1)) * 100}%`,
+                }}
               />
             </div>
             <div className="summary-stats">
@@ -787,41 +824,41 @@ function SingleHistory(): React.ReactElement {
             </div>
           </div>
         ) : (
-        /* 成績卡：正確率與通過與否在上，答對比例進度條居中，題數與用時在下 */
-        <div className="summary">
-          <div className="summary-main">
-            <h1>{correctRate}</h1>
-            {typeof overallPassed === 'boolean' && (
-              <p className={`verdict ${overallPassed ? 'passed' : 'failed'}`}>
-                <span className="material-symbols-rounded">
-                  {overallPassed ? 'check' : 'close'}
-                </span>
-                {overallPassed ? '通過' : '未通過'}
-              </p>
-            )}
-          </div>
-          <div className="summary-bar">
-            <div style={{ width: correctRate }} />
-          </div>
-          <div className="summary-stats">
-            <div>
-              <p className="label">答對</p>
-              <p className="value">
-                {record.results?.totalCorrect || record.correctCount || 0}
-                <span> / {totalCount} 題</span>
-              </p>
+          /* 成績卡：正確率與通過與否在上，答對比例進度條居中，題數與用時在下 */
+          <div className="summary">
+            <div className="summary-main">
+              <h1>{correctRate}</h1>
+              {typeof overallPassed === 'boolean' && (
+                <p className={`verdict ${overallPassed ? 'passed' : 'failed'}`}>
+                  <span className="material-symbols-rounded">
+                    {overallPassed ? 'check' : 'close'}
+                  </span>
+                  {overallPassed ? '通過' : '未通過'}
+                </p>
+              )}
             </div>
-            <div>
-              <p className="label">用時</p>
-              <p className="value">
-                {Math.floor(record.duration / 60000)}
-                <span> 分 </span>
-                {Math.floor((record.duration % 60000) / 1000)}
-                <span> 秒</span>
-              </p>
+            <div className="summary-bar">
+              <div style={{ width: correctRate }} />
+            </div>
+            <div className="summary-stats">
+              <div>
+                <p className="label">答對</p>
+                <p className="value">
+                  {record.results?.totalCorrect || record.correctCount || 0}
+                  <span> / {totalCount} 題</span>
+                </p>
+              </div>
+              <div>
+                <p className="label">用時</p>
+                <p className="value">
+                  {Math.floor(record.duration / 60000)}
+                  <span> 分 </span>
+                  {Math.floor((record.duration % 60000) / 1000)}
+                  <span> 秒</span>
+                </p>
+              </div>
             </div>
           </div>
-        </div>
         )}
 
         <div className="filters">
@@ -860,8 +897,8 @@ function SingleHistory(): React.ReactElement {
                         group.passed === true
                           ? ' passed'
                           : group.passed === false
-                          ? ' failed'
-                          : ''
+                            ? ' failed'
+                            : ''
                       }`}
                     >
                       {typeof group.passed === 'boolean' && (
@@ -880,7 +917,7 @@ function SingleHistory(): React.ReactElement {
             >
               <div className="group-questions">
                 {group.questions.map((analyzed) =>
-                  renderQuestionContent(analyzed, group.mode)
+                  renderQuestionContent(analyzed, group.mode),
                 )}
               </div>
             </CollapsibleSection>

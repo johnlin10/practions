@@ -87,7 +87,9 @@ function Stepper({
         // 阻止手機長按時跳出選單
         onContextMenu={(e) => e.preventDefault()}
       >
-        <span className="material-symbols-rounded">remove</span>
+        <span className="material-symbols-rounded" aria-hidden="true">
+          remove
+        </span>
       </button>
       <output className="stepper-value">
         {value}
@@ -106,7 +108,9 @@ function Stepper({
         // 阻止手機長按時跳出選單
         onContextMenu={(e) => e.preventDefault()}
       >
-        <span className="material-symbols-rounded">add</span>
+        <span className="material-symbols-rounded" aria-hidden="true">
+          add
+        </span>
       </button>
     </div>
   )

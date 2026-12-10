@@ -56,6 +56,7 @@ function PVQCWriteQuestion({
         <div className="word-card">{question.chinese}</div>
         <input
           type="text"
+          aria-label="輸入英文單字"
           className={
             reveal
               ? isSpelledRight(input, question)

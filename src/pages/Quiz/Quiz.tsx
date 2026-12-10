@@ -106,8 +106,11 @@ function CorrectAnswers({ question }: { question: Question }) {
       return (
         <ul>
           <li>
-            <span className="material-symbols-outlined">
+            <span className="material-symbols-outlined" aria-hidden="true">
               {question.correctAnswer ? 'circle' : 'close'}
+            </span>
+            <span className="visually-hidden">
+              {question.correctAnswer ? '是（正確）' : '否（錯誤）'}
             </span>
           </li>
         </ul>
@@ -120,11 +123,14 @@ function CorrectAnswers({ question }: { question: Question }) {
             <strong>{question.english}</strong>
             {question.chinese}
             <button
+              type="button"
               className="quiz-feedback-speak"
               aria-label="播放發音"
               onClick={() => speakEnglish(question.english, { rate: 0.85 })}
             >
-              <span className="material-symbols-rounded">volume_up</span>
+              <span className="material-symbols-rounded" aria-hidden="true">
+                volume_up
+              </span>
             </button>
           </li>
         </ul>
@@ -1301,14 +1307,24 @@ function Quiz(): React.ReactElement {
                   className={`quiz-navigation${moreBelow ? ' more-below' : ''}`}
                 >
                   <div className="quiz-buttons">
-                    <button onClick={handlePrev} title="上一題">
-                      <span className="material-symbols-rounded">
+                    <button
+                      type="button"
+                      onClick={handlePrev}
+                      title="上一題"
+                      aria-label="上一題"
+                    >
+                      <span
+                        className="material-symbols-rounded"
+                        aria-hidden="true"
+                      >
                         arrow_back
                       </span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleNext()}
                       title="下一題"
+                      aria-label="下一題"
                       className={
                         quizState.currentStage.mode === 'pvqc_pronunciation' ||
                         quizState.currentStage.mode === 'pvqc_read_listen'
@@ -1316,11 +1332,15 @@ function Quiz(): React.ReactElement {
                           : undefined
                       }
                     >
-                      <span className="material-symbols-rounded">
+                      <span
+                        className="material-symbols-rounded"
+                        aria-hidden="true"
+                      >
                         arrow_forward
                       </span>
                     </button>
                     <button
+                      type="button"
                       className={`preview-all-questions-btn${
                         previewAllQuestions ? ' active' : ''
                       }`}
@@ -1330,11 +1350,16 @@ function Quiz(): React.ReactElement {
                       title={
                         previewAllQuestions ? '關閉題目預覽' : '預覽全部題目'
                       }
+                      aria-label={
+                        previewAllQuestions ? '關閉題目預覽' : '預覽全部題目'
+                      }
+                      aria-expanded={previewAllQuestions}
                     >
                       <span
                         className={`material-symbols-rounded ${
                           previewAllQuestions ? 'fill' : ''
                         }`}
+                        aria-hidden="true"
                       >
                         apps
                       </span>
@@ -1412,7 +1437,9 @@ function Quiz(): React.ReactElement {
                           <p>{subject.flowConfig.totalTimeLimit} 分鐘</p>
                         </div>
                         <button
+                          type="button"
                           className="start-quiz-btn"
+                          aria-label={`開始${subject.name}測驗`}
                           onClick={() => {
                             if (isSubjectLocked(subject)) {
                               void showAlert(
@@ -1423,7 +1450,10 @@ function Quiz(): React.ReactElement {
                             slideTo(`/quiz/${subject.id}`, 'jump')
                           }}
                         >
-                          <span className="material-symbols-rounded fill">
+                          <span
+                            className="material-symbols-rounded fill"
+                            aria-hidden="true"
+                          >
                             play_arrow
                           </span>
                           {/* 開始測驗 */}
@@ -1543,21 +1573,32 @@ const PreviewAllQuestions: React.FC<PreviewAllQuestionsProps> = ({
           const answerDisplay = getAnswerDisplay(question.id)
 
           return (
-            <div
+            <button
               key={question.id}
+              type="button"
               className={`question-item${isAnswered ? ' answered' : ''}${
                 isCurrentQuestion ? ' current' : ''
               }${(index + 1) % 5 === 0 ? ' five-in-row' : ''}`}
+              aria-current={isCurrentQuestion ? 'true' : undefined}
+              aria-label={
+                isAnswered && answerDisplay
+                  ? `第 ${index + 1} 題，已作答 ${answerDisplay}`
+                  : `第 ${index + 1} 題，尚未作答`
+              }
               onClick={() => {
                 handleQuestionClick(index)
                 close()
               }}
             >
-              <span className="question-number">{index + 1}</span>
+              <span className="question-number" aria-hidden="true">
+                {index + 1}
+              </span>
               {isAnswered && answerDisplay && (
-                <span className={`question-answer`}>{answerDisplay}</span>
+                <span className="question-answer" aria-hidden="true">
+                  {answerDisplay}
+                </span>
               )}
-            </div>
+            </button>
           )
         })}
       </div>

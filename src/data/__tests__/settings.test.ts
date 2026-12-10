@@ -74,3 +74,22 @@ describe('appSettingsSchema readAloud', () => {
     expect(valid.autoReadAloud).toBe(true)
   })
 })
+
+describe('appSettingsSchema fontSize', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('舊版設定沒有 fontSize 時預設為 default', () => {
+    expect(appSettingsSchema.parse({ pvqc }).fontSize).toBe('default')
+  })
+
+  it('不合法的 fontSize 退回 default，保留合法三檔設定', () => {
+    expect(appSettingsSchema.parse({ pvqc, fontSize: 'huge' }).fontSize).toBe(
+      'default',
+    )
+    for (const fontSize of ['small', 'default', 'large'] as const) {
+      expect(appSettingsSchema.parse({ pvqc, fontSize }).fontSize).toBe(
+        fontSize,
+      )
+    }
+  })
+})

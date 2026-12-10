@@ -5,11 +5,13 @@
 
   // 題目內容
   > div.question-content {
+    flex: 1;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
     align-items: flex-start;
-    height: calc(100% - 48px);
+    width: 100%;
+    min-height: 0;
     // 題目與選項的字距稍微拉開，閱讀時不那麼緊湊
     letter-spacing: 0.03em;
     border-radius: 12px;

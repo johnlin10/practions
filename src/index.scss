@@ -55,6 +55,12 @@ button {
     appearance: none;
   }
 
+  // 滑鼠／觸控點擊不畫外框，鍵盤操作（Tab）時明確標示焦點位置
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
   &:not(:disabled) {
     &:hover {
       background: var(--background-secondary);
@@ -164,4 +170,50 @@ a {
   -moz-border-radius: 12px;
   -ms-border-radius: 12px;
   -o-border-radius: 12px;
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+}
+
+[role='button']:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+main:focus {
+  outline: none;
+}
+
+// 只給螢幕閱讀器與鍵盤操作的元素（全站共用）
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// 鍵盤專用「跳至主要內容」快速連結：平時隱藏，Tab 聚焦時浮出左上角
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 9999;
+  padding: 8px 14px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-white);
+  background-color: var(--primary-color);
+  border-radius: 10px;
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: translateY(0);
+    outline: 2px solid var(--primary-dark-color);
+    outline-offset: 2px;
+  }
 }

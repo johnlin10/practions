@@ -386,9 +386,7 @@ const SingleBank: React.FC = () => {
       case 'single_choice':
       case 'multiple_choice':
         return (
-          question.question
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
+          question.question?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           question.options?.some((option) =>
             option.toLowerCase().includes(searchTerm.toLowerCase()),
           )
@@ -401,9 +399,7 @@ const SingleBank: React.FC = () => {
 
       case 'vocabulary':
         return (
-          question.english
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
+          question.english?.toLowerCase().includes(searchTerm.toLowerCase()) ||
           question.chinese?.includes(searchTerm)
         )
 
@@ -511,8 +507,15 @@ const SingleBank: React.FC = () => {
   // 渲染單一題庫頁面
   return (
     <div className="single-bank" ref={pageRef}>
-      <button className="close-btn" onClick={handleClose}>
-        <span className="material-symbols-rounded">close</span>
+      <button
+        type="button"
+        className="close-btn"
+        aria-label="關閉"
+        onClick={handleClose}
+      >
+        <span className="material-symbols-rounded" aria-hidden="true">
+          close
+        </span>
       </button>
       {/* 掌握度：題庫列表已經看得到，這裡做成左上角的按鈕，不跟題目混在一起 */}
       {mastery && !isLocked && (
@@ -600,7 +603,10 @@ const SingleBank: React.FC = () => {
                     aria-label="檢視方式"
                     onClick={() => setViewOpen(true)}
                   >
-                    <span className="material-symbols-rounded" aria-hidden="true">
+                    <span
+                      className="material-symbols-rounded"
+                      aria-hidden="true"
+                    >
                       tune
                     </span>
                   </button>

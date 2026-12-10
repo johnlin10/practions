@@ -184,7 +184,8 @@ $radius: 12px;
 .setup-mode-switch {
   z-index: 10;
   position: sticky;
-  top: 60px;
+  // 跟著上方 sticky 標題（rem）一起縮放，放大字體時不壓到標題底部
+  top: calc(12px + 3rem);
   margin: 12px 0 8px 0;
 }
 

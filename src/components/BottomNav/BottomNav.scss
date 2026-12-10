@@ -175,12 +175,12 @@
           -o-transform: translateY(0) !important;
         }
       }
-      // 高度維持 60px（頁面留白、漸變遮罩等多處以此計算），圖示縮小讓出文字的空間
+      // 高度維持 60px（頁面留白、漸變遮罩等多處以此計算），圖示與標籤採固定 px 不隨全站字體大小爆框
       .material-symbols-rounded {
-        font-size: 1.4rem;
+        font-size: 22px;
       }
       .navigate-label {
-        font-size: 0.7rem;
+        font-size: 11px;
         line-height: 1;
       }
       border-radius: 0;

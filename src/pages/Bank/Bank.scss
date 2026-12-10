@@ -516,6 +516,7 @@ span.lock-time {
 
             &.with-word {
               flex: 0 0 calc(40% + 40px);
+              min-width: 0;
             }
 
             &:not(:disabled):active {
@@ -563,6 +564,7 @@ span.lock-time {
             line-height: 1.4;
             padding: 4px 0;
             color: var(--text-color);
+            overflow-wrap: anywhere;
           }
 
           // 遮住：很模糊，看不出字形；點了暫時顯示（.revealed）

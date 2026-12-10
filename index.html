@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <link rel="icon" href="/icons/r/practions-r-64.png" />
   <meta name="viewport"
-    content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="Practions 線上題庫測驗平台，隨時隨地練習、即時評分。" />
   <meta property="og:type" content="website" />
@@ -30,20 +30,31 @@
 
   <link rel="stylesheet" href="/theme.css" />
   <script>
-    // 首次繪製前套用主題，避免先閃過另一種深淺色；之後由 src/utils/theme.ts 接手，兩邊邏輯需一致
+    // 首次繪製前套用主題與字體大小，避免先閃過另一種外觀；之後由 theme.ts / fontSize.ts 接手，兩邊邏輯需一致
     // 放在 theme.css 之後，才讀得到對應主題的背景色
     (function () {
-      var theme
+      var saved
       try {
-        theme = JSON.parse(localStorage.getItem('practions_settings_v1')).theme
+        saved = JSON.parse(localStorage.getItem('practions_settings_v1'))
       } catch (e) {}
+      var theme = saved && saved.theme
       if (theme !== 'light' && theme !== 'dark') {
         theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
       }
+      var fontSize = saved && saved.fontSize
+      if (fontSize !== 'small' && fontSize !== 'large') {
+        fontSize = 'default'
+      }
       var root = document.documentElement
       root.dataset.theme = theme
+      root.dataset.fontSize = fontSize
       document.querySelector('meta[name="theme-color"]').content =
         getComputedStyle(root).getPropertyValue('--background-color').trim()
+      // 只有從主畫面開啟（PWA）時才鎖定雙指縮放，維持原生 App 手感；瀏覽器模式保留縮放
+      if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) {
+        var vp = document.querySelector('meta[name="viewport"]')
+        if (vp) vp.content = 'width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no'
+      }
     })()
   </script>
   <link rel="manifest" href="/manifest.json" />

@@ -10,6 +10,7 @@ import {
   BANK_MASKS,
   BANK_SORTS,
   DEFAULT_SETTINGS,
+  FONT_SIZES,
   PRACTICE_LIMITS,
   REVIEW_LIMITS,
 } from '@/types/settings'
@@ -44,6 +45,7 @@ export const appSettingsSchema = z.object({
   practiceSubject: z.string().catch(DEFAULT_SETTINGS.practiceSubject),
   practiceSubjectAt: z.number().catch(DEFAULT_SETTINGS.practiceSubjectAt),
   sound: z.boolean().catch(DEFAULT_SETTINGS.sound),
+  fontSize: z.enum(FONT_SIZES).catch(DEFAULT_SETTINGS.fontSize),
   readAloud: z.boolean().catch(DEFAULT_SETTINGS.readAloud),
   autoReadAloud: z.boolean().catch(DEFAULT_SETTINGS.autoReadAloud),
   bankMask: z.enum(BANK_MASKS).catch(DEFAULT_SETTINGS.bankMask),

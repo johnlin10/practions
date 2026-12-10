@@ -103,9 +103,15 @@ function BottomNav(): React.ReactElement {
     }
   }, [pathname])
 
-  // 渲染導航欄
+  // 渲染導航欄（隱藏時加上 inert 與 aria-hidden，避免鍵盤 Tab 聚焦到畫面外的導覽連結）
   return (
-    <div className={`navigate${showNavigate ? ' show' : ''}`}>
+    <nav
+      className={`navigate${showNavigate ? ' show' : ''}`}
+      aria-label="主要導覽"
+      aria-hidden={!showNavigate}
+      // @ts-expect-error React 18 型別尚未內建 inert 屬性
+      inert={!showNavigate ? '' : undefined}
+    >
       {/* 貼齊視窗底部的實色條，讓 iOS Safari 將工具列周圍變為不透明（見 BottomNav.scss） */}
       <div className="navigate-edge" aria-hidden="true" />
       <div className="navigate-links">
@@ -115,6 +121,7 @@ function BottomNav(): React.ReactElement {
             key={link.path}
             className="no-style"
             data-active={link.active}
+            aria-current={link.active ? 'page' : undefined}
             to={link.path}
             onClick={(event) => switchTab(event, index)}
           >
@@ -125,7 +132,7 @@ function BottomNav(): React.ReactElement {
           </Link>
         ))}
       </div>
-    </div>
+    </nav>
   )
 }
 

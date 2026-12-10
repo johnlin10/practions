@@ -19,10 +19,16 @@ export function revealClass(
 /** 選項右側的標記：打勾、打叉，或「漏選」。 */
 export function OptionMark({ mark }: { mark: RevealClass }) {
   if (!mark) return null
+  const srText =
+    mark === 'correct' ? '正確答案' : mark === 'wrong' ? '答錯' : '漏選'
   return (
     <span className="option-mark">
-      {mark === 'missed' && '漏選'}
-      <span className="material-symbols-rounded">
+      {mark === 'missed' ? (
+        '漏選'
+      ) : (
+        <span className="visually-hidden">{srText}</span>
+      )}
+      <span className="material-symbols-rounded" aria-hidden="true">
         {mark === 'wrong' ? 'close' : 'check'}
       </span>
     </span>

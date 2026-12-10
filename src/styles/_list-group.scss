@@ -1,9 +1,9 @@
 // 分組列表：外框與框外左上方的標題（h5）
-// 設定、更新紀錄、題庫、測驗、測驗紀錄共用，間距只在這裡調整
-$title-space: 32px; // 標題（中文約 23px 高）加上與外框的間距
+// 設定、更新紀錄、題庫、測驗、測驗紀錄共用，間距只在這裡調整；採 rem 隨全站字體大小等比留白
+$title-space: 2rem; // 標題高度加上與外框的間距
 $title-gap: 7px; // 標題底部與外框的距離
 // 題庫、測驗的卡片之間已有 9px 間距，列表上方改用較小的空間
-$compact-title-space: 28px;
+$compact-title-space: 1.75rem;
 
 @mixin titled-list($space: $title-space) {
   position: relative;

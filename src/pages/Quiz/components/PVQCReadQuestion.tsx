@@ -79,9 +79,11 @@ function PVQCReadQuestion({
             return (
               <button
                 key={index}
+                type="button"
                 className={`option ${
                   reveal ? mark : selectedOption === index ? 'selected' : ''
                 }`}
+                aria-pressed={selectedOption === index}
                 onClick={reveal ? undefined : () => handleOptionClick(index)}
               >
                 <span className="option-letter">

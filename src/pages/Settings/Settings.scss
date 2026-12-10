@@ -22,6 +22,44 @@
         border-bottom: 2px solid var(--divider-color);
       }
 
+      // 原生 button 列表項目：拿掉全域按鈕的外框、陰影與上抬，外觀與一般列一致並支援鍵盤操作
+      &:is(button) {
+        width: 100%;
+        font-family: inherit;
+        text-align: left;
+        background-color: transparent;
+        border: none;
+        box-shadow: none;
+        translate: none;
+
+        &:not(:last-child) {
+          border-bottom: 2px solid var(--divider-color);
+        }
+
+        &:disabled {
+          opacity: 1;
+        }
+
+        &:not(:disabled):hover {
+          border: none;
+          box-shadow: none;
+
+          &:not(:last-child) {
+            border-bottom: 2px solid var(--divider-color);
+          }
+        }
+
+        &:not(:disabled):active {
+          transform: none;
+          box-shadow: none;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--primary-color);
+          outline-offset: -2px;
+        }
+      }
+
       // 多行說明（舊網址的帳號區塊）：圖示對齊第一行
       &.notice > p {
         align-items: flex-start;
@@ -101,6 +139,12 @@
           height: 1.1rem;
           margin-right: 4px;
         }
+      }
+
+      // 字體大小列：極窄螢幕且大字級時允許換行，不擠出外框
+      &.font-size-item {
+        flex-wrap: wrap;
+        gap: 8px 12px;
       }
 
       // 帳號列：email 過長時截斷，同步狀態維持完整
