@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { formatBytes, parseAudioPackBuffer } from '../audio-pack'
 
 function createPackBuffer(
@@ -57,5 +57,29 @@ describe('formatBytes', () => {
     expect(formatBytes(512)).toBe('512 B')
     expect(formatBytes(32 * 1024)).toBe('32 KB')
     expect(formatBytes(4.5 * 1024 * 1024)).toBe('4.5 MB')
+  })
+})
+
+describe('全域互動不自動觸發音訊播放', () => {
+  it('在頁面上點擊或按鍵時不會主動建立 <audio> 並呼叫 play()', () => {
+    const playSpy = vi.fn(() => Promise.resolve())
+    const originalAudio = globalThis.Audio
+    globalThis.Audio = vi.fn(() => ({
+      preload: '',
+      src: '',
+      volume: 1,
+      paused: true,
+      play: playSpy,
+      pause: vi.fn(),
+    })) as unknown as typeof Audio
+
+    try {
+      window.dispatchEvent(new Event('pointerup'))
+      window.dispatchEvent(new Event('touchend'))
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+      expect(playSpy).not.toHaveBeenCalled()
+    } finally {
+      globalThis.Audio = originalAudio
+    }
   })
 })

@@ -12,14 +12,31 @@ import { getSettings } from '@/data/settingsStore'
 
 let ctx: AudioContext | null = null
 
-function unlock(): void {
+/** 僅在開啟作答音效時建立或恢復 AudioContext，避免平時瀏覽與切頁初始化音訊裝置。 */
+export function unlockSound(): void {
+  if (typeof window === 'undefined' || !('AudioContext' in window)) return
+  if (!getSettings().sound) return
   ctx ??= new AudioContext()
   if (ctx.state !== 'running') void ctx.resume()
 }
 
-if (typeof window !== 'undefined' && 'AudioContext' in window) {
-  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown'])
-    window.addEventListener(type, unlock, { capture: true })
+/** 作答頁面掛載期間監聽互動以維持 AudioContext 處於 running 狀態，離開作答即解除。 */
+export function enableSoundUnlock(): () => void {
+  if (typeof window === 'undefined' || !('AudioContext' in window)) {
+    return () => {}
+  }
+  const events = ['pointerdown', 'pointerup', 'touchend', 'keydown'] as const
+  for (const type of events) {
+    window.addEventListener(type, unlockSound, { capture: true })
+  }
+  return () => {
+    for (const type of events) {
+      window.removeEventListener(type, unlockSound, { capture: true })
+    }
+  }
+}
+
+if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden || !ctx) return
     void ctx.close()

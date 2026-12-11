@@ -20,7 +20,10 @@ function Dialog(): React.ReactElement | null {
   if (!request) return null
 
   const close = (ok: boolean): void => {
-    if (result === null) setResult(ok)
+    if (result === null) {
+      if (ok) request.onConfirm?.()
+      setResult(ok)
+    }
   }
 
   const handleAnimationEnd = (e: React.AnimationEvent): void => {

@@ -10,16 +10,21 @@
   align-items: center;
   position: fixed;
   bottom: 36px;
-  left: 50%;
+  // 用 left/right + margin: 0 auto 置中，不把 translateX(-50%) 放進 transform：
+  // iOS Safari 在 View Transition 期間若導覽列同時跑 transform 過渡，會把 translateX(-50%) 重複套用一次，
+  // 導致導覽列往左偏半個寬度，直到轉場結束才閃回中間
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: calc(100vw - 48px);
   height: 60px;
   max-width: 500px;
   background-color: var(--background-color);
-  transform: translateX(-50%) translateY(calc(48px + 66px));
-  -webkit-transform: translateX(-50%) translateY(calc(48px + 66px));
-  -moz-transform: translateX(-50%) translateY(calc(48px + 66px));
-  -ms-transform: translateX(-50%) translateY(calc(48px + 66px));
-  -o-transform: translateX(-50%) translateY(calc(48px + 66px));
+  transform: translateY(calc(48px + 66px));
+  -webkit-transform: translateY(calc(48px + 66px));
+  -moz-transform: translateY(calc(48px + 66px));
+  -ms-transform: translateY(calc(48px + 66px));
+  -o-transform: translateY(calc(48px + 66px));
   // 滑入 / 滑出（全域 * 已不設 transition，需自行指定）
   transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 
@@ -58,11 +63,11 @@
   }
 
   &.show {
-    transform: translateX(-50%) translateY(0) !important;
-    -webkit-transform: translateX(-50%) translateY(0) !important;
-    -moz-transform: translateX(-50%) translateY(0) !important;
-    -ms-transform: translateX(-50%) translateY(0) !important;
-    -o-transform: translateX(-50%) translateY(0) !important;
+    transform: translateY(0) !important;
+    -webkit-transform: translateY(0) !important;
+    -moz-transform: translateY(0) !important;
+    -ms-transform: translateY(0) !important;
+    -o-transform: translateY(0) !important;
   }
 
   > .navigate-links {

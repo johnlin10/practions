@@ -95,7 +95,11 @@ function getSharedAudio(): HTMLAudioElement | null {
   return sharedAudio
 }
 
-function primeAudioElement(): void {
+/**
+ * 在使用者互動事件中解鎖共用 <audio> 的播放權限，讓 iOS Safari 之後的非同步自動朗讀也能出聲。
+ * 不再於全站全域監聽點擊，避免一般瀏覽或切換頁面時播靜音音檔而暫停系統正在播放的媒體。
+ */
+export function primeAudioPackPlayback(): void {
   if (audioPrimed) return
   const audio = getSharedAudio()
   if (!audio) return
@@ -122,10 +126,12 @@ function primeAudioElement(): void {
   }
 }
 
-if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-  for (const type of ['pointerup', 'touchend', 'keydown']) {
-    window.addEventListener(type, primeAudioElement, { capture: true })
-  }
+/** 該科目語音包是否已載入記憶體快取（可同步判斷是否走語音包播放）。 */
+export function hasCachedAudioPack(subjectId: string): boolean {
+  return loadedPacks.has(subjectId)
+}
+
+if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) audioPrimed = false
   })

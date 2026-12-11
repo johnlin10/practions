@@ -25,6 +25,7 @@ import { buildOfficialFlow } from '../../data/pvqc-official'
 import { subjects } from '../../data/subjects'
 import { masteryPercent, useMastery } from '../../data/mastery'
 import { showAlert, showConfirm } from '../../utils/dialog'
+import { prepareQuizAudio } from '@/utils/quiz-audio'
 
 // 可用於 PVQC 的題庫：所有單字題庫
 const PVQC_SUBJECTS = Object.values(subjects).filter(
@@ -91,6 +92,8 @@ function PVQCSetup(): React.ReactElement {
    * @returns {void}
    */
   const startPVQC = async (): Promise<void> => {
+    const subject = subjects[subjectId]
+    if (!subject) return
     let flowConfig: QuizFlowConfig
 
     if (setupMode === 'official') {
@@ -102,7 +105,11 @@ function PVQCSetup(): React.ReactElement {
           `· 每階段 100 題\n` +
           `· 時間到自動進入下一階段\n` +
           `· 不可中途調整設定`,
-        { title: '即將開始 PVQC 官方模擬', confirmText: '開始' },
+        {
+          title: '即將開始 PVQC 官方模擬',
+          confirmText: '開始',
+          onConfirm: () => prepareQuizAudio(subject, flowConfig),
+        },
       )
       if (!ok) return
     } else {
@@ -138,6 +145,7 @@ function PVQCSetup(): React.ReactElement {
           })),
         totalTimeLimit,
       }
+      prepareQuizAudio(subject, flowConfig)
     }
 
     // 導航到測驗頁面，並傳遞配置

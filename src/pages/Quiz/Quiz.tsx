@@ -40,10 +40,15 @@ import {
 import { historyPath } from '../History/meta'
 
 // utils
-import { speakEnglish, cancelSpeech } from '../../utils/tts'
+import { speakEnglish, cancelSpeech, primeSpeech } from '../../utils/tts'
 import { ensureSubjectAudioPack, formatBytes } from '../../utils/audio-pack'
 import { getSettings } from '@/data/settingsStore'
-import { playFeedbackSound, playPerfectSound } from '../../utils/sound'
+import {
+  enableSoundUnlock,
+  playFeedbackSound,
+  playPerfectSound,
+} from '../../utils/sound'
+import { isAutoSpeechMode, prepareQuizAudio } from '../../utils/quiz-audio'
 import { QUIZ_MODES, needsCheckButton } from '../../types/quiz-modes'
 import {
   answerKey,
@@ -228,6 +233,12 @@ function Quiz(): React.ReactElement {
         }
       : (location.state as any)?.customFlowConfig
   const flowConfig = customFlowConfig ?? subject?.flowConfig
+
+  // 僅在進入作答頁時監聽互動以維持作答音效 AudioContext，平時瀏覽其他頁面不建立音訊環境
+  useEffect(() => {
+    if (!subject) return
+    return enableSoundUnlock()
+  }, [subject])
 
   // 當科目 ID 或路徑狀態改變時，先顯示「正在準備」；若開啟朗讀且需要下載語音包，
   // 將下載語音包嵌入準備流程中段（準備題目 → 下載語音包 → 準備題目），並維持足夠緩衝時長
@@ -674,6 +685,10 @@ function Quiz(): React.ReactElement {
 
   // 進入下一階段
   const handleNextStage = (): void => {
+    const nextStage = quizState.flowConfig.stages[quizState.currentStageIndex + 1]
+    if (isAutoSpeechMode(nextStage?.mode)) {
+      primeSpeech()
+    }
     const hasNext = finishStage()
     if (!hasNext) {
       console.log('所有階段完成')
@@ -694,10 +709,13 @@ function Quiz(): React.ReactElement {
     }
 
     if (hasNextStage()) {
+      const nextStage =
+        quizState.flowConfig.stages[quizState.currentStageIndex + 1]
       // 按下確定才進入下一階段，下一階段的計時從那時開始
       void showAlert('準備好就開始下一階段，計時會在按下後開始。', {
         title: '本階段時間到',
         confirmText: '開始下一階段',
+        onConfirm: isAutoSpeechMode(nextStage?.mode) ? primeSpeech : undefined,
       }).then(finishStage)
     } else {
       // 最後一階段時間到 → 強制結算整份
@@ -1447,6 +1465,7 @@ function Quiz(): React.ReactElement {
                               )
                               return
                             }
+                            prepareQuizAudio(subject)
                             slideTo(`/quiz/${subject.id}`, 'jump')
                           }}
                         >

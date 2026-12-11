@@ -25,6 +25,7 @@ import {
 import { PRACTICE_LIMITS, REVIEW_LIMITS } from '@/types/settings'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { prepareQuizAudio } from '@/utils/quiz-audio'
 
 /**
  * [page] Practice page
@@ -68,14 +69,14 @@ function Practice(): React.ReactElement {
 
   const start = (): void => {
     if (!subject) return setPickerOpen(true)
+    const customFlowConfig = buildPracticeFlow(
+      subject,
+      practiceLimit,
+      practiceSpelling,
+    )
+    prepareQuizAudio(subject, customFlowConfig)
     slideTo(`/quiz/${subject.id}`, 'jump', {
-      state: {
-        customFlowConfig: buildPracticeFlow(
-          subject,
-          practiceLimit,
-          practiceSpelling,
-        ),
-      },
+      state: { customFlowConfig },
     })
   }
 
@@ -210,16 +211,16 @@ function Practice(): React.ReactElement {
                     </p>
                     <button
                       className="review-start-btn"
-                      onClick={() =>
+                      onClick={() => {
+                        const customFlowConfig = buildReviewFlow(
+                          group,
+                          reviewLimit,
+                        )
+                        prepareQuizAudio(group.subject, customFlowConfig)
                         slideTo(`/quiz/${group.subject.id}`, 'jump', {
-                          state: {
-                            customFlowConfig: buildReviewFlow(
-                              group,
-                              reviewLimit,
-                            ),
-                          },
+                          state: { customFlowConfig },
                         })
-                      }
+                      }}
                     >
                       開始
                       <span className="material-symbols-rounded">

@@ -13,11 +13,14 @@ import { useSettingsStore } from '@/data/settingsStore'
 import {
   buildQuestionSpeechSegments,
   cancelSpeech,
+  primeSpeech,
   speakChineseSequence,
 } from '@/utils/tts'
 import {
   cancelAudioPackPlayback,
+  hasCachedAudioPack,
   playQuestionFromAudioPack,
+  primeAudioPackPlayback,
 } from '@/utils/audio-pack'
 
 interface Props {
@@ -108,8 +111,38 @@ function StandardQuestion({
 
   const handleReadAloudClick = () => {
     if (isSpeaking) stopReading()
-    else startReading()
+    else {
+      // 在點擊手勢當下同步解鎖音訊管道，避免後續 await IndexedDB 後被 iOS 擋下
+      if (subjectId) {
+        primeAudioPackPlayback()
+        if (!hasCachedAudioPack(subjectId)) primeSpeech()
+      } else {
+        primeSpeech()
+      }
+      startReading()
+    }
   }
+
+  // 開啟自動朗讀時，若作答途中切到背景再回來，趁使用者互動重新解鎖對應音訊管道
+  useEffect(() => {
+    if (!showReadAloud || !autoReadAloud) return
+    const prime = () => {
+      if (subjectId && hasCachedAudioPack(subjectId)) {
+        primeAudioPackPlayback()
+      } else {
+        primeSpeech()
+      }
+    }
+    const events = ['pointerup', 'touchend', 'keydown'] as const
+    for (const type of events) {
+      window.addEventListener(type, prime, { capture: true })
+    }
+    return () => {
+      for (const type of events) {
+        window.removeEventListener(type, prime, { capture: true })
+      }
+    }
+  }, [showReadAloud, autoReadAloud, subjectId])
 
   // 當題目切換或已存在的答案改變時，更新 selectedAnswer
   useEffect(() => {

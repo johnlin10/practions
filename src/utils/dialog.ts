@@ -13,6 +13,8 @@ export interface DialogOptions {
   cancelText?: string
   // 刪除等無法復原的操作，確認按鈕改為紅色
   danger?: boolean
+  // 按下確認鈕當下同步執行（例如在關閉動畫前趁使用者手勢解鎖 iOS 音訊）
+  onConfirm?: () => void
 }
 
 export interface DialogRequest extends DialogOptions {

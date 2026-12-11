@@ -1,6 +1,6 @@
 import { VocabularyQuestion } from '../../../types/questions'
 import { useState, useEffect, useCallback } from 'react'
-import { speakEnglish, cancelSpeech } from '../../../utils/tts'
+import { speakEnglish, cancelSpeech, primeSpeech } from '../../../utils/tts'
 import { OptionMark, revealClass } from './option-mark'
 
 interface Props {
@@ -72,9 +72,16 @@ function PVQCListenQuestion({
     return () => clearTimeout(t)
   }, [question.id, playAudio])
 
-  // 元件卸載時清理語音合成
+  // 元件卸載時清理語音合成；作答聽力題期間若切到背景再回來，趁互動重新解鎖語音合成
   useEffect(() => {
+    const events = ['pointerup', 'touchend', 'keydown'] as const
+    for (const type of events) {
+      window.addEventListener(type, primeSpeech, { capture: true })
+    }
     return () => {
+      for (const type of events) {
+        window.removeEventListener(type, primeSpeech, { capture: true })
+      }
       cancelSpeech()
     }
   }, [])
