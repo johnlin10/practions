@@ -78,6 +78,10 @@ describe('collectLearningStats', () => {
     expect(stats.totalAnswered).toBe(0)
     expect(stats.quizCount).toBe(0)
     expect(stats.averageQuizScore).toBeNull()
+    expect(stats.bestQuizScore).toBeNull()
+    expect(stats.officialPassedCount).toBe(0)
+    expect(stats.officialAttemptCount).toBe(0)
+    expect(stats.bestAnswerStreak).toBe(0)
     expect(stats.totalDurationMs).toBe(0)
     expect(stats.activeDays).toBe(0)
     expect(stats.currentStreak).toBe(0)
@@ -86,6 +90,8 @@ describe('collectLearningStats', () => {
     expect(stats.firstPracticeDate).toBeNull()
     expect(stats.subjectStats).toEqual([])
     expect(stats.recentQuizScores).toEqual([])
+    expect(stats.recentPracticeScores).toEqual([])
+    expect(stats.recentReviewScores).toEqual([])
   })
 
   it('測驗平均僅計算正式測驗，排除隨手練與錯題複習；未作答不計入作答題數', () => {
@@ -130,8 +136,9 @@ describe('collectLearningStats', () => {
     expect(stats.totalSessions).toBe(4)
     expect(stats.totalAnswered).toBe(10 + 8 + 10 + 5)
     expect(stats.quizCount).toBe(2)
-    // (80 + 60) / 2 = 70
+    // (80 + 60) / 2 = 70，最高 80
     expect(stats.averageQuizScore).toBe(70)
+    expect(stats.bestQuizScore).toBe(80)
     // 5m + 10m + 120m (clamped) + 3m = 138m
     expect(stats.totalDurationMs).toBe(138 * 60_000)
     expect(stats.modeBreakdown).toEqual({
@@ -139,6 +146,61 @@ describe('collectLearningStats', () => {
       practice: { sessions: 1, answered: 10 },
       review: { sessions: 1, answered: 5 },
     })
+    expect(stats.subjectStats[0]).toMatchObject({
+      quizCount: 2,
+      quizAnswered: 18,
+      practiceCount: 2,
+      practiceAnswered: 15,
+    })
+    expect(stats.recentQuizScores.map((p) => p.score)).toEqual([80, 60])
+    expect(stats.recentPracticeScores.map((p) => p.score)).toEqual([10])
+    expect(stats.recentReviewScores.map((p) => p.score)).toEqual([100])
+  })
+
+  it('跨場計算最高連對（依時間排序、跨測驗與練習、未作答歸零、不含再練一次）', () => {
+    const r1 = makeRecord({
+      id: 's1',
+      date: '2026-12-08T10:00:00',
+      flowMode: 'practice',
+      correct: 6,
+      wrong: 0,
+    })
+    const r2 = makeRecord({
+      id: 's2',
+      date: '2026-12-08T11:00:00',
+      flowMode: 'standard',
+      correct: 5,
+      wrong: 1,
+    })
+    // 接在錯題後的 r3 全對 4 題，未作答 1 題會中斷連對，再加 retryResults 不應計入
+    const r3 = makeRecord({
+      id: 's3',
+      date: '2026-12-09T10:00:00',
+      flowMode: 'review',
+      correct: 4,
+      wrong: 0,
+      unanswered: 1,
+    })
+    r3.results.retryResults = Array.from({ length: 20 }, (_, i) => ({
+      questionId: `retry-${i}`,
+      mode: 'standard',
+      userAnswer: 0,
+      isCorrect: true,
+    }))
+    const r4 = makeRecord({
+      id: 's4',
+      date: '2026-12-09T11:00:00',
+      flowMode: 'practice',
+      correct: 3,
+      wrong: 0,
+    })
+
+    // 刻意打亂順序傳入，仍應依日期排序算出 r1(6) + r2前5題(5) = 11 連對
+    const stats = collectLearningStats(
+      [r4, r2, r3, r1],
+      new Date('2026-12-10T15:00:00'),
+    )
+    expect(stats.bestAnswerStreak).toBe(11)
   })
 
   it('正確計算連續天數（凌晨 3 點換日、昨天練習仍延續、中斷後歸零但保留最長紀錄）', () => {
@@ -228,6 +290,8 @@ describe('collectLearningStats', () => {
     ]
 
     const stats = collectLearningStats(history, new Date('2026-12-10T15:00:00'))
+    expect(stats.officialAttemptCount).toBe(2)
+    expect(stats.officialPassedCount).toBe(1)
     expect(stats.subjectStats).toHaveLength(2)
     // 最近練習的 pvqc_ai 排前面
     expect(stats.subjectStats[0]).toMatchObject({

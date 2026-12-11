@@ -73,7 +73,7 @@ export const router = createBrowserRouter(
         },
         { path: '/me', element: <Me /> },
         { path: '/settings', element: <Settings /> },
-        // 學習統計升級為「我的」主頁前的舊網址
+        // 學習統計升級為「個人中心」主頁前的舊網址
         { path: '/settings/stats', element: <Navigate to="/me" replace /> },
         { path: GUIDE_PATH, element: <Guide /> },
         { path: INSTALL_PATH, element: <Install /> },

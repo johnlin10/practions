@@ -202,6 +202,8 @@ function Quiz(): React.ReactElement {
   const [retryIntroDone, setRetryIntroDone] = useState<string | null>(null)
   // 已播放過「再練一次」過渡音的階段，避免同一輪重複播放
   const retrySoundedRound = useRef<string | null>(null)
+  // 已播放過答對／答錯音效的題目鍵，避免重複播放
+  const soundedKey = useRef('')
   // 錯題複習做完：交卷前先顯示結算畫面（第一輪全對是完美作答），按「查看結果」淡出後交卷
   const [finished, setFinished] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -303,6 +305,7 @@ function Quiz(): React.ReactElement {
     setPrepareFadingOut(false)
     setRetryIntroDone(null)
     retrySoundedRound.current = null
+    soundedKey.current = ''
 
     const needsAudioPack =
       getSettings().readAloud && subject.baseQuestionType !== 'vocabulary'
@@ -565,21 +568,31 @@ function Quiz(): React.ReactElement {
     return count
   })()
   // 檢查出結果時播放答對／答錯音效（每題只播一次）
-  // 上一份測驗的狀態會留在記憶體，回到測驗頁時最後一題已有結果，不能當成剛檢查而播放
-  const soundedKey = useRef(currentFeedback === undefined ? '' : currentKey)
+  // 上一份測驗／練習的狀態會留在 QuizContext；未進入作答（/quiz 列表頁）或準備中絕不觸發
   useEffect(() => {
-    if (currentFeedback === undefined || soundedKey.current === currentKey)
+    if (
+      !subject ||
+      preparing ||
+      currentFeedback === undefined ||
+      soundedKey.current === currentKey
+    )
       return
     soundedKey.current = currentKey
     playFeedbackSound(currentFeedback, streak)
-  }, [currentKey, currentFeedback, streak])
+  }, [subject, preparing, currentKey, currentFeedback, streak])
 
   // 進入「再練一次」錯題過渡畫面時播放輕快過渡音（每輪只播一次）
   useEffect(() => {
-    if (!showRetryIntro || retrySoundedRound.current === retryRoundKey) return
+    if (
+      !subject ||
+      preparing ||
+      !showRetryIntro ||
+      retrySoundedRound.current === retryRoundKey
+    )
+      return
     retrySoundedRound.current = retryRoundKey
     playRetryIntroSound()
-  }, [showRetryIntro, retryRoundKey])
+  }, [subject, preparing, showRetryIntro, retryRoundKey])
 
   // 題目超出畫面時可以捲動：上面還有內容就在題號列下方、下面還有內容就在底部按鈕上方顯示漸層；換題時回到最上面
   const sectionRef = useRef<HTMLDivElement>(null)

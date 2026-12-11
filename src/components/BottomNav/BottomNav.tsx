@@ -53,7 +53,7 @@ function BottomNav(): React.ReactElement {
       },
       {
         path: '/me',
-        label: '我的',
+        label: '個人',
         icon: 'person',
         active:
           pathname.startsWith('/me') || pathname.startsWith('/settings'),

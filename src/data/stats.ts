@@ -66,6 +66,9 @@ export interface SubjectStat {
   totalAnswered: number
   sessionCount: number
   quizCount: number
+  quizAnswered: number
+  practiceCount: number
+  practiceAnswered: number
   averageScore: number | null
   bestScore: number | null
   officialPassedCount: number
@@ -83,6 +86,11 @@ export interface LearningStats {
   totalAnswered: number
   quizCount: number
   averageQuizScore: number | null
+  bestQuizScore: number | null
+  officialPassedCount: number
+  officialAttemptCount: number
+  /** 跨場最高連續答對題數（測驗與練習首輪作答皆計入，不含錯題「再練一次」） */
+  bestAnswerStreak: number
   totalDurationMs: number
   activeDays: number
   currentStreak: number
@@ -92,6 +100,8 @@ export interface LearningStats {
   dailyActivity: Map<string, DailyActivity>
   heatmap: HeatmapData
   recentQuizScores: RecentQuizPoint[]
+  recentPracticeScores: RecentQuizPoint[]
+  recentReviewScores: RecentQuizPoint[]
   subjectStats: SubjectStat[]
   modeBreakdown: {
     quiz: ModeStat
@@ -134,6 +144,56 @@ function countAnswered(record: HistoryRecord): number {
   }
 
   return results.totalQuestions || 0
+}
+
+/**
+ * 依題目順序回傳單筆紀錄首輪作答的對錯序列（未作答視為中斷，不含錯題「再練一次」）。
+ * 僅在缺少逐題明細的早期紀錄中，全對時視為連對 totalQuestions 題，否則中斷。
+ */
+function primaryAnswerOutcomes(record: HistoryRecord): boolean[] {
+  const { results } = record
+  if (!results) return []
+
+  if (results.stageResults?.length) {
+    const outcomes: boolean[] = []
+    for (const stage of results.stageResults) {
+      if (stage.questionResults?.length) {
+        for (const item of stage.questionResults) {
+          const answered =
+            !item.isUnanswered &&
+            item.userAnswer !== undefined &&
+            item.userAnswer !== null
+          outcomes.push(answered && Boolean(item.isCorrect))
+        }
+      } else if (stage.totalCount > 0) {
+        if (stage.correctCount >= stage.totalCount) {
+          for (let i = 0; i < stage.totalCount; i++) outcomes.push(true)
+        } else {
+          outcomes.push(false)
+        }
+      }
+    }
+    return outcomes
+  }
+
+  if (results.questionResults?.length) {
+    return results.questionResults.map((item) => {
+      const answered =
+        !item.isUnanswered &&
+        item.userAnswer !== undefined &&
+        item.userAnswer !== null
+      return answered && Boolean(item.isCorrect)
+    })
+  }
+
+  if (results.totalQuestions > 0) {
+    if (results.totalCorrect >= results.totalQuestions) {
+      return Array.from({ length: results.totalQuestions }, () => true)
+    }
+    return [false]
+  }
+
+  return []
 }
 
 /** 取得正式測驗的百分比分數（0–100）；無法取得時回傳 null。 */
@@ -297,6 +357,9 @@ export function collectLearningStats(
     totalAnswered: number
     sessionCount: number
     quizCount: number
+    quizAnswered: number
+    practiceCount: number
+    practiceAnswered: number
     scoreSum: number
     bestScore: number | null
     officialPassedCount: number
@@ -306,19 +369,32 @@ export function collectLearningStats(
 
   const subjectMap = new Map<string, SubjectAccumulator>()
   const quizPoints: RecentQuizPoint[] = []
+  const practicePoints: RecentQuizPoint[] = []
+  const reviewPoints: RecentQuizPoint[] = []
 
   let totalSessions = 0
   let totalAnswered = 0
   let quizScoreSum = 0
   let quizCount = 0
+  let bestQuizScore: number | null = null
+  let officialPassedCount = 0
+  let officialAttemptCount = 0
+  let currentAnswerRun = 0
+  let bestAnswerStreak = 0
   let totalDurationMs = 0
   let firstPracticeDate: Date | null = null
 
+  // 依時間由舊到新走訪，確保跨場連續答對與走勢順序一致
+  const chronological: Array<{ record: HistoryRecord; date: Date }> = []
   for (const record of history) {
     if (!record || !record.subject) continue
     const date = record.date instanceof Date ? record.date : new Date(record.date)
     if (Number.isNaN(date.getTime())) continue
+    chronological.push({ record, date })
+  }
+  chronological.sort((a, b) => a.date.getTime() - b.date.getTime())
 
+  for (const { record, date } of chronological) {
     const flowMode = normalizeFlowMode(record)
     const practice = isPracticeRecord(flowMode)
     const answered = countAnswered(record)
@@ -326,6 +402,17 @@ export function collectLearningStats(
 
     totalSessions++
     totalAnswered += answered
+
+    for (const isCorrect of primaryAnswerOutcomes(record)) {
+      if (isCorrect) {
+        currentAnswerRun++
+        if (currentAnswerRun > bestAnswerStreak) {
+          bestAnswerStreak = currentAnswerRun
+        }
+      } else {
+        currentAnswerRun = 0
+      }
+    }
 
     if (
       typeof record.duration === 'number' &&
@@ -339,7 +426,7 @@ export function collectLearningStats(
       firstPracticeDate = date
     }
 
-    // 每日活躍度（有交卷就算一次練習，熱力圖高度依作答題數）
+    // 每日活躍度（有交卷就算一次作答，熱力圖高度依作答題數）
     const existingDay = dailyActivity.get(day)
     if (existingDay) {
       existingDay.answered += answered
@@ -373,6 +460,9 @@ export function collectLearningStats(
         totalAnswered: 0,
         sessionCount: 0,
         quizCount: 0,
+        quizAnswered: 0,
+        practiceCount: 0,
+        practiceAnswered: 0,
         scoreSum: 0,
         bestScore: null,
         officialPassedCount: 0,
@@ -388,11 +478,31 @@ export function collectLearningStats(
       acc.lastPracticedAt = date
     }
 
-    if (!practice) {
+    if (practice) {
+      acc.practiceCount++
+      acc.practiceAnswered += answered
+      const score = extractQuizScore(record)
+      if (score !== null) {
+        const point: RecentQuizPoint = {
+          id: record.id,
+          date,
+          day,
+          subjectId,
+          subjectName,
+          score: Math.round(score),
+          flowMode,
+        }
+        if (flowMode === 'review') reviewPoints.push(point)
+        else practicePoints.push(point)
+      }
+    } else {
+      acc.quizAnswered += answered
       const score = extractQuizScore(record)
       if (score !== null) {
         quizCount++
         quizScoreSum += score
+        bestQuizScore =
+          bestQuizScore === null ? score : Math.max(bestQuizScore, score)
         acc.quizCount++
         acc.scoreSum += score
         acc.bestScore =
@@ -408,8 +518,12 @@ export function collectLearningStats(
         })
       }
       if (flowMode === 'pvqc_official') {
+        officialAttemptCount++
         acc.officialAttemptCount++
-        if (record.results?.overallPassed) acc.officialPassedCount++
+        if (record.results?.overallPassed) {
+          officialPassedCount++
+          acc.officialPassedCount++
+        }
       }
     }
   }
@@ -448,9 +562,10 @@ export function collectLearningStats(
     }
   }
 
-  // 近期測驗走勢：依時間由舊到新取最近 N 筆
-  quizPoints.sort((a, b) => a.date.getTime() - b.date.getTime())
+  // 近期走勢：依時間由舊到新取最近 N 筆（chronological 已排序）
   const recentQuizScores = quizPoints.slice(-RECENT_QUIZ_LIMIT)
+  const recentPracticeScores = practicePoints.slice(-RECENT_QUIZ_LIMIT)
+  const recentReviewScores = reviewPoints.slice(-RECENT_QUIZ_LIMIT)
 
   // 各題庫表現：最近練習的排在最前面
   const subjectStats: SubjectStat[] = [...subjectMap.values()]
@@ -461,6 +576,9 @@ export function collectLearningStats(
       totalAnswered: acc.totalAnswered,
       sessionCount: acc.sessionCount,
       quizCount: acc.quizCount,
+      quizAnswered: acc.quizAnswered,
+      practiceCount: acc.practiceCount,
+      practiceAnswered: acc.practiceAnswered,
       averageScore:
         acc.quizCount > 0 ? Math.round(acc.scoreSum / acc.quizCount) : null,
       bestScore: acc.bestScore !== null ? Math.round(acc.bestScore) : null,
@@ -475,6 +593,10 @@ export function collectLearningStats(
     quizCount,
     averageQuizScore:
       quizCount > 0 ? Math.round(quizScoreSum / quizCount) : null,
+    bestQuizScore: bestQuizScore !== null ? Math.round(bestQuizScore) : null,
+    officialPassedCount,
+    officialAttemptCount,
+    bestAnswerStreak,
     totalDurationMs,
     activeDays,
     currentStreak,
@@ -484,6 +606,8 @@ export function collectLearningStats(
     dailyActivity,
     heatmap: buildHeatmap(dailyActivity, now),
     recentQuizScores,
+    recentPracticeScores,
+    recentReviewScores,
     subjectStats,
     modeBreakdown,
   }

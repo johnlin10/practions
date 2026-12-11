@@ -236,11 +236,26 @@
   color: var(--text-muted-color);
 }
 
-// ── 總覽 KPI 2×2 卡片 ──
+// ── 概覽 KPI 2×2 卡片 ──
+.stats-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 0;
+}
+
+.stats-group-title {
+  padding-left: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-faint-color);
+}
+
 .stats-summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  border-radius: 0;
 }
 
 .stats-kpi-card {
@@ -291,9 +306,13 @@
 .stats-card-body {
   padding: 14px;
   border-radius: 0;
+
+  &.with-divider {
+    border-top: 2px solid var(--divider-color);
+  }
 }
 
-// ── 連續天數列 + GitHub 風格熱力圖 ──
+// ── 連續天數列 + 3 格摘要列 ──
 .streak-bar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -301,6 +320,10 @@
   padding: 14px;
   border-bottom: 2px solid var(--divider-color);
   border-radius: 0;
+
+  &:last-child {
+    border-bottom: none;
+  }
 }
 
 .streak-item {
@@ -325,6 +348,69 @@
 
   &.hot > strong {
     color: var(--primary-color);
+  }
+
+  &.due > strong {
+    color: var(--review-text-color);
+  }
+}
+
+// ── 測驗 / 練習分流區塊 ──
+.stats-mode-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 3px;
+  border-radius: 0;
+}
+
+.stats-mode-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  text-align: center;
+  border-radius: 0;
+
+  > p {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--foreground-800);
+  }
+
+  > span {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text-muted-color);
+  }
+}
+
+.stats-mode-note {
+  padding: 16px 14px;
+  font-size: 0.82rem;
+  color: var(--text-muted-color);
+  text-align: center;
+}
+
+.stats-mode-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 2px solid var(--divider-color);
+  font-size: 0.82rem;
+  border-radius: 0;
+
+  > span {
+    color: var(--text-muted-color);
+  }
+
+  > strong {
+    color: var(--foreground-800);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -552,11 +638,35 @@
   }
 }
 
-// ── 近期測驗正確率走勢圖 ──
+// ── 練習走勢切換列 ──
+.practice-trend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 2px;
+  border-radius: 0;
+}
+
+.practice-trend-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted-color);
+}
+
+// ── 近期正確率走勢圖 ──
 .trend-chart-wrap {
+  --trend-color: var(--primary-color);
+  --trend-text-color: var(--primary-color);
+
   display: flex;
   flex-direction: column;
   border-radius: 0;
+
+  &.review {
+    --trend-color: var(--review-color);
+    --trend-text-color: var(--review-text-color);
+  }
 }
 
 .trend-chart-plot {
@@ -586,7 +696,7 @@
 
 .trend-line {
   fill: none;
-  stroke: var(--primary-color);
+  stroke: var(--trend-color);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -601,14 +711,14 @@
 
   > .trend-dot {
     fill: var(--background-color);
-    stroke: var(--primary-color);
+    stroke: var(--trend-color);
     stroke-width: 2.5;
     transition: r 0.15s ease;
   }
 
   &.selected > .trend-dot,
   &:hover > .trend-dot {
-    fill: var(--primary-color);
+    fill: var(--trend-color);
   }
 
   &:focus-visible {
@@ -641,7 +751,7 @@
 
   > .trend-caption-score {
     flex-shrink: 0;
-    color: var(--primary-color);
+    color: var(--trend-text-color);
     font-size: 0.95rem;
     font-variant-numeric: tabular-nums;
   }
@@ -704,14 +814,44 @@
   }
 }
 
-.subject-stat-meta {
+.subject-stat-lines {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
+  flex-direction: column;
+  gap: 5px;
+  border-radius: 0;
+}
+
+.subject-stat-line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   font-size: 0.78rem;
+  line-height: 1.45;
   color: var(--text-muted-color);
   font-variant-numeric: tabular-nums;
   border-radius: 0;
+}
+
+.subject-stat-tag {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 600;
+
+  &.quiz {
+    background-color: var(--primary-background-color);
+    color: var(--primary-text-color);
+  }
+
+  &.practice {
+    background-color: var(--fill-color);
+    color: var(--foreground-700);
+  }
+}
+
+.subject-stat-detail {
+  min-width: 0;
 
   strong {
     color: var(--foreground-800);
@@ -719,7 +859,7 @@
   }
 }
 
-// ── 練習方式分布 ──
+// ── 練習組成分布 ──
 .mode-bar {
   display: flex;
   height: 10px;
@@ -734,11 +874,8 @@
   height: 100%;
   min-width: 4px;
 
-  &.quiz {
-    background-color: var(--primary-color);
-  }
   &.practice {
-    background-color: var(--blue-300);
+    background-color: var(--primary-color);
   }
   &.review {
     background-color: var(--review-color);
@@ -774,11 +911,8 @@
   border-radius: 50%;
   flex-shrink: 0;
 
-  &.quiz {
-    background-color: var(--primary-color);
-  }
   &.practice {
-    background-color: var(--blue-300);
+    background-color: var(--primary-color);
   }
   &.review {
     background-color: var(--review-color);

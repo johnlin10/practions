@@ -168,7 +168,7 @@ function Settings(): React.ReactElement {
       <div className="page-container">
         <h1>
           <SlideLink direction="pop" className="pre-path no-style" to="/me">
-            我的 /
+            個人中心 /
           </SlideLink>{' '}
           設定
         </h1>
