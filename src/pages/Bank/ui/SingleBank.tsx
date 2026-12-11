@@ -261,6 +261,7 @@ const SingleBank: React.FC = () => {
           className={`vocabulary-play${withWord ? ' with-word' : ''}${
             playingId === question.id ? ' playing' : ''
           }`}
+          data-sound="none"
           aria-label={withWord ? undefined : `念出 ${question.english}`}
           onClick={() => playWord(question)}
         >

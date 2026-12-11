@@ -76,6 +76,7 @@ function Changelog(): React.ReactElement {
                     }`}
                     role="button"
                     tabIndex={0}
+                    data-sound="fold"
                     aria-expanded={open}
                     onClick={(e) => toggle(entry.hash, e.currentTarget)}
                     onKeyDown={(e) => {

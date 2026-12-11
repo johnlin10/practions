@@ -10,6 +10,7 @@ import Dialog from './components/Dialog/Dialog'
 import { runMigrations } from '@/data/migrations'
 import { showLegalNoticeOnce } from '@/pages/Legal/notice'
 import { useUpdatePrompt } from '@/utils/serviceWorker'
+import { enableUiSound } from '@/utils/sound'
 
 /**
  * 捲動位置還原的鍵：列表頁依路徑記住位置（從詳情頁返回時停在原處），
@@ -33,6 +34,9 @@ function App(): React.ReactElement {
     // 執行跨版本資料遷移（集中於 data/migrations）
     runMigrations()
   }, [])
+
+  // 全站 6 類物理造型互動音效（按下即響，觸控自動防滑動誤觸，放開不重複）
+  useEffect(() => enableUiSound(), [])
 
   return (
     <>

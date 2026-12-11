@@ -122,6 +122,7 @@ function PVQCPronunciationQuestion({
               <button
                 key={index}
                 type="button"
+                data-sound="none"
                 className={`option ${
                   reveal ? mark : submittedOption === index ? 'selected' : ''
                 }`}

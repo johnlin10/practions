@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import { playMediumSound } from '@/utils/sound'
 import './Stepper.scss'
 
 // interfaces
@@ -56,6 +57,7 @@ function Stepper({
     const next = Math.min(max, Math.max(min, target))
     if (next === valueRef.current) return false
     valueRef.current = next
+    playMediumSound(dir)
     onChange(next)
     return true
   }
@@ -76,6 +78,7 @@ function Stepper({
     <div className="stepper" role="group" aria-label={label}>
       <button
         type="button"
+        data-sound="none"
         aria-label="減少"
         disabled={value <= min}
         onPointerDown={() => startHold(-1)}
@@ -97,6 +100,7 @@ function Stepper({
       </output>
       <button
         type="button"
+        data-sound="none"
         aria-label="增加"
         disabled={value >= max}
         onPointerDown={() => startHold(1)}

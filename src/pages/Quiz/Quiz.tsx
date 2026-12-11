@@ -38,6 +38,7 @@ import {
   groupSubjects,
 } from '../../data/subject-groups'
 import { historyPath } from '../History/meta'
+import { getHistoryById } from '@/data/historyStore'
 
 // utils
 import { speakEnglish, cancelSpeech, primeSpeech } from '../../utils/tts'
@@ -45,8 +46,11 @@ import { ensureSubjectAudioPack, formatBytes } from '../../utils/audio-pack'
 import { getSettings } from '@/data/settingsStore'
 import {
   enableSoundUnlock,
+  playCompleteSound,
   playFeedbackSound,
   playPerfectSound,
+  playRetryIntroSound,
+  playStageNextSound,
 } from '../../utils/sound'
 import { isAutoSpeechMode, prepareQuizAudio } from '../../utils/quiz-audio'
 import { QUIZ_MODES, needsCheckButton } from '../../types/quiz-modes'
@@ -130,6 +134,7 @@ function CorrectAnswers({ question }: { question: Question }) {
             <button
               type="button"
               className="quiz-feedback-speak"
+              data-sound="none"
               aria-label="播放發音"
               onClick={() => speakEnglish(question.english, { rate: 0.85 })}
             >
@@ -156,6 +161,14 @@ const confetti: React.CSSProperties[] = Array.from({ length: 36 }, () => ({
 const quizSections = groupSubjects(
   Object.values(subjects).filter((subject) => subject.quizOpen),
 )
+
+/** 即時回饋答對時的標題：依連對題數加上對應的簡短激勵語。 */
+function correctFeedbackTitle(streak: number): string {
+  if (streak >= 10) return `太穩了！連續答對 ${streak} 題`
+  if (streak >= 6) return `手感火熱！連續答對 ${streak} 題`
+  if (streak >= 3) return `答對了！連續 ${streak} 題`
+  return '答對了！'
+}
 
 /**
  * [page] Quiz page
@@ -187,6 +200,8 @@ function Quiz(): React.ReactElement {
   const prepareBarRef = useRef<HTMLDivElement>(null)
   // 已經按過「繼續」的再練一次階段（之前先顯示過渡畫面）
   const [retryIntroDone, setRetryIntroDone] = useState<string | null>(null)
+  // 已播放過「再練一次」過渡音的階段，避免同一輪重複播放
+  const retrySoundedRound = useRef<string | null>(null)
   // 錯題複習做完：交卷前先顯示結算畫面（第一輪全對是完美作答），按「查看結果」淡出後交卷
   const [finished, setFinished] = useState(false)
   const [leaving, setLeaving] = useState(false)
@@ -287,6 +302,7 @@ function Quiz(): React.ReactElement {
     setPrepareStage(null)
     setPrepareFadingOut(false)
     setRetryIntroDone(null)
+    retrySoundedRound.current = null
 
     const needsAudioPack =
       getSettings().readAloud && subject.baseQuestionType !== 'vocabulary'
@@ -539,6 +555,15 @@ function Quiz(): React.ReactElement {
   }, [debug, preparing, currentId])
   // 目前這題檢查的結果（還沒檢查是 undefined）
   const currentFeedback: boolean | undefined = quizState.feedback?.[currentKey]
+  // 目前連續答對的題數（依 feedback 紀錄尾端連續為 true 的長度計算）
+  const streak = (() => {
+    const results = Object.values(quizState.feedback ?? {})
+    let count = 0
+    for (let i = results.length - 1; i >= 0 && results[i]; i--) {
+      count++
+    }
+    return count
+  })()
   // 檢查出結果時播放答對／答錯音效（每題只播一次）
   // 上一份測驗的狀態會留在記憶體，回到測驗頁時最後一題已有結果，不能當成剛檢查而播放
   const soundedKey = useRef(currentFeedback === undefined ? '' : currentKey)
@@ -546,8 +571,15 @@ function Quiz(): React.ReactElement {
     if (currentFeedback === undefined || soundedKey.current === currentKey)
       return
     soundedKey.current = currentKey
-    playFeedbackSound(currentFeedback)
-  }, [currentKey, currentFeedback])
+    playFeedbackSound(currentFeedback, streak)
+  }, [currentKey, currentFeedback, streak])
+
+  // 進入「再練一次」錯題過渡畫面時播放輕快過渡音（每輪只播一次）
+  useEffect(() => {
+    if (!showRetryIntro || retrySoundedRound.current === retryRoundKey) return
+    retrySoundedRound.current = retryRoundKey
+    playRetryIntroSound()
+  }, [showRetryIntro, retryRoundKey])
 
   // 題目超出畫面時可以捲動：上面還有內容就在題號列下方、下面還有內容就在底部按鈕上方顯示漸層；換題時回到最上面
   const sectionRef = useRef<HTMLDivElement>(null)
@@ -643,7 +675,7 @@ function Quiz(): React.ReactElement {
         : rate >= 0.7
           ? '離全對只差一點，再複習一次就能拿下'
           : '每練一次都更熟一點，繼續加油'
-    return { first, retry, total, perfect: first === total, message }
+    return { first, retry, total, rate, perfect: first === total, message }
   })()
 
   // 按「繼續」：全部做完就交卷
@@ -651,6 +683,7 @@ function Quiz(): React.ReactElement {
     if (continueFeedback() !== 'finish') return
     setFinished(true)
     if (summary.perfect) playPerfectSound()
+    else playCompleteSound(summary.rate >= 0.7)
   }
 
   // 結算畫面淡出後才交卷；「退出」交卷後回練習頁，不進結果詳情
@@ -675,6 +708,7 @@ function Quiz(): React.ReactElement {
     if (skipListening() !== 'finish') return
     setFinished(true)
     if (summary.perfect) playPerfectSound()
+    else playCompleteSound(summary.rate >= 0.7)
   }
   // 隨手練的結算畫面用藍色（Quiz.scss）
   const practiceClass = isPractice ? ' practice' : ''
@@ -686,11 +720,14 @@ function Quiz(): React.ReactElement {
   // 進入下一階段
   const handleNextStage = (): void => {
     const nextStage = quizState.flowConfig.stages[quizState.currentStageIndex + 1]
-    if (isAutoSpeechMode(nextStage?.mode)) {
+    const autoSpeech = isAutoSpeechMode(nextStage?.mode)
+    if (autoSpeech) {
       primeSpeech()
     }
     const hasNext = finishStage()
-    if (!hasNext) {
+    if (hasNext && !autoSpeech) {
+      playStageNextSound()
+    } else if (!hasNext) {
       console.log('所有階段完成')
     }
   }
@@ -715,7 +752,10 @@ function Quiz(): React.ReactElement {
       void showAlert('準備好就開始下一階段，計時會在按下後開始。', {
         title: '本階段時間到',
         confirmText: '開始下一階段',
-        onConfirm: isAutoSpeechMode(nextStage?.mode) ? primeSpeech : undefined,
+        onConfirm: () => {
+          if (isAutoSpeechMode(nextStage?.mode)) primeSpeech()
+          else playStageNextSound()
+        },
       }).then(finishStage)
     } else {
       // 最後一階段時間到 → 強制結算整份
@@ -748,10 +788,21 @@ function Quiz(): React.ReactElement {
         ),
     )
 
+    const playExamFinishSound = (recordId: string | null): void => {
+      if (instant || exitTo || !recordId) return
+      const record = getHistoryById(recordId)
+      if (!record) return
+      const passed =
+        record.results.overallPassed ??
+        Number(record.results.overallCorrectRate) >= 70
+      playCompleteSound(passed)
+    }
+
     if (!allAnswered) {
       if (force) {
         // 時間到，強制完成
         const recordId = finishQuiz()
+        playExamFinishSound(recordId)
         // 如果測驗完成，則導航到歷史頁面
         if (exitTo) {
           slideTo(exitTo, 'jump')
@@ -772,6 +823,7 @@ function Quiz(): React.ReactElement {
     } else {
       // 所有問題都已回答，可以完成測驗
       const recordId = finishQuiz()
+      playExamFinishSound(recordId)
       // 如果測驗完成，則導航到歷史頁面
       if (exitTo) {
         slideTo(exitTo, 'jump')
@@ -1175,10 +1227,33 @@ function Quiz(): React.ReactElement {
                           key={i}
                           className={segment.active ? 'active' : undefined}
                         >
-                          <div style={{ width: `${segment.fill * 100}%` }} />
+                          <div style={{ width: `${segment.fill * 100}%` }}>
+                            {instant && segment.active && streak >= 2 && (
+                              <span
+                                key={streak}
+                                className="quiz-progress-shimmer"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </div>
                         </div>
                       ))}
                     </div>
+                    {instant && streak >= 2 && (
+                      <div
+                        key={streak}
+                        className={`quiz-streak${streak >= 5 ? ' hot' : ''}`}
+                        aria-label={`連續答對 ${streak} 題`}
+                      >
+                        <span
+                          className="material-symbols-rounded fill"
+                          aria-hidden="true"
+                        >
+                          local_fire_department
+                        </span>
+                        <span>{streak}</span>
+                      </div>
+                    )}
                     {(() => {
                       const enforce =
                         quizState.flowConfig.enforceStageTimer === true
@@ -1275,6 +1350,7 @@ function Quiz(): React.ReactElement {
                   ) && (
                     <button
                       className="quiz-check-btn"
+                      data-sound="none"
                       onClick={checkAnswer}
                       disabled={
                         currentFeedback !== undefined ||
@@ -1301,7 +1377,9 @@ function Quiz(): React.ReactElement {
                         <span className="material-symbols-rounded">
                           {currentFeedback ? 'check' : 'close'}
                         </span>
-                        {currentFeedback ? '答對了！' : '答錯了'}
+                        {currentFeedback
+                          ? correctFeedbackTitle(streak)
+                          : '答錯了'}
                       </p>
                       {!currentFeedback && (
                         <div className="quiz-feedback-answer">

@@ -127,6 +127,7 @@ function PVQCListenQuestion({
         <div className="word-card no-border">
           <button
             type="button"
+            data-sound="none"
             onClick={isPlaying ? undefined : playAudio}
             className={`audio-play${isPlaying ? ' playing' : ''}`}
           >

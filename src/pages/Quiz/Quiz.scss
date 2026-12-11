@@ -74,10 +74,60 @@
               }
 
               > div {
+                position: relative;
                 height: 100%;
                 background: var(--primary-color);
                 border-radius: 7px;
+                overflow: hidden;
                 transition: width 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+
+                // 連對答對推進時，從左到右掃過一道極淡高光
+                > .quiz-progress-shimmer {
+                  position: absolute;
+                  inset: 0;
+                  background: linear-gradient(
+                    90deg,
+                    transparent 0%,
+                    rgba(255, 255, 255, 0.48) 50%,
+                    transparent 100%
+                  );
+                  animation: quiz-progress-shimmer 0.55s
+                    cubic-bezier(0.23, 1, 0.32, 1) forwards;
+                  pointer-events: none;
+                }
+              }
+            }
+          }
+
+          // 即時回饋連對標記（取代無計時器時的右側空位，連對 ≥ 2 顯示，≥ 5 轉暖橘）
+          > .quiz-streak {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            padding: 3px 9px 3px 6px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+            color: var(--primary-text-color);
+            background: var(--primary-background-color);
+            border-radius: 999px;
+            // 右緣貼齊 .question-section（overflow: hidden），以右側中心為原點縮放才不會被裁切
+            transform-origin: right center;
+            animation: quiz-streak-pop 0.32s cubic-bezier(0.23, 1, 0.32, 1);
+
+            > .material-symbols-rounded {
+              font-size: 1rem;
+              color: var(--primary-color);
+            }
+
+            &.hot {
+              color: var(--review-text-color);
+              background: var(--review-background-color);
+
+              > .material-symbols-rounded {
+                color: var(--review-color);
               }
             }
           }
@@ -630,10 +680,36 @@ h1.quiz-to-history {
   }
 }
 
+@keyframes quiz-progress-shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes quiz-streak-pop {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.82);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .quiz-preparing,
   .quiz-container > .question-section,
-  .quiz-container > .quiz-navigation {
+  .quiz-container > .quiz-navigation,
+  .quiz-progress-shimmer,
+  .quiz-streak {
     animation: none;
   }
 

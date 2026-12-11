@@ -385,6 +385,7 @@ function StandardQuestion({
       <button
         type="button"
         className={`question-speak-btn${isSpeaking ? ' playing' : ''}`}
+        data-sound="none"
         aria-label={isSpeaking ? '停止朗讀題目' : '朗讀題目'}
         aria-pressed={isSpeaking}
         title={isSpeaking ? '停止朗讀' : '朗讀題目'}

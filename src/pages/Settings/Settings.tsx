@@ -16,6 +16,7 @@ import {
   useResolvedTheme,
   type ResolvedTheme,
 } from '@/utils/theme'
+import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
@@ -223,17 +224,27 @@ function Settings(): React.ReactElement {
 
           <div className="settings-list-group has-title">
             <h5>練習</h5>
-            <label className="settings-list-group-item action">
+            <label
+              className="settings-list-group-item action"
+              data-sound="none"
+            >
               <p>互動音效</p>
               <input
                 type="checkbox"
                 role="switch"
                 className="switch"
                 checked={appSettings.sound}
-                onChange={(e) => updateSettings({ sound: e.target.checked })}
+                onChange={(e) => {
+                  const enabled = e.target.checked
+                  updateSettings({ sound: enabled })
+                  if (enabled) playSwitchSound(true)
+                }}
               />
             </label>
           </div>
+          <p className="settings-list-note">
+            互動音效會跟隨系統靜音模式靜音，且不會中斷背景播放的媒體。
+          </p>
 
           <div className="settings-list-group has-title">
             <h5>輔助功能</h5>
