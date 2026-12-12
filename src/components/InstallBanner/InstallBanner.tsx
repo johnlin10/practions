@@ -133,7 +133,7 @@ function InstallBanner(): React.ReactElement | null {
       role="dialog"
       aria-label={content.title}
     >
-      <img src="/icons/r/practions-r-128.png" alt="" />
+      <img src="/icons/icon-192.png" alt="" />
       <div className="install-banner-text">
         <h3>{content.title}</h3>
         <p>{content.text}</p>

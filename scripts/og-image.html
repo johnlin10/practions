@@ -23,8 +23,9 @@
     body {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 72px;
-      padding: 0 110px;
+      padding: 0 140px;
       background:
         radial-gradient(circle at 88% 12%, rgba(255, 255, 255, .18), transparent 45%),
         linear-gradient(135deg, #34b3e1, #1383ac);
@@ -36,16 +37,13 @@
       flex: none;
       width: 260px;
       height: 260px;
-      padding: 12px;
-      background: #fff;
-      border-radius: 78px;
-      box-shadow: 0 24px 60px rgba(5, 59, 78, .35);
     }
 
     .logo img {
       width: 100%;
       height: 100%;
       display: block;
+      filter: drop-shadow(0 24px 48px rgba(5, 59, 78, .38));
     }
 
     h1 {
@@ -63,7 +61,7 @@
 
     .url {
       position: absolute;
-      right: 56px;
+      right: 84px;
       bottom: 40px;
       font-size: 26px;
       font-weight: 500;
@@ -74,7 +72,7 @@
 </head>
 
 <body>
-  <div class="logo"><img src="../public/icons/r/practions-r-1024.png" alt="" /></div>
+  <div class="logo"><img src="../public/icons/icon-ios-readme.png" alt="" /></div>
   <div>
     <h1>Practions</h1>
     <p>線上題庫測驗平台<br />隨時隨地練習、即時評分</p>

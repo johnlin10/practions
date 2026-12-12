@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/icons/Icon-iOS-Dark-1024@1x.png" alt="Practions App 圖示" width="112" />
+  <img src="public/icons/icon-ios-readme.png" alt="Practions App 圖示" width="112" />
   <h1>Practions</h1>
   <p><strong>Practice Questions</strong> — 把時間花在題目本身，把練過的題目真正記下來。</p>
   <p>為課程與證照準備打造的線上題庫與間隔重複 PWA，支援離線作答、跨裝置雲端同步、個人學習統計與輔助朗讀。</p>
