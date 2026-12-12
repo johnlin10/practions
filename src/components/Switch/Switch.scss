@@ -1,0 +1,66 @@
+@use '../../styles/pill-control' as pill;
+
+// 可拖動的撥桿開關（設定頁、隨手練 Spelling）
+.switch-control {
+  @include pill.pill-track;
+  width: 48px;
+  vertical-align: middle;
+
+  &.is-checked {
+    border-color: var(--primary-dark-color);
+    background-color: var(--primary-color);
+  }
+
+  &.is-disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  // 鍵盤 Tab 聚焦內部隱藏的 checkbox 時，框出整個開關
+  &:has(> .switch-input:focus-visible) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  > .switch-thumb-rail {
+    @include pill.pill-thumb-rail;
+
+    > .switch-thumb-carrier {
+      @include pill.pill-thumb-carrier;
+
+      > .switch-thumb {
+        @include pill.pill-thumb;
+      }
+    }
+  }
+
+  // 按下／拖動中：圓鈕放大呈半透明，位移即時跟隨手指
+  &.is-dragging {
+    cursor: grabbing;
+
+    > .switch-thumb-rail > .switch-thumb-carrier {
+      transition: none;
+
+      > .switch-thumb {
+        @include pill.pill-thumb-pressed;
+      }
+    }
+  }
+}
+
+:root[data-theme='dark'] .switch-control.is-dragging {
+  > .switch-thumb-rail > .switch-thumb-carrier > .switch-thumb {
+    @include pill.pill-thumb-pressed-dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-control {
+    transition-duration: 0.01ms;
+
+    > .switch-thumb-rail > .switch-thumb-carrier,
+    > .switch-thumb-rail > .switch-thumb-carrier > .switch-thumb {
+      transition-duration: 0.01ms;
+    }
+  }
+}

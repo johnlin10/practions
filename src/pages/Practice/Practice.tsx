@@ -6,6 +6,7 @@ import Stepper from '@/components/Stepper/Stepper'
 import SubjectPicker from '@/components/SubjectPicker/SubjectPicker'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import Modal from '@/components/Modal/Modal'
+import Switch from '@/components/Switch/Switch'
 
 // data
 import {
@@ -162,13 +163,10 @@ function Practice(): React.ReactElement {
                     包含 Spelling
                     <small>看中拼英</small>
                   </p>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    className="switch"
+                  <Switch
                     checked={practiceSpelling}
-                    onChange={(e) =>
-                      updateSettings({ practiceSpelling: e.target.checked })
+                    onChange={(practiceSpelling) =>
+                      updateSettings({ practiceSpelling })
                     }
                   />
                 </label>

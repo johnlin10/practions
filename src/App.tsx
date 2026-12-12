@@ -1,5 +1,10 @@
 import React, { useEffect } from 'react'
-import { Outlet, ScrollRestoration, type Location } from 'react-router-dom'
+import {
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+  type Location,
+} from 'react-router-dom'
 import './App.scss'
 
 // components
@@ -26,6 +31,7 @@ const scrollKey = (location: Location): string =>
  * 所有頁面共用的外層：導覽列、捲動位置還原與全域設置
  */
 function App(): React.ReactElement {
+  const { pathname } = useLocation()
   useUpdatePrompt()
 
   useEffect(() => {
@@ -37,6 +43,28 @@ function App(): React.ReactElement {
 
   // 全站 6 類物理造型互動音效（按下即響，觸控自動防滑動誤觸，放開不重複）
   useEffect(() => enableUiSound(), [])
+
+  // 頁面向上捲動超過標題停靠距離後標記 data-scrolled，讓 sticky 標題底部顯示分隔邊框與層級漸層
+  useEffect(() => {
+    const THRESHOLD = 40
+    let prev: boolean | null = null
+    const update = (): void => {
+      const scrolled = window.scrollY > THRESHOLD
+      if (scrolled === prev) return
+      prev = scrolled
+      if (scrolled) {
+        document.documentElement.dataset.scrolled = 'true'
+      } else {
+        delete document.documentElement.dataset.scrolled
+      }
+    }
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', update)
+      delete document.documentElement.dataset.scrolled
+    }
+  }, [pathname])
 
   return (
     <>

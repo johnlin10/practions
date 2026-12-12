@@ -151,7 +151,9 @@
       // 字體大小列：極窄螢幕且大字級時允許換行，不擠出外框
       &.font-size-item {
         flex-wrap: wrap;
-        gap: 8px 12px;
+        gap: 10px 16px;
+        padding-top: 14px;
+        padding-bottom: 12px;
       }
       > .icon {
         font-size: 1.2rem;
@@ -192,52 +194,6 @@
     padding: 0 12px;
     font-size: 0.8rem;
     color: var(--text-faint-color);
-  }
-}
-
-// 開關（設定頁、隨手練的 Spelling）
-.switch {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  flex-shrink: 0;
-  width: 44px;
-  height: 26px;
-  border: 2px solid var(--border-color);
-  border-radius: 13px;
-  background-color: var(--fill-color);
-  cursor: pointer;
-
-  // 圓鈕（偽元素不受全域 * 的 transition 影響，需另外設定）
-  &::before {
-    content: '';
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background-color: var(--text-white);
-    box-shadow: 0 1px 2px var(--foreground-300);
-    transition: translate 0.5s cubic-bezier(0.23, 1, 0.32, 1);
-  }
-
-  // 覆蓋全域 input:focus 的主色邊框，點擊後關閉的開關才不會看起來像開啟；鍵盤操作時另外框出
-  &:focus {
-    border-color: var(--border-color);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--primary-color);
-    outline-offset: 2px;
-  }
-
-  &:checked {
-    border-color: var(--primary-dark-color);
-    background-color: var(--primary-color);
-
-    &::before {
-      translate: 18px 0;
-    }
   }
 }
 

@@ -20,7 +20,8 @@ import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
-import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
+import Switch from '@/components/Switch/Switch'
+import Slider from '@/components/Slider/Slider'
 import type { FontSizeSetting } from '@/types/settings'
 import { findSubject } from '@/data/subjects'
 import {
@@ -72,10 +73,8 @@ function Settings(): React.ReactElement {
     setAudioPacksOpen(false)
   }
 
-  const handleAutoThemeChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-    updateSettings({ theme: e.target.checked ? 'system' : getSystemTheme() })
+  const handleAutoThemeChange = (enabled: boolean): void => {
+    updateSettings({ theme: enabled ? 'system' : getSystemTheme() })
   }
 
   // 帳號：登入狀態用於清除紀錄提示與底部帳號管理（退出登錄、刪除帳號）
@@ -178,13 +177,7 @@ function Settings(): React.ReactElement {
             <h5>主題設定</h5>
             <label className="settings-list-group-item action">
               <p>自動模式</p>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
-                checked={isAutoTheme}
-                onChange={handleAutoThemeChange}
-              />
+              <Switch checked={isAutoTheme} onChange={handleAutoThemeChange} />
             </label>
             {THEME_OPTIONS.map(({ value, label, icon }) => (
               <label
@@ -223,19 +216,15 @@ function Settings(): React.ReactElement {
           </div>
 
           <div className="settings-list-group has-title">
-            <h5>練習</h5>
+            <h5>音效</h5>
             <label
               className="settings-list-group-item action"
               data-sound="none"
             >
               <p>互動音效</p>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
+              <Switch
                 checked={appSettings.sound}
-                onChange={(e) => {
-                  const enabled = e.target.checked
+                onChange={(enabled) => {
                   updateSettings({ sound: enabled })
                   if (enabled) playSwitchSound(true)
                 }}
@@ -250,35 +239,28 @@ function Settings(): React.ReactElement {
             <h5>輔助功能</h5>
             <div className="settings-list-group-item font-size-item">
               <p>字體大小</p>
-              <SegmentedControl
+              <Slider
                 label="字體大小"
                 value={appSettings.fontSize}
                 onChange={(fontSize) => updateSettings({ fontSize })}
                 options={FONT_SIZE_OPTIONS}
+                showFill={false}
               />
             </div>
             <label className="settings-list-group-item action">
               <p>朗讀題目</p>
-              <input
-                type="checkbox"
-                role="switch"
-                className="switch"
+              <Switch
                 checked={appSettings.readAloud}
-                onChange={(e) =>
-                  updateSettings({ readAloud: e.target.checked })
-                }
+                onChange={(readAloud) => updateSettings({ readAloud })}
               />
             </label>
             {appSettings.readAloud && (
               <label className="settings-list-group-item action">
                 <p>自動朗讀</p>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="switch"
+                <Switch
                   checked={appSettings.autoReadAloud}
-                  onChange={(e) =>
-                    updateSettings({ autoReadAloud: e.target.checked })
+                  onChange={(autoReadAloud) =>
+                    updateSettings({ autoReadAloud })
                   }
                 />
               </label>
@@ -315,7 +297,7 @@ function Settings(): React.ReactElement {
           </p>
 
           <div className="settings-list-group has-title">
-            <h5>測驗與練習紀錄</h5>
+            <h5>資料</h5>
             <input
               ref={importInputRef}
               type="file"

@@ -1,0 +1,213 @@
+@use '../../styles/pill-control' as pill;
+
+// 膠囊拉桿（設定頁字體大小等；支援自由拖動或多檔位磁吸）
+.slider-control {
+  display: inline-flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 164px;
+  max-width: 100%;
+  border-radius: 0;
+
+  &.is-disabled {
+    opacity: 0.4;
+
+    > .slider-track {
+      cursor: not-allowed;
+    }
+
+    > .slider-labels > .slider-label {
+      cursor: not-allowed;
+    }
+  }
+
+  > .slider-track {
+    @include pill.pill-track;
+    width: 100%;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+
+    // 內層背景裁切區：只裁切主色填滿條，不裁切按下時放大的滑塊
+    > .slider-track-bg {
+      position: absolute;
+      inset: 0;
+      border-radius: pill.$pill-inner-radius;
+      overflow: hidden;
+      pointer-events: none;
+
+      > .slider-fill {
+        position: absolute;
+        inset: 0;
+        background-color: var(--primary-color);
+        transform-origin: left center;
+        transform: scaleX(var(--pill-progress, 0));
+        transition: transform pill.$pill-settle-duration pill.$pill-settle-ease;
+        will-change: transform;
+      }
+    }
+
+    // 檔位刻度點（圓鈕半透明放大時可透過圓鈕直接看見吸附對齊）
+    > .slider-detents {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: 0;
+
+      > .slider-detent {
+        position: absolute;
+        top: 50%;
+        width: 3px;
+        height: 8px;
+        border-radius: 1.5px;
+        background-color: var(--border-strong-color);
+        transform: translate(-50%, -50%);
+        transition:
+          background-color 0.2s ease,
+          transform 0.2s ease;
+
+        &.is-filled {
+          background-color: rgba(255, 255, 255, 0.72);
+        }
+
+        &.is-active {
+          transform: translate(-50%, -50%) scaleY(1.15);
+        }
+      }
+    }
+
+    > .slider-thumb-rail {
+      @include pill.pill-thumb-rail;
+
+      > .slider-thumb-carrier {
+        @include pill.pill-thumb-carrier;
+
+        > .slider-thumb {
+          @include pill.pill-thumb;
+        }
+      }
+    }
+
+    // 按下／拖動中：圓鈕放大並呈半透明，位移即時跟隨手指與磁吸曲線
+    &.is-dragging {
+      cursor: grabbing;
+
+      > .slider-track-bg > .slider-fill,
+      > .slider-detents > .slider-detent,
+      > .slider-thumb-rail > .slider-thumb-carrier {
+        transition: none;
+      }
+
+      // 點擊軌道空白處跳轉的瞬間保留極短過渡，開始滑動後立即切換為 1:1 跟隨
+      &.is-jumping {
+        > .slider-track-bg > .slider-fill,
+        > .slider-thumb-rail > .slider-thumb-carrier {
+          transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+      }
+
+      > .slider-thumb-rail > .slider-thumb-carrier > .slider-thumb {
+        @include pill.pill-thumb-pressed;
+      }
+
+      &.is-translucent-thumb
+        > .slider-thumb-rail
+        > .slider-thumb-carrier
+        > .slider-thumb {
+        @include pill.pill-thumb-pressed-translucent;
+      }
+    }
+  }
+
+  // 檔位標籤列（點擊標籤也能直接切換到該檔位）
+  > .slider-labels {
+    position: relative;
+    height: 1.15rem;
+    margin-top: 6px;
+    border-radius: 0;
+
+    > .slider-label {
+      position: absolute;
+      top: 0;
+      display: inline-block;
+      padding: 0;
+      border: none;
+      background: none;
+      box-shadow: none;
+      translate: none;
+      border-radius: 4px;
+      font-size: clamp(11px, 0.75rem, 14px);
+      font-weight: 500;
+      line-height: 1.15rem;
+      color: var(--text-muted-color);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: color 0.1s ease;
+
+      &:not(:disabled):hover {
+        border: none;
+        background: none;
+        box-shadow: none;
+        color: var(--foreground-800);
+      }
+
+      &:not(:disabled):active {
+        border: none;
+        background: none;
+        box-shadow: none;
+        transform: none;
+      }
+
+      &.is-first {
+        left: 0;
+      }
+
+      &.is-middle,
+      &.is-middle:not(:disabled):active {
+        transform: translateX(-50%);
+      }
+
+      &.is-last {
+        right: 0;
+      }
+
+      &.is-active {
+        color: var(--primary-text-color);
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+:root[data-theme='dark'] .slider-control > .slider-track.is-dragging {
+  > .slider-thumb-rail > .slider-thumb-carrier > .slider-thumb {
+    @include pill.pill-thumb-pressed-dark;
+  }
+
+  &.is-translucent-thumb
+    > .slider-thumb-rail
+    > .slider-thumb-carrier
+    > .slider-thumb {
+    @include pill.pill-thumb-pressed-translucent-dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slider-control > .slider-track {
+    transition-duration: 0.01ms;
+
+    > .slider-track-bg > .slider-fill,
+    > .slider-thumb-rail > .slider-thumb-carrier,
+    > .slider-thumb-rail > .slider-thumb-carrier > .slider-thumb {
+      transition-duration: 0.01ms;
+    }
+  }
+}

@@ -7,14 +7,47 @@
   margin-top: 24px;
 }
 
-// 標題列「設定 >」旁的新版本小綠點
+// 個人中心標題列：右側純設定圖標，與標題垂直置中對齊
+h1.me-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  > .me-settings-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-right: -6px;
+    border-radius: 8px;
+    color: var(--text-muted-color);
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
+
+    > .material-symbols-outlined {
+      font-size: 1.5rem;
+    }
+
+    &:hover {
+      color: var(--foreground-900);
+      background-color: var(--fill-color);
+    }
+  }
+}
+
+// 設定圖標右上角的新版本小綠點
 .me-update-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
   border-radius: 50%;
   background-color: var(--success-color);
-  flex-shrink: 0;
+  box-shadow: 0 0 0 2px var(--background-color);
 }
 
 // ── 空狀態 / 未登入 / 載入中卡片 ──
@@ -78,10 +111,6 @@
     text-decoration: underline;
     border-radius: 0;
   }
-}
-
-.me-guest-shortcuts {
-  margin-top: 0;
 }
 
 .me-auth-error {

@@ -289,6 +289,16 @@ export function playSwitchSound(on = true): void {
   })
 }
 
+/** 5b. 檔位拉桿（Slider）：依檔位位置（0..1）微調音高的清脆磁吸卡位聲。 */
+export function playDetentSound(ratio = 0.5): void {
+  withAudio((c) => {
+    const r = Math.min(1, Math.max(0, ratio))
+    const base = 540 + r * 300
+    bodyTone(c, 0, base, base * 1.18, 0.016, 2300, 0.048, 'sine')
+    noiseBurst(c, 0, 0.005, 2200 + r * 900, 2.8, 0.022)
+  })
+}
+
 /** 6a. 平面無框操作（設定列表列、無框關閉鈕、掌握度圓環、調整鈕、遮罩揭開）：極輕氣音輕觸。 */
 export function playFlatSound(): void {
   withAudio((c) => {
@@ -384,6 +394,8 @@ function resolveControlSound(
   target: EventTarget | null,
 ): { control: Element; play: () => void } | null {
   if (!(target instanceof Element)) return null
+  // 可拖動的 Switch / Slider 由元件本身在實際切換或跨檔位時精準發聲（點外層 label 文字仍走下方邏輯）
+  if (target.closest('.switch-control, .slider-control')) return null
   const control = target.closest(INTERACTIVE_SELECTOR)
   if (!control) return null
 

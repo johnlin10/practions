@@ -28,7 +28,6 @@ import { masteryPercent, useMastery } from '@/data/mastery'
 import { dueToday, useWrongQuestions } from '@/data/wrongQuestions'
 import { useNewVersion } from '@/utils/serviceWorker'
 import { showAlert } from '@/utils/dialog'
-import { GUIDE_PATH } from '@/pages/Guide/meta'
 import { TRANSFER_PATH } from '@/pages/Transfer/meta'
 
 const SYNC_LABELS = {
@@ -369,17 +368,20 @@ function Me(): React.ReactElement {
   return (
     <div className="page">
       <div className="page-container">
-        {/* 標題列右上角「設定 >」，樣式同測驗與練習頁的「紀錄 >」 */}
-        <h1 className="quiz-to-history">
+        {/* 標題列右側純設定圖標，與標題垂直置中對齊 */}
+        <h1 className="me-header">
           個人中心
-          <SlideLink to="/settings" className="no-style">
-            {newVersion !== null && (
-              <span className="me-update-dot" aria-label="有新版本" />
-            )}
-            <p>設定</p>
-            <span className="material-symbols-rounded" aria-hidden="true">
-              chevron_right
+          <SlideLink
+            to="/settings"
+            className="no-style me-settings-link"
+            aria-label={newVersion !== null ? '設定（有新版本）' : '設定'}
+          >
+            <span className="material-symbols-outlined" aria-hidden="true">
+              settings
             </span>
+            {newVersion !== null && (
+              <span className="me-update-dot" aria-hidden="true" />
+            )}
           </SlideLink>
         </h1>
 
@@ -444,57 +446,6 @@ function Me(): React.ReactElement {
                   </p>
                 )}
                 {auth.error && <p className="me-auth-error">{auth.error}</p>}
-              </div>
-
-              {/* 訪客快捷列：快速前往偏好設定與使用指南 */}
-              <div className="settings-list me-guest-shortcuts">
-                <div className="settings-list-group">
-                  <button
-                    type="button"
-                    className="settings-list-group-item action"
-                    onClick={() => slideTo('/settings')}
-                  >
-                    <p>
-                      <span
-                        className="material-symbols-outlined icon"
-                        aria-hidden="true"
-                      >
-                        settings
-                      </span>
-                      設定
-                    </p>
-                    <p className="info">
-                      主題、輔助功能、紀錄備份
-                      <span
-                        className="material-symbols-rounded icon"
-                        aria-hidden="true"
-                      >
-                        chevron_right
-                      </span>
-                    </p>
-                  </button>
-                  <button
-                    type="button"
-                    className="settings-list-group-item action"
-                    onClick={() => slideTo(GUIDE_PATH, 'jump')}
-                  >
-                    <p>
-                      <span
-                        className="material-symbols-outlined icon"
-                        aria-hidden="true"
-                      >
-                        menu_book
-                      </span>
-                      使用指南
-                    </p>
-                    <span
-                      className="material-symbols-rounded icon"
-                      aria-hidden="true"
-                    >
-                      chevron_right
-                    </span>
-                  </button>
-                </div>
               </div>
             </>
           ) : (

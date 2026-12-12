@@ -1,0 +1,106 @@
+// 共用的膠囊軌道與可拖動圓鈕樣式（Switch 開關、Slider 檔位拉桿）
+// 軌道高度 26px（含上下各 2px 外框），內高 22px；圓鈕靜止時 18px 實心白圓，
+// 按下／拖動時適度放大並維持不透明實色＋俐落邊框與平底陰影，延續全站硬朗立體材質；
+// 需要看清底層精確刻度／數值的拉桿可另行啟用半透明狀態。
+
+$pill-height: 26px;
+$pill-border: 2px;
+$pill-radius: 8px;
+$pill-inner-radius: 6px;
+$pill-thumb-size: 18px;
+$pill-thumb-radius: 4px;
+$pill-thumb-inset: 2px;
+$pill-thumb-pressed-scale: 1.45;
+
+$pill-settle-duration: 0.36s;
+$pill-settle-ease: cubic-bezier(0.23, 1, 0.32, 1);
+$pill-press-duration: 0.2s;
+$pill-press-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+@mixin pill-track {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  height: $pill-height;
+  border: $pill-border solid var(--border-color);
+  border-radius: $pill-radius;
+  background-color: var(--fill-color);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.24s ease,
+    border-color 0.24s ease;
+}
+
+@mixin pill-thumb-rail {
+  position: absolute;
+  inset: $pill-thumb-inset;
+  pointer-events: none;
+  border-radius: 0;
+}
+
+@mixin pill-thumb-carrier {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 0;
+  // 以純 GPU transform 水平位移，拖動時 1:1 跟隨不觸發重排
+  transform: translateX(
+    calc((100% - #{$pill-thumb-size}) * var(--pill-progress, 0))
+  );
+  transition: transform $pill-settle-duration $pill-settle-ease;
+  will-change: transform;
+}
+
+@mixin pill-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: $pill-thumb-size;
+  height: $pill-thumb-size;
+  border-radius: $pill-thumb-radius;
+  background-color: var(--text-white);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.16),
+    0 1px 2px rgba(0, 0, 0, 0.12);
+  transform: scale(1);
+  transition:
+    transform $pill-press-duration $pill-press-ease,
+    background-color $pill-press-duration ease,
+    box-shadow $pill-press-duration ease;
+  will-change: transform;
+}
+
+@mixin pill-thumb-pressed {
+  transform: scale($pill-thumb-pressed-scale);
+  background-color: var(--text-white);
+  box-shadow:
+    0 0 0 1.25px rgba(0, 0, 0, 0.14),
+    0 2px 0 rgba(0, 0, 0, 0.14);
+}
+
+@mixin pill-thumb-pressed-dark {
+  background-color: var(--text-white);
+  box-shadow:
+    0 0 0 1.25px rgba(0, 0, 0, 0.35),
+    0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+// 供需要看清底層精確數值／刻度的拉桿選用（Slider translucentThumb）
+@mixin pill-thumb-pressed-translucent {
+  background-color: rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 0 0 1.25px rgba(0, 0, 0, 0.14),
+    0 2px 0 rgba(0, 0, 0, 0.14);
+}
+
+@mixin pill-thumb-pressed-translucent-dark {
+  background-color: rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 0 0 1.25px rgba(255, 255, 255, 0.32),
+    0 2px 0 rgba(0, 0, 0, 0.45);
+}
