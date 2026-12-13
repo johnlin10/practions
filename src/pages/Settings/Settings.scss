@@ -339,3 +339,12 @@
 .modal-actions > .audio-pack-clear-all {
   color: var(--danger-color, #e53935);
 }
+
+// 「我的回報」有新回覆的小圓點（同個人中心設定圖示的提示）
+.reply-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background-color: var(--success-color);
+}

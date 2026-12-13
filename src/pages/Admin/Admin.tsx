@@ -9,6 +9,7 @@ import {
   FEEDBACK_STATUSES,
   REPLY_MAX_LENGTH,
   categoryOf,
+  formatDateTime,
   statusOf,
   type FeedbackStatus,
   type Report,
@@ -26,12 +27,6 @@ import { usePageMeta } from '@/hooks/usePageMeta'
 import './Admin.scss'
 
 type Filter = FeedbackStatus | 'all'
-
-/** 2026/12/13 19:24 */
-function formatDateTime(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
 
 /**
  * [page] Admin

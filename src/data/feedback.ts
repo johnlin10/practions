@@ -7,6 +7,9 @@ import packageJson from '../../package.json'
 /** 管理員 uid：只用來決定是否顯示管理員入口，真正的權限由 firestore.rules 判斷。 */
 export const ADMIN_UID = 'TyiEnka3nzYShreb93mlfWBmGUG2'
 
+/** 「我的回報」頁面 */
+export const MY_REPORTS_PATH = '/settings/reports'
+
 /** 回報內容字數上限（同 firestore.rules） */
 export const FEEDBACK_MAX_LENGTH = 1000
 
@@ -124,4 +127,10 @@ export function buildFeedback(
     version: packageJson.version,
     device: describeDevice(),
   }
+}
+
+/** 2026/12/13 19:24 */
+export function formatDateTime(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }

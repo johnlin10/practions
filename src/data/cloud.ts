@@ -349,6 +349,23 @@ function toReport(id: string, data: Record<string, unknown>): Report {
   }
 }
 
+/** 同學：即時監聽自己的回報（新的在前）。回傳取消監聽的函式。 */
+export function watchMyReports(
+  uid: string,
+  onChange: (reports: Report[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    query(
+      collection(db, 'reports'),
+      where('uid', '==', uid),
+      orderBy('createdAt', 'desc'),
+    ),
+    (snapshot) => onChange(snapshot.docs.map((d) => toReport(d.id, d.data()))),
+    onError,
+  )
+}
+
 /** 管理員：即時監聽全部回報（新的在前）。回傳取消監聽的函式。 */
 export function watchAllReports(
   onChange: (reports: Report[]) => void,

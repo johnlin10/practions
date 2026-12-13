@@ -11,6 +11,7 @@ import History from './pages/History/History'
 import SingleHistory from './pages/History/ui/SingleHistory'
 import Settings from './pages/Settings/Settings'
 import Me from './pages/Me/Me'
+import MyReports from './pages/MyReports/MyReports'
 import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
 import Guide from './pages/Guide/Guide'
@@ -27,6 +28,7 @@ import { INSTALL_PATH, INSTALL_LEGACY_PATH } from './pages/Install/meta'
 import { TRANSFER_PATH, TRANSFER_LEGACY_PATH } from './pages/Transfer/meta'
 import { LEARNING_PATH, LEARNING_LEGACY_PATH } from './pages/Learning/meta'
 import { LEGACY_SUBJECTS } from './data/subjects'
+import { MY_REPORTS_PATH } from './data/feedback'
 
 // components
 import { RouteErrorBoundary } from './components/ErrorBoundary/ErrorBoundary'
@@ -72,6 +74,7 @@ export const router = createBrowserRouter(
           ],
         },
         { path: '/me', element: <Me /> },
+        { path: MY_REPORTS_PATH, element: <MyReports /> },
         { path: '/settings', element: <Settings /> },
         // 管理員頁面另外打包，一般同學不會下載
         {
