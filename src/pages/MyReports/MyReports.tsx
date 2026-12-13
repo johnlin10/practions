@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import SlideLink from '@/components/SlideLink/SlideLink'
-import FeedbackModal from '@/components/FeedbackModal/FeedbackModal'
+import { openFeedback } from '@/utils/feedbackModal'
 import { useAuth } from '@/data/authStore'
 import {
   categoryOf,
@@ -28,7 +28,6 @@ function MyReports(): React.ReactElement {
   const auth = useAuth()
   const uid = auth.status === 'signed-in' ? auth.uid : undefined
   const { reports, error } = useMyReports()
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
   // 進來時記住上次看過的時間，這次之前的新回覆才標「新回覆」
   const [seenAt] = useState(() => (uid ? readSeenAt(uid) : 0))
 
@@ -56,7 +55,7 @@ function MyReports(): React.ReactElement {
         <button
           type="button"
           className="my-reports-new"
-          onClick={() => setFeedbackOpen(true)}
+          onClick={() => openFeedback()}
         >
           <span className="material-symbols-outlined" aria-hidden="true">
             feedback
@@ -84,11 +83,6 @@ function MyReports(): React.ReactElement {
           </ul>
         )}
       </div>
-
-      <FeedbackModal
-        open={feedbackOpen}
-        onClose={() => setFeedbackOpen(false)}
-      />
     </div>
   )
 }

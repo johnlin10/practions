@@ -24,6 +24,7 @@ import {
 } from '@/data/cloud'
 import { showConfirm } from '@/utils/dialog'
 import { usePageMeta } from '@/hooks/usePageMeta'
+import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import './Admin.scss'
 
 type Filter = FeedbackStatus | 'all'
@@ -190,6 +191,7 @@ function ReportEditor({
   const [reply, setReply] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
+  const slideTo = useSlideNavigate()
 
   useEffect(() => {
     if (!report) return
@@ -287,8 +289,25 @@ function ReportEditor({
               <>
                 <dt>題目</dt>
                 <dd>
-                  {subject?.name ?? current.subjectId}
-                  {current.questionId && ` · ${current.questionId}`}
+                  {/* 打開題庫並只顯示這一題 */}
+                  <button
+                    type="button"
+                    className="admin-question-link"
+                    onClick={() => {
+                      onClose()
+                      slideTo(
+                        `/bank/${current.subjectId}${
+                          current.questionId
+                            ? `?q=${encodeURIComponent(`#${current.questionId}`)}`
+                            : ''
+                        }`,
+                        'up',
+                      )
+                    }}
+                  >
+                    {subject?.name ?? current.subjectId}
+                    {current.questionId && ` #${current.questionId}`}
+                  </button>
                 </dd>
               </>
             )}

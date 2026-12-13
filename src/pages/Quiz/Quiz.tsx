@@ -4,6 +4,7 @@ import './Quiz.scss'
 
 // components
 import Timer from '../../components/Timer/Timer'
+import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
 import PVQCWriteQuestion from './components/PVQCWriteQuestion'
 import PVQCReadQuestion from './components/PVQCReadQuestion'
 import PVQCListenQuestion from './components/PVQCListenQuestion'
@@ -1393,6 +1394,12 @@ function Quiz(): React.ReactElement {
                         {currentFeedback
                           ? correctFeedbackTitle(streak)
                           : '答錯了'}
+                        {subject && (
+                          <QuestionReportButton
+                            subjectId={subject.id}
+                            questionId={currentQuestion.id}
+                          />
+                        )}
                       </p>
                       {!currentFeedback && (
                         <div className="quiz-feedback-answer">

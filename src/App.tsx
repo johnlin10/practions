@@ -10,6 +10,7 @@ import './App.scss'
 // components
 import BottomNav from './components/BottomNav/BottomNav'
 import Dialog from './components/Dialog/Dialog'
+import FeedbackModal from './components/FeedbackModal/FeedbackModal'
 
 // data
 import { runMigrations } from '@/data/migrations'
@@ -78,6 +79,7 @@ function App(): React.ReactElement {
       <main id="main-content" tabIndex={-1}>
         <Outlet />
       </main>
+      <FeedbackModal />
       <Dialog />
     </>
   )

@@ -844,6 +844,13 @@ h1.quiz-to-history {
       background-color: var(--feedback-btn);
       border-radius: 50%;
     }
+
+    // 回報這題：靠右，顏色跟著答對／答錯
+    > .question-report-btn {
+      margin: 0 -6px 0 auto;
+      color: var(--feedback-text);
+      opacity: 0.7;
+    }
   }
 
   // 正確答案：每個選項一行（多選依序列出），太長時在結果列內捲動

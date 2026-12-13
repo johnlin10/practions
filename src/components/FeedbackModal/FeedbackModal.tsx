@@ -7,28 +7,20 @@ import {
   buildFeedback,
   describeDevice,
   type FeedbackCategory,
-  type FeedbackTarget,
 } from '@/data/feedback'
+import { closeFeedback, useFeedbackRequest } from '@/utils/feedbackModal'
 import { showAlert } from '@/utils/dialog'
 import packageJson from '../../../package.json'
 import './FeedbackModal.scss'
 
-interface FeedbackModalProps {
-  open: boolean
-  onClose: () => void
-  /** 從題目點進來時帶入題庫與題號，預設類別為「題目有誤」 */
-  target?: FeedbackTarget
-}
-
 /**
  * [component] FeedbackModal
- * 回報問題或建議的彈窗。只限登入；未登入時改顯示登入按鈕。
+ * 回報問題或建議的彈窗（全站一個，掛在 App；用 openFeedback 打開）。
+ * 只限登入；未登入時改顯示登入按鈕。從題目點進來時帶入題庫與題號，類別固定為「題目有誤」。
  */
-function FeedbackModal({
-  open,
-  onClose,
-  target,
-}: FeedbackModalProps): React.ReactElement {
+function FeedbackModal(): React.ReactElement {
+  const { open, target } = useFeedbackRequest()
+  const onClose = closeFeedback
   const auth = useAuth()
   const signedIn = auth.status === 'signed-in'
   const [category, setCategory] = useState<FeedbackCategory | null>(null)
@@ -39,7 +31,7 @@ function FeedbackModal({
   const messageId = useId()
   const messageRef = useRef<HTMLTextAreaElement>(null)
 
-  // 每次打開都從頭開始；從題目點進來時預設「題目有誤」
+  // 每次打開都從頭開始；從題目點進來時固定為「題目有誤」
   useEffect(() => {
     if (!open) return
     setCategory(target ? 'question' : null)
@@ -99,7 +91,8 @@ function FeedbackModal({
     <Modal
       open={open}
       onClose={close}
-      title="回報問題或建議"
+      // 從題目開啟時只能回報題目有誤，不顯示類別
+      title={target ? '回報題目有誤' : '回報問題或建議'}
       className="feedback-modal"
       actions={
         signedIn ? (
@@ -136,35 +129,40 @@ function FeedbackModal({
       <div className="feedback-body">
         {!signedIn ? (
           <p className="feedback-guest">
-            登入後才能回報，之後也能在個人中心看到處理進度。
+            登入後才能回報，之後也能在「設定」的「我的回報」看到處理進度。
           </p>
         ) : (
           <>
-            <div
-              className="feedback-categories"
-              role="radiogroup"
-              aria-label="想回報什麼"
-            >
-              {FEEDBACK_CATEGORIES.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={category === c.id}
-                  className={category === c.id ? 'active' : undefined}
-                  disabled={sending}
-                  onClick={() => {
-                    setCategory(c.id)
-                    messageRef.current?.focus()
-                  }}
-                >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    {c.icon}
-                  </span>
-                  {c.label}
-                </button>
-              ))}
-            </div>
+            {!target && (
+              <div
+                className="feedback-categories"
+                role="radiogroup"
+                aria-label="想回報什麼"
+              >
+                {FEEDBACK_CATEGORIES.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={category === c.id}
+                    className={category === c.id ? 'active' : undefined}
+                    disabled={sending}
+                    onClick={() => {
+                      setCategory(c.id)
+                      messageRef.current?.focus()
+                    }}
+                  >
+                    <span
+                      className="material-symbols-rounded"
+                      aria-hidden="true"
+                    >
+                      {c.icon}
+                    </span>
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <label htmlFor={messageId} className="feedback-label">
               說明
             </label>
@@ -175,7 +173,11 @@ function FeedbackModal({
               value={message}
               maxLength={FEEDBACK_MAX_LENGTH}
               rows={5}
-              placeholder="發生了什麼事？你覺得應該怎麼樣？"
+              placeholder={
+                target
+                  ? '哪裡有誤？正確的應該是什麼？'
+                  : '發生了什麼事？你覺得應該怎麼樣？'
+              }
               disabled={sending}
               onChange={(e) => setMessage(e.target.value)}
             />

@@ -20,7 +20,7 @@ import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
-import FeedbackModal from '@/components/FeedbackModal/FeedbackModal'
+import { openFeedback } from '@/utils/feedbackModal'
 import { MY_REPORTS_PATH } from '@/data/feedback'
 import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import Switch from '@/components/Switch/Switch'
@@ -64,7 +64,6 @@ function Settings(): React.ReactElement {
   // 已下載的語音包（關閉朗讀功能不刪除，一律可在此管理）
   const downloadedPacks = useDownloadedAudioPacks()
   const [audioPacksOpen, setAudioPacksOpen] = useState(false)
-  const [feedbackOpen, setFeedbackOpen] = useState(false)
   // 回報有上次看過之後的新回覆或進度
   const { reports: myReports } = useMyReports()
   const totalAudioBytes = downloadedPacks.reduce((sum, p) => sum + p.bytes, 0)
@@ -481,7 +480,7 @@ function Settings(): React.ReactElement {
             <button
               type="button"
               className="settings-list-group-item action"
-              onClick={() => setFeedbackOpen(true)}
+              onClick={() => openFeedback()}
             >
               <p>
                 <span
@@ -700,11 +699,6 @@ function Settings(): React.ReactElement {
             </div>
           </div>
         </Modal>
-
-        <FeedbackModal
-          open={feedbackOpen}
-          onClose={() => setFeedbackOpen(false)}
-        />
 
         <div className="copyright">
           <p>

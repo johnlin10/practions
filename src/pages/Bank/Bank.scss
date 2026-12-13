@@ -407,8 +407,8 @@ span.lock-time {
             color: var(--primary-color);
           }
 
-          // true-false answer
-          span {
+          // true-false answer（只限直接子元素，不影響回報按鈕的圖示）
+          > span {
             font-size: 1.75rem;
             font-weight: bolder;
 
@@ -421,9 +421,15 @@ span.lock-time {
           }
 
           .question-text {
+            flex: 1;
             white-space: pre-line;
             color: var(--text-color);
             font-size: 1rem;
+          }
+
+          // 回報按鈕靠右，和題號同一行
+          > .question-report-btn {
+            margin: -4px -6px 0 0;
           }
         }
 

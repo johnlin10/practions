@@ -1,0 +1,29 @@
+// 題目旁的回報小旗子：平面圖示按鈕，不搶題目的版面
+.question-report-btn {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--text-faint-color);
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  box-shadow: none;
+  translate: none;
+
+  > .material-symbols-outlined {
+    font-size: 1.2rem;
+  }
+
+  &:not(:disabled):hover {
+    color: var(--foreground-700);
+    background-color: var(--fill-color);
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// 與 translate 分開：同規則時正式建置的 CSS 壓縮會丟掉 translate
+.question-report-btn:not(:disabled):active {
+  transform: none;
+}
