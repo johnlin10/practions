@@ -35,14 +35,72 @@ import {
   TERMS_TITLE,
   TERMS_DESCRIPTION,
 } from './src/pages/Legal/meta'
+import {
+  BANK_PATH,
+  BANK_TITLE,
+  BANK_DESCRIPTION,
+  bankTitle,
+  bankDescription,
+} from './src/pages/Bank/meta'
+import { subjects } from './src/data/subjects'
+import type { Question } from './src/types/questions'
+
+const SITE = 'https://practions.app'
+// 分享圖的網址：Beta 建置時設成 Beta 自己（見 package.json 的 deploy-beta），正式站還沒有的新圖在 Beta 也看得到
+const OG_ORIGIN = process.env.OG_ORIGIN ?? SITE
+
+const escapeHtml = (text: string) =>
+  text.replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!,
+  )
+
+const breadcrumb = (...links: [string, string][]) =>
+  `<nav>${links.map(([href, name]) => `<a href="${href}">${name}</a>`).join(' › ')}</nav>`
+
+/** 題庫總覽的靜態內容：各題庫的連結 */
+function bankListBody(): string {
+  const items = Object.values(subjects)
+    .map(
+      (s) =>
+        `<li><a href="${BANK_PATH}/${s.id}">${escapeHtml(s.name)}</a>（${s.questions.length} 題）</li>`,
+    )
+    .join('')
+  return `<main class="prerender">${breadcrumb(['/', 'Practions'])}<h1>${BANK_TITLE}</h1><p>${escapeHtml(BANK_DESCRIPTION)}</p><ul>${items}</ul></main>`
+}
+
+const letter = (i: number) => String.fromCharCode(65 + i)
+
+function questionHtml(q: Question): string {
+  if (q.type === 'vocabulary')
+    return `<li><span lang="en">${escapeHtml(q.english)}</span>：${escapeHtml(q.chinese)}</li>`
+  if (q.type === 'true_false')
+    return `<li><p>${escapeHtml(q.question)}</p><p>答案：${q.correctAnswer ? 'O' : 'X'}</p></li>`
+  const answers =
+    q.type === 'single_choice' ? [q.correctIndex] : q.correctIndexes
+  // 圖片選項沒有文字
+  const options = q.options
+    .map((o) => `<li>${escapeHtml(o) || '（圖片）'}</li>`)
+    .join('')
+  return `<li><p>${escapeHtml(q.question)}</p><ol type="A">${options}</ol><p>答案：${answers.map(letter).join('、')}</p></li>`
+}
+
+/** 單一題庫的靜態內容：全部題目與答案 */
+function bankBody(subject: (typeof subjects)[string]): string {
+  return `<main class="prerender">${breadcrumb(['/', 'Practions'], [BANK_PATH, '題庫'])}<h1>${escapeHtml(subject.name)}</h1><p>${escapeHtml(bankDescription(subject))}</p><ol>${subject.questions.map(questionHtml).join('')}</ol></main>`
+}
 
 // 需要自己的標題與描述（分享連結預覽）的頁面
 // legacyPath：舊網址也產生同一份 HTML（og:url 指向新網址），bot 不必跟著轉址就讀得到預覽；使用者打開後由 router 導向新網址
+// body：放進 #root 的靜態內容，給不跑 JS 的搜尋引擎讀；React 載入後會整個換掉
+// image：分享預覽圖（public/ 底下的路徑，由 `pnpm og-image` 產生），沒有就用全站的 og-image.png
 const PAGES: {
   path: string
   legacyPath?: string
   title: string
   description: string
+  body?: string
+  image?: string
 }[] = [
   { path: GUIDE_PATH, title: GUIDE_TITLE, description: GUIDE_DESCRIPTION },
   {
@@ -69,6 +127,19 @@ const PAGES: {
     description: PRIVACY_DESCRIPTION,
   },
   { path: TERMS_PATH, title: TERMS_TITLE, description: TERMS_DESCRIPTION },
+  {
+    path: BANK_PATH,
+    title: BANK_TITLE,
+    description: BANK_DESCRIPTION,
+    body: bankListBody(),
+  },
+  ...Object.values(subjects).map((subject) => ({
+    path: `${BANK_PATH}/${subject.id}`,
+    title: bankTitle(subject),
+    description: bankDescription(subject),
+    body: bankBody(subject),
+    image: `/og/${subject.id}.png`,
+  })),
 ]
 
 /**
@@ -82,11 +153,31 @@ function pageHtml(): Plugin {
     apply: 'build',
     closeBundle() {
       const outDir = path.resolve(__dirname, 'build')
-      const index = fs.readFileSync(path.join(outDir, 'index.html'), 'utf-8')
-      for (const { path: pagePath, legacyPath, title, description } of PAGES) {
+      const ogImage = /(<meta property="og:image" content=")[^"]*/
+      const index = fs
+        .readFileSync(path.join(outDir, 'index.html'), 'utf-8')
+        .replace(ogImage, `$1${OG_ORIGIN}/og-image.png`)
+      fs.writeFileSync(path.join(outDir, 'index.html'), index)
+      for (const {
+        path: pagePath,
+        legacyPath,
+        title,
+        description,
+        body = '',
+        image,
+      } of PAGES) {
         let html = index
         const replacements: [RegExp, string][] = [
           [/<title>.*?<\/title>/, `<title>${title}</title>`],
+          [/(<link rel="canonical" href=")[^"]*/, `$1${SITE}${pagePath}`],
+          [/<div id="root"><\/div>/, `<div id="root">${body}</div>`],
+          [
+            ogImage,
+            // 新題庫還沒產生分享圖時先沿用全站的
+            image && fs.existsSync(path.join(outDir, image))
+              ? `$1${OG_ORIGIN}${image}`
+              : '$&',
+          ],
           [/(<meta name="description" content=")[^"]*/, `$1${description}`],
           [/(<meta property="og:title" content=")[^"]*/, `$1${title}`],
           [
@@ -111,6 +202,14 @@ function pageHtml(): Plugin {
           fs.writeFileSync(file, html)
         }
       }
+      // sitemap：首頁加上 PAGES 的新網址，讓搜尋引擎找得到各題庫
+      const urls = ['/', ...PAGES.map((p) => p.path)]
+        .map((p) => `<url><loc>${SITE}${p}</loc></url>`)
+        .join('')
+      fs.writeFileSync(
+        path.join(outDir, 'sitemap.xml'),
+        `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>\n`,
+      )
     },
   }
 }

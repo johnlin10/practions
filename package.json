@@ -1,6 +1,6 @@
 {
   "name": "practions",
-  "version": "3.20.2",
+  "version": "3.21.0",
   "private": true,
   "license": "MIT",
   "dependencies": {
@@ -23,9 +23,9 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "deploy": "firebase deploy --only hosting:live",
-    "build-deploy": "pnpm build && firebase deploy --only hosting:live",
-    "deploy-beta": "pnpm build && firebase deploy --only hosting:beta",
-    "og-image": "\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --hide-scrollbars --allow-file-access-from-files --virtual-time-budget=5000 --window-size=1200,630 --screenshot=public/og-image.png \"file://$PWD/scripts/og-image.html\"",
+    "build-deploy": "pnpm og-image && pnpm build && firebase deploy --only hosting:live",
+    "deploy-beta": "pnpm og-image && OG_ORIGIN=https://beta.practions.app pnpm build && firebase deploy --only hosting:beta",
+    "og-image": "node scripts/og-image.mjs",
     "generate-audio": "uv run --with edge-tts python3 scripts/generate-audio-packs.py",
     "migrate-history": "node scripts/migrate-history-records.js"
   },
