@@ -23,6 +23,37 @@ export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number]['id']
 
 export type FeedbackStatus = 'new' | 'in_progress' | 'done' | 'declined'
 
+/** 階段：admin 是管理員頁的文字，student 是同學在「我的回報」看到的 */
+export const FEEDBACK_STATUSES: readonly {
+  id: FeedbackStatus
+  admin: string
+  student: string
+}[] = [
+  { id: 'new', admin: '新案件', student: '已收到' },
+  { id: 'in_progress', admin: '處理中', student: '處理中' },
+  { id: 'done', admin: '已完成', student: '已處理' },
+  { id: 'declined', admin: '不處理', student: '暫不處理' },
+]
+
+/** 回覆字數上限（同 firestore.rules） */
+export const REPLY_MAX_LENGTH = 2000
+
+/** 從 Firestore 讀回來的回報 */
+export interface Report extends FeedbackInput {
+  id: string
+  uid: string
+  status: FeedbackStatus
+  reply: string
+  createdAt: Date
+  updatedAt: Date
+}
+
+export const categoryOf = (id: FeedbackCategory) =>
+  FEEDBACK_CATEGORIES.find((c) => c.id === id) ?? FEEDBACK_CATEGORIES[5]
+
+export const statusOf = (id: FeedbackStatus) =>
+  FEEDBACK_STATUSES.find((s) => s.id === id) ?? FEEDBACK_STATUSES[0]
+
 /** 從題目點進來時帶入的題庫與題號 */
 export interface FeedbackTarget {
   subjectId: string

@@ -22,6 +22,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocsFromServer,
   initializeFirestore,
   onSnapshot,
@@ -35,6 +36,8 @@ import {
   waitForPendingWrites,
   where,
   writeBatch,
+  updateDoc,
+  type Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore'
 import { STORAGE_KEYS } from '@/types'
@@ -47,12 +50,8 @@ import {
   type CloudEntry,
   type CloudSink,
 } from './historyStore'
-import {
-  NICKNAME_MAX_LENGTH,
-  patchAuthState,
-  setAuthState,
-} from './authStore'
-import type { FeedbackInput } from './feedback'
+import { NICKNAME_MAX_LENGTH, patchAuthState, setAuthState } from './authStore'
+import type { FeedbackInput, FeedbackStatus, Report } from './feedback'
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -163,6 +162,7 @@ export function start(): void {
     write(STORAGE_KEYS.SIGNED_IN, true)
     setAuthState({
       status: 'signed-in',
+      uid: user.uid,
       email: user.email ?? '',
       displayName: user.displayName ?? undefined,
       photoURL: user.photoURL ?? undefined,
@@ -334,6 +334,68 @@ export async function submitFeedback(
     console.error('[cloud] 回報送出失敗：', error)
     throw Object.assign(new Error('送出失敗，請稍後再試'), { cause: error })
   }
+}
+
+/** Firestore 文件轉成 Report；伺服器時間還沒回來（剛寫入）時用現在時間。 */
+function toReport(id: string, data: Record<string, unknown>): Report {
+  const time = (value: unknown) =>
+    (value as Timestamp | null)?.toDate?.() ?? new Date()
+  return {
+    ...(data as Omit<Report, 'id' | 'createdAt' | 'updatedAt'>),
+    id,
+    reply: typeof data.reply === 'string' ? data.reply : '',
+    createdAt: time(data.createdAt),
+    updatedAt: time(data.updatedAt),
+  }
+}
+
+/** 管理員：即時監聽全部回報（新的在前）。回傳取消監聽的函式。 */
+export function watchAllReports(
+  onChange: (reports: Report[]) => void,
+  onError: (error: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    query(collection(db, 'reports'), orderBy('createdAt', 'desc')),
+    (snapshot) => onChange(snapshot.docs.map((d) => toReport(d.id, d.data()))),
+    onError,
+  )
+}
+
+/** 管理員：更新回報的階段與回覆。 */
+export async function updateReport(
+  id: string,
+  patch: { status: FeedbackStatus; reply: string },
+): Promise<void> {
+  if (!navigator.onLine) throw new Error('目前沒有網路，請連上網路後再儲存')
+  try {
+    await updateDoc(doc(db, 'reports', id), {
+      ...patch,
+      updatedAt: serverTimestamp(),
+    })
+  } catch (error) {
+    console.error('[cloud] 更新回報失敗：', error)
+    throw Object.assign(new Error('儲存失敗，請稍後再試'), { cause: error })
+  }
+}
+
+/** 管理員：刪除回報。 */
+export async function deleteReport(id: string): Promise<void> {
+  if (!navigator.onLine) throw new Error('目前沒有網路，請連上網路後再刪除')
+  await deleteDoc(doc(db, 'reports', id))
+}
+
+/** 管理員：讀取回報者的暱稱（沒設定暱稱的不會出現在結果裡）。 */
+export async function getNicknames(
+  uids: string[],
+): Promise<Map<string, string>> {
+  const entries = await Promise.all(
+    uids.map(async (uid) => {
+      const snapshot = await getDoc(profileDoc(uid)).catch(() => null)
+      const nickname = snapshot?.get('nickname')
+      return [uid, typeof nickname === 'string' ? nickname.trim() : ''] as const
+    }),
+  )
+  return new Map(entries.filter(([, nickname]) => nickname))
 }
 
 /** 登出並清除這個瀏覽器的雲端快取，共用電腦的下一位使用者看不到紀錄。 */

@@ -73,6 +73,14 @@ export const router = createBrowserRouter(
         },
         { path: '/me', element: <Me /> },
         { path: '/settings', element: <Settings /> },
+        // 管理員頁面另外打包，一般同學不會下載
+        {
+          path: '/admin',
+          lazy: () =>
+            import('./pages/Admin/Admin').then((m) => ({
+              Component: m.default,
+            })),
+        },
         // 學習統計升級為「個人中心」主頁前的舊網址
         { path: '/settings/stats', element: <Navigate to="/me" replace /> },
         { path: GUIDE_PATH, element: <Guide /> },

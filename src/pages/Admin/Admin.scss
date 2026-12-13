@@ -1,0 +1,231 @@
+.admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 120px;
+
+  > .admin-filter {
+    margin-top: 8px;
+
+    // 五個選項在 375px 寬也放得下
+    > button {
+      padding: 6px 4px;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+  }
+}
+
+.admin-empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--text-muted-color);
+}
+
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border-radius: 12px;
+}
+
+.admin-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 0;
+}
+
+.admin-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground-700);
+
+  > .material-symbols-rounded {
+    font-size: 1.1rem;
+  }
+}
+
+// 階段標籤：新案件用主題色最顯眼，完成與不處理淡一點
+.admin-status {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 6px;
+
+  &.new {
+    color: var(--text-white);
+    background-color: var(--primary-color);
+  }
+  &.in_progress {
+    color: var(--orange-700);
+    background-color: var(--orange-100);
+  }
+  &.done {
+    color: var(--correct-text-color);
+    background-color: var(--correct-background-color);
+  }
+  &.declined {
+    color: var(--text-muted-color);
+    background-color: var(--fill-color);
+  }
+}
+
+.admin-message {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--foreground-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  // 列表只顯示前三行
+  &:not(.full) {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+.admin-card-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted-color);
+}
+
+// ── 編輯彈窗 ──
+.modal.admin-editor {
+  max-width: 480px;
+  max-height: 88vh;
+}
+
+.admin-editor-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 20px;
+  overflow-y: auto;
+  border-radius: 0;
+}
+
+.admin-context {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  font-size: 0.8rem;
+  background-color: var(--fill-color);
+  border-radius: 12px;
+
+  > dt {
+    color: var(--text-muted-color);
+  }
+  > dd {
+    margin: 0;
+    color: var(--foreground-800);
+    overflow-wrap: anywhere;
+  }
+}
+
+.admin-editor-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground-800);
+}
+
+.admin-status-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+  border-radius: 0;
+
+  > button {
+    padding: 6px 0;
+    font-size: 0.8rem;
+    border-radius: 8px;
+
+    &.active {
+      color: var(--primary-text-color);
+      background-color: var(--primary-background-color);
+      border-color: var(--primary-color);
+      box-shadow: 0 3px 0 var(--primary-color);
+    }
+  }
+}
+
+.admin-reply {
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--foreground-900);
+  background-color: var(--background-color);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  outline: none;
+  resize: vertical;
+
+  &:focus-visible {
+    border-color: var(--primary-color);
+  }
+}
+
+.admin-error {
+  font-size: 0.8rem;
+  color: var(--danger-text-color);
+}
+
+.modal-actions {
+  > .admin-save-btn {
+    color: var(--text-white);
+    background-color: var(--primary-color);
+    border-color: var(--primary-dark-color);
+    box-shadow: 0 3px 0 var(--primary-dark-color);
+
+    &:not(:disabled):hover {
+      background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 3px 0 var(--primary-darker-color);
+    }
+
+    &:not(:disabled):active {
+      box-shadow: 0 0 0 var(--primary-darker-color);
+    }
+  }
+
+  > .admin-editor-secondary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    border-radius: 0;
+
+    > button {
+      font-weight: 600;
+      border-radius: 12px;
+    }
+
+    > .admin-delete-btn {
+      color: var(--danger-text-color);
+    }
+  }
+}

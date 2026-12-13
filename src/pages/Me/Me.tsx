@@ -4,6 +4,7 @@ import './Me.scss'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
+import { ADMIN_UID } from '@/data/feedback'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import {
@@ -371,18 +372,32 @@ function Me(): React.ReactElement {
         {/* 標題列右側純設定圖標，與標題垂直置中對齊 */}
         <h1 className="me-header">
           個人中心
-          <SlideLink
-            to="/settings"
-            className="no-style me-settings-link"
-            aria-label={newVersion !== null ? '設定（有新版本）' : '設定'}
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">
-              settings
-            </span>
-            {newVersion !== null && (
-              <span className="me-update-dot" aria-hidden="true" />
+          <span className="me-header-actions">
+            {/* 管理員入口只在管理員登入時顯示，權限由 firestore.rules 判斷 */}
+            {auth.uid === ADMIN_UID && (
+              <SlideLink
+                to="/admin"
+                className="no-style me-settings-link"
+                aria-label="管理回報"
+              >
+                <span className="material-symbols-outlined" aria-hidden="true">
+                  admin_panel_settings
+                </span>
+              </SlideLink>
             )}
-          </SlideLink>
+            <SlideLink
+              to="/settings"
+              className="no-style me-settings-link"
+              aria-label={newVersion !== null ? '設定（有新版本）' : '設定'}
+            >
+              <span className="material-symbols-outlined" aria-hidden="true">
+                settings
+              </span>
+              {newVersion !== null && (
+                <span className="me-update-dot" aria-hidden="true" />
+              )}
+            </SlideLink>
+          </span>
         </h1>
 
         <div className="stats-page">
@@ -634,8 +649,7 @@ function Me(): React.ReactElement {
                               const m = heatmap.months.find(
                                 (item) => item.weekIndex === weekIdx,
                               )
-                              const isEnd =
-                                weekIdx >= heatmap.weeks.length - 1
+                              const isEnd = weekIdx >= heatmap.weeks.length - 1
                               return (
                                 <span
                                   key={weekIdx}

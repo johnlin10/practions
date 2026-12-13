@@ -56,7 +56,9 @@ function BottomNav(): React.ReactElement {
         label: '個人',
         icon: 'person',
         active:
-          pathname.startsWith('/me') || pathname.startsWith('/settings'),
+          pathname.startsWith('/me') ||
+          pathname.startsWith('/settings') ||
+          pathname.startsWith('/admin'),
       },
     ],
     [pathname],

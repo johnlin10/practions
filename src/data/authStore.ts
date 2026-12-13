@@ -18,6 +18,7 @@ export const isLegacySite = !LOGIN_HOSTS.includes(location.hostname)
 export interface AuthState {
   // checking：登入過的瀏覽器正在恢復登入狀態
   status: 'guest' | 'checking' | 'signed-in'
+  uid?: string
   email?: string
   /** Google 帳號預設顯示名稱 */
   displayName?: string
