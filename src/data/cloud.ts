@@ -29,9 +29,11 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   query,
+  serverTimestamp,
   setDoc,
   terminate,
   waitForPendingWrites,
+  where,
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore'
@@ -50,6 +52,7 @@ import {
   patchAuthState,
   setAuthState,
 } from './authStore'
+import type { FeedbackInput } from './feedback'
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -304,6 +307,35 @@ export async function updateNickname(rawNickname: string): Promise<void> {
   }
 }
 
+/**
+ * 送出回報。離線時寫入會排隊到上線後送出，回傳 'queued'；
+ * 線上時等伺服器確認（規則拒絕會丟出錯誤）。
+ */
+export async function submitFeedback(
+  input: FeedbackInput,
+): Promise<'sent' | 'queued'> {
+  const user = auth.currentUser
+  if (!user) throw new Error('請先登入')
+  const pending = setDoc(doc(collection(db, 'reports')), {
+    ...input,
+    uid: user.uid,
+    status: 'new',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+  if (!navigator.onLine) {
+    pending.catch((error) => console.error('[cloud] 回報送出失敗：', error))
+    return 'queued'
+  }
+  try {
+    await pending
+    return 'sent'
+  } catch (error) {
+    console.error('[cloud] 回報送出失敗：', error)
+    throw Object.assign(new Error('送出失敗，請稍後再試'), { cause: error })
+  }
+}
+
 /** 登出並清除這個瀏覽器的雲端快取，共用電腦的下一位使用者看不到紀錄。 */
 export async function signOut(): Promise<void> {
   // 尚未上傳的紀錄會隨快取一起清掉，先確認都送出了
@@ -320,7 +352,7 @@ export async function signOut(): Promise<void> {
 const RECENT_LOGIN_MS = 5 * 60 * 1000
 
 /**
- * 刪除帳號：雲端紀錄、Firebase 帳號、這台裝置上的紀錄全部清除，完成後重新整理。
+ * 刪除帳號：雲端紀錄、回報、Firebase 帳號、這台裝置上的紀錄全部清除，完成後重新整理。
  * 先確認身分再刪除，避免紀錄刪了帳號卻刪不掉。使用者取消確認身分時回傳 false。
  */
 export async function deleteAccount(): Promise<boolean> {
@@ -361,6 +393,11 @@ export async function deleteAccount(): Promise<boolean> {
     await flushPendingWrites('還有紀錄尚未上傳，請確認網路連線後再試一次')
     const snapshot = await getDocsFromServer(recordsOf(user.uid))
     await sinkFor(user.uid).remove(snapshot.docs.map((d) => d.id))
+    // 回報也一併刪除
+    const reports = await getDocsFromServer(
+      query(collection(db, 'reports'), where('uid', '==', user.uid)),
+    )
+    await Promise.all(reports.docs.map((d) => deleteDoc(d.ref)))
     await deleteDoc(profileDoc(user.uid)).catch(() => {})
     unsubscribe?.()
     unsubscribe = null

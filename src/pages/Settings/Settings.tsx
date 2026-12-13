@@ -20,6 +20,7 @@ import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
+import FeedbackModal from '@/components/FeedbackModal/FeedbackModal'
 import Switch from '@/components/Switch/Switch'
 import Slider from '@/components/Slider/Slider'
 import type { FontSizeSetting } from '@/types/settings'
@@ -61,6 +62,7 @@ function Settings(): React.ReactElement {
   // 已下載的語音包（關閉朗讀功能不刪除，一律可在此管理）
   const downloadedPacks = useDownloadedAudioPacks()
   const [audioPacksOpen, setAudioPacksOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const totalAudioBytes = downloadedPacks.reduce((sum, p) => sum + p.bytes, 0)
 
   const handleDeleteAudioPack = async (subjectId: string): Promise<void> => {
@@ -465,6 +467,31 @@ function Settings(): React.ReactElement {
           )}
 
           <div className="settings-list-group has-title">
+            <h5>意見回饋</h5>
+            <button
+              type="button"
+              className="settings-list-group-item action"
+              onClick={() => setFeedbackOpen(true)}
+            >
+              <p>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  feedback
+                </span>
+                回報問題或建議
+              </p>
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
+                chevron_right
+              </span>
+            </button>
+          </div>
+
+          <div className="settings-list-group has-title">
             <h5>開發資訊</h5>
             <div className="settings-list-group-item">
               <p>版本</p>
@@ -635,6 +662,11 @@ function Settings(): React.ReactElement {
             </div>
           </div>
         </Modal>
+
+        <FeedbackModal
+          open={feedbackOpen}
+          onClose={() => setFeedbackOpen(false)}
+        />
 
         <div className="copyright">
           <p>

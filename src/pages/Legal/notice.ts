@@ -26,7 +26,7 @@ export function showLegalNoticeOnce(): void {
   const markSeen = () => write(LEGAL_SEEN_KEY, LEGAL_UPDATED)
   if (!returning) return markSeen()
   void showAlert(
-    '已補充自訂暱稱、學習統計與朗讀語音包的資料說明，並同步更新服務條款。\n\n繼續使用 Practions 即表示您同意更新後的內容，完整條文可以在「設定」頁查看。',
+    '新增「回報問題或建議」，已補充回報會收集的資料與誰看得到。\n\n繼續使用 Practions 即表示您同意更新後的內容，完整條文可以在「設定」頁查看。',
     { title: '服務條款與隱私權政策已更新', confirmText: '我知道了' },
   ).then(markSeen)
 }

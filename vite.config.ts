@@ -2,7 +2,7 @@ import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { defineConfig, type Plugin } from 'vitest/config'
+import { configDefaults, defineConfig, type Plugin } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import {
   GUIDE_PATH,
@@ -376,5 +376,9 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: './src/setupTests.ts',
+    // tests/ 是 Firestore 規則測試，只在模擬器裡跑（pnpm test:rules）
+    exclude: process.env.FIRESTORE_EMULATOR_HOST
+      ? configDefaults.exclude
+      : [...configDefaults.exclude, 'tests/**'],
   },
 })

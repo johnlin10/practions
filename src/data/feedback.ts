@@ -1,0 +1,96 @@
+/**
+ * 回報與建議：類別、階段與送出時自動附上的資訊。
+ * 資料存在 Firestore reports/{id}，欄位與限制以 firestore.rules 為準。
+ */
+import packageJson from '../../package.json'
+
+/** 管理員 uid：只用來決定是否顯示管理員入口，真正的權限由 firestore.rules 判斷。 */
+export const ADMIN_UID = 'TyiEnka3nzYShreb93mlfWBmGUG2'
+
+/** 回報內容字數上限（同 firestore.rules） */
+export const FEEDBACK_MAX_LENGTH = 1000
+
+export const FEEDBACK_CATEGORIES = [
+  { id: 'question', label: '題目有誤', icon: 'quiz' },
+  { id: 'feature', label: '功能異常', icon: 'build' },
+  { id: 'ui', label: '畫面顯示', icon: 'palette' },
+  { id: 'stats', label: '統計有誤', icon: 'bar_chart' },
+  { id: 'learning', label: '學習建議', icon: 'school' },
+  { id: 'other', label: '其他建議', icon: 'lightbulb' },
+] as const
+
+export type FeedbackCategory = (typeof FEEDBACK_CATEGORIES)[number]['id']
+
+export type FeedbackStatus = 'new' | 'in_progress' | 'done' | 'declined'
+
+/** 從題目點進來時帶入的題庫與題號 */
+export interface FeedbackTarget {
+  subjectId: string
+  questionId: string
+  /** 顯示在「會附上」那一行的文字，例如「AIL 第 12 題」 */
+  label: string
+}
+
+/** 送出時寫進 Firestore 的內容（uid、階段與時間由 cloud.ts 補上） */
+export interface FeedbackInput {
+  category: FeedbackCategory
+  message: string
+  page: string
+  subjectId: string
+  questionId: string
+  version: string
+  device: string
+}
+
+/** 裝置描述，例如「iPhone · Safari · 主畫面 App」。 */
+export function describeDevice(): string {
+  const ua = navigator.userAgent
+  const ipad = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1
+  // Android 先判斷：iPadOS 偽裝成 Mac，要靠觸控點數認出來，但 Android 也有觸控點
+  const platform = /android/i.test(ua)
+    ? 'Android'
+    : /iphone|ipod/i.test(ua)
+      ? 'iPhone'
+      : /ipad/i.test(ua) || ipad
+        ? 'iPad'
+        : /mac/i.test(ua)
+          ? 'Mac'
+          : /windows/i.test(ua)
+            ? 'Windows'
+            : '其他裝置'
+  // 順序重要：Edge、Chrome 的 UA 也含 Safari；iOS 上的 Chrome 是 CriOS
+  const browser = /line\//i.test(ua)
+    ? 'LINE'
+    : /instagram|fbav|fban/i.test(ua)
+      ? 'IG/FB'
+      : /edg/i.test(ua)
+        ? 'Edge'
+        : /firefox|fxios/i.test(ua)
+          ? 'Firefox'
+          : /chrome|crios/i.test(ua)
+            ? 'Chrome'
+            : /safari/i.test(ua)
+              ? 'Safari'
+              : '其他瀏覽器'
+  const standalone =
+    matchMedia('(display-mode: standalone)').matches ||
+    (navigator as { standalone?: boolean }).standalone === true
+  return [platform, browser, standalone ? '主畫面 App' : '瀏覽器'].join(' · ')
+}
+
+/** 組出要送出的回報。 */
+export function buildFeedback(
+  category: FeedbackCategory,
+  message: string,
+  target?: FeedbackTarget,
+): FeedbackInput {
+  return {
+    category,
+    message: message.trim(),
+    page: location.pathname.slice(0, 200),
+    subjectId: target?.subjectId ?? '',
+    questionId: target?.questionId ?? '',
+    version: packageJson.version,
+    device: describeDevice(),
+  }
+}

@@ -1,0 +1,200 @@
+import React, { useEffect, useId, useRef, useState } from 'react'
+import Modal from '@/components/Modal/Modal'
+import { signIn, submitFeedback, useAuth } from '@/data/authStore'
+import {
+  FEEDBACK_CATEGORIES,
+  FEEDBACK_MAX_LENGTH,
+  buildFeedback,
+  describeDevice,
+  type FeedbackCategory,
+  type FeedbackTarget,
+} from '@/data/feedback'
+import { showAlert } from '@/utils/dialog'
+import packageJson from '../../../package.json'
+import './FeedbackModal.scss'
+
+interface FeedbackModalProps {
+  open: boolean
+  onClose: () => void
+  /** 從題目點進來時帶入題庫與題號，預設類別為「題目有誤」 */
+  target?: FeedbackTarget
+}
+
+/**
+ * [component] FeedbackModal
+ * 回報問題或建議的彈窗。只限登入；未登入時改顯示登入按鈕。
+ */
+function FeedbackModal({
+  open,
+  onClose,
+  target,
+}: FeedbackModalProps): React.ReactElement {
+  const auth = useAuth()
+  const signedIn = auth.status === 'signed-in'
+  const [category, setCategory] = useState<FeedbackCategory | null>(null)
+  const [message, setMessage] = useState('')
+  const [sending, setSending] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
+  const [error, setError] = useState('')
+  const messageId = useId()
+  const messageRef = useRef<HTMLTextAreaElement>(null)
+
+  // 每次打開都從頭開始；從題目點進來時預設「題目有誤」
+  useEffect(() => {
+    if (!open) return
+    setCategory(target ? 'question' : null)
+    setMessage('')
+    setError('')
+  }, [open, target])
+
+  const trimmed = message.trim()
+  const canSend =
+    signedIn && category !== null && trimmed.length > 0 && !sending
+
+  const close = (): void => {
+    if (!sending) onClose()
+  }
+
+  const handleSend = async (): Promise<void> => {
+    if (!canSend || !category) return
+    setSending(true)
+    setError('')
+    try {
+      const result = await submitFeedback(
+        buildFeedback(category, message, target),
+      )
+      onClose()
+      void showAlert(
+        result === 'queued'
+          ? '已送出，連上網路後會自動傳送。謝謝你的回報！'
+          : '已收到你的回報，謝謝！',
+      )
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleSignIn = async (): Promise<void> => {
+    if (signingIn) return
+    setSigningIn(true)
+    try {
+      await signIn()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSigningIn(false)
+    }
+  }
+
+  // 會自動附上的資訊，讓同學知道送出了什麼
+  const attached = [
+    target?.label,
+    describeDevice(),
+    `v${packageJson.version}`,
+  ].filter(Boolean)
+
+  return (
+    <Modal
+      open={open}
+      onClose={close}
+      title="回報問題或建議"
+      className="feedback-modal"
+      actions={
+        signedIn ? (
+          <>
+            <button type="button" disabled={sending} onClick={close}>
+              取消
+            </button>
+            <button
+              type="button"
+              className="feedback-send-btn"
+              disabled={!canSend}
+              onClick={() => void handleSend()}
+            >
+              {sending ? '送出中…' : '送出'}
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={close}>
+              取消
+            </button>
+            <button
+              type="button"
+              className="feedback-send-btn"
+              disabled={signingIn || auth.status === 'checking'}
+              onClick={() => void handleSignIn()}
+            >
+              {signingIn ? '登入中…' : '使用 Google 登入'}
+            </button>
+          </>
+        )
+      }
+    >
+      <div className="feedback-body">
+        {!signedIn ? (
+          <p className="feedback-guest">
+            登入後才能回報，之後也能在個人中心看到處理進度。
+          </p>
+        ) : (
+          <>
+            <div
+              className="feedback-categories"
+              role="radiogroup"
+              aria-label="想回報什麼"
+            >
+              {FEEDBACK_CATEGORIES.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={category === c.id}
+                  className={category === c.id ? 'active' : undefined}
+                  disabled={sending}
+                  onClick={() => {
+                    setCategory(c.id)
+                    messageRef.current?.focus()
+                  }}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    {c.icon}
+                  </span>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <label htmlFor={messageId} className="feedback-label">
+              說明
+            </label>
+            <textarea
+              ref={messageRef}
+              id={messageId}
+              className="feedback-message"
+              value={message}
+              maxLength={FEEDBACK_MAX_LENGTH}
+              rows={5}
+              placeholder="發生了什麼事？你覺得應該怎麼樣？"
+              disabled={sending}
+              onChange={(e) => setMessage(e.target.value)}
+            />
+            <div className="feedback-meta">
+              <span>會附上：{attached.join('、')}</span>
+              <span className="feedback-count">
+                {trimmed.length}/{FEEDBACK_MAX_LENGTH}
+              </span>
+            </div>
+          </>
+        )}
+        {error && (
+          <p className="feedback-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </Modal>
+  )
+}
+
+export default FeedbackModal

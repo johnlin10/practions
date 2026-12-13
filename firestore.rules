@@ -15,6 +15,17 @@ rules_version = '2';
 //   - date: string（必填）- 測驗日期字串，供排序使用
 //   - data: string（必填）- 整筆測驗紀錄與引用快照的 JSON 字串
 //
+// 集合：reports（回報與建議）
+// 文件 ID：自動產生
+// 欄位：
+//   - uid: string - 回報者（必須是登入者本人）
+//   - category: string - question | feature | ui | stats | learning | other
+//   - message: string（1..1000）- 回報內容
+//   - page / subjectId / questionId / version / device: string - 送出時自動附上（沒有時為空字串）
+//   - status: string - new | in_progress | done | declined（建立時固定 new，之後只有管理員能改）
+//   - reply: string（0..2000，選填）- 管理員的回覆，只有管理員能寫
+//   - createdAt / updatedAt: timestamp - 伺服器時間
+//
 // ===============================================================
 
 service cloud.firestore {
@@ -31,6 +42,11 @@ service cloud.firestore {
     // 確認目前登入者即為路徑對應的擁有者
     function isOwner(uid) {
       return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // 管理員（Practions 開發者）；前端 src/data/feedback.ts 的 ADMIN_UID 只用來決定是否顯示入口
+    function isAdmin() {
+      return isAuthenticated() && request.auth.uid == 'TyiEnka3nzYShreb93mlfWBmGUG2';
     }
 
     // 驗證文件僅包含允許的欄位，且必填欄位皆存在
@@ -56,9 +72,43 @@ service cloud.firestore {
         && data.data is string;
     }
 
+    // 驗證字串欄位長度
+    function isShortString(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    // 驗證新建立的回報（reports/{reportId}）：階段固定 new、沒有回覆、時間由伺服器決定
+    function isValidNewReport(data) {
+      return hasExactFields(data, ['uid', 'category', 'message', 'page', 'subjectId',
+          'questionId', 'version', 'device', 'status', 'createdAt', 'updatedAt'])
+        && data.uid == request.auth.uid
+        && data.category in ['question', 'feature', 'ui', 'stats', 'learning', 'other']
+        && data.message is string
+        && data.message.size() >= 1
+        && data.message.size() <= 1000
+        && isShortString(data.page, 200)
+        && isShortString(data.subjectId, 100)
+        && isShortString(data.questionId, 100)
+        && isShortString(data.version, 20)
+        && isShortString(data.device, 100)
+        && data.status == 'new'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    // 驗證管理員對回報的更新：只能改階段、回覆與更新時間
+    function isValidReportUpdate(data, before) {
+      return data.diff(before).affectedKeys().hasOnly(['status', 'reply', 'updatedAt'])
+        && data.status in ['new', 'in_progress', 'done', 'declined']
+        && (!('reply' in data) || isShortString(data.reply, 2000))
+        && data.updatedAt == request.time;
+    }
+
     // 使用者個人檔案：只有本人能讀寫刪；nickname 為自訂顯示暱稱（空字串可重設）
+    // 管理員可以讀暱稱（顯示回報者），但不能讀測驗紀錄
     match /users/{uid} {
-      allow read, delete: if isOwner(uid);
+      allow read: if isOwner(uid) || isAdmin();
+      allow delete: if isOwner(uid);
       allow create, update: if isOwner(uid) && isValidUserProfile(request.resource.data);
 
       // 測驗紀錄：只有本人能讀寫；data 為整筆紀錄的 JSON 字串，date 供排序
@@ -66,6 +116,15 @@ service cloud.firestore {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isValidRecord(request.resource.data);
       }
+    }
+
+    // 回報與建議：同學只能建立自己的回報、讀與刪除自己的回報（刪除帳號時一併刪除）；
+    // 管理員能讀全部、改階段與回覆、刪除垃圾回報
+    match /reports/{reportId} {
+      allow create: if isAuthenticated() && isValidNewReport(request.resource.data);
+      allow read, delete: if isAuthenticated()
+        && (resource.data.uid == request.auth.uid || isAdmin());
+      allow update: if isAdmin() && isValidReportUpdate(request.resource.data, resource.data);
     }
 
     // 其他路徑一律拒絕（未列出的 match 預設即拒絕）
