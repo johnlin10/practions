@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { useOutlet } from 'react-router-dom'
+import { useMatch, useOutlet } from 'react-router-dom'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import './Bank.scss'
 
@@ -23,6 +23,13 @@ import {
   getLockStatus,
   formatLockTime,
 } from './utils/bankHelpers'
+import { usePageMeta } from '@/hooks/usePageMeta'
+import {
+  BANK_TITLE,
+  BANK_DESCRIPTION,
+  bankTitle,
+  bankDescription,
+} from './meta'
 
 const subjectSections = groupSubjects(Object.values(subjects))
 
@@ -33,6 +40,12 @@ const subjectSections = groupSubjects(Object.values(subjects))
 function Bank(): React.ReactElement {
   // 開啟題庫時只顯示題目頁（整頁捲動，不疊在列表上）
   const outlet = useOutlet()
+  // 標題與描述在這裡統一設定：子頁的 effect 比這裡先跑，分開設會被列表的蓋掉
+  const opened = subjects[useMatch('/bank/:subjectId')?.params.subjectId ?? '']
+  usePageMeta(
+    opened ? bankTitle(opened) : BANK_TITLE,
+    opened ? bankDescription(opened) : BANK_DESCRIPTION,
+  )
   // 當前時間
   const [currentTime, setCurrentTime] = useState<Date>(new Date())
   // 各題庫的掌握度（沒做過的題庫沒有）

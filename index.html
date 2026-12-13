@@ -8,11 +8,12 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <meta name="description" content="Practions 線上題庫測驗平台，隨時隨地練習、即時評分。" />
+  <meta name="description" content="線上測驗、隨手練與錯題複習，答錯的題目會在幾天後再安排複習，幫助長期記憶；支援離線作答與跨裝置同步。" />
+  <link rel="canonical" href="https://practions.app/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://practions.app/" />
-  <meta property="og:title" content="Practions" />
-  <meta property="og:description" content="線上題庫測驗平台，隨時隨地練習、即時評分。" />
+  <meta property="og:title" content="Practions｜線上題庫練習平台" />
+  <meta property="og:description" content="線上測驗、隨手練與錯題複習，答錯的題目會在幾天後再安排複習，幫助長期記憶；支援離線作答與跨裝置同步。" />
   <meta property="og:image" content="https://practions.app/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -130,9 +131,14 @@
     .splash.hide img {
       transform: scale(1.15);
     }
+
+    /* 題庫頁的靜態內容只給不跑 JS 的搜尋引擎看；有跑 JS（上面的 script 會設 data-theme）就藏起來，等 React 換成正式畫面，避免閃過沒樣式的列表 */
+    [data-theme] .prerender {
+      display: none;
+    }
   </style>
 
-  <title>Practions</title>
+  <title>Practions｜線上題庫練習平台</title>
 </head>
 
 <body>

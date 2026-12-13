@@ -1,12 +1,12 @@
 <!doctype html>
-<!-- 社群分享封面圖模板，執行 `pnpm og-image` 輸出至 public/og-image.png（1200×630） -->
+<!-- 社群分享封面圖模板（1200×630），執行 `pnpm og-image` 輸出全站的 public/og-image.png 與各題庫的 public/og/<id>.png
+     網址帶 ?name=題庫名稱&detail=題數說明 時改成題庫的版面 -->
 <html lang="zh-Hant-TW">
 
 <head>
   <meta charset="utf-8" />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;800&family=Noto+Sans+TC:wght@500&display=swap"
-    rel="stylesheet" />
+  <!-- 用網站自行託管的字型，不連網路，每次產生的圖才會一樣；Chrome 不讀 .scss，og-image.mjs 會暫時複製成這個 .css（.gitignore 已排除） -->
+  <link href="../src/assets/fonts/og-fonts.css" rel="stylesheet" />
   <style>
     * {
       margin: 0;
@@ -59,6 +59,45 @@
       opacity: .92;
     }
 
+    /* 題庫版面：上方小字「Practions 題庫」，題庫名稱可換行 */
+    .kicker {
+      display: none;
+      margin: 0 0 20px;
+      font-size: 34px;
+      opacity: .8;
+    }
+
+    /* Logo 縮小，讓出寬度給題庫名稱；靠左排、文字區塊填滿剩下的寬度，Logo 位置不隨題庫名稱長短移動 */
+    .bank {
+      justify-content: flex-start;
+      gap: 56px;
+      /* 左右留白：最長的「企業資源規劃 ERP」還能排在一行 */
+      padding: 0 150px;
+    }
+
+    .bank > div:not(.logo):not(.url) {
+      flex: 1;
+    }
+
+    .bank .logo {
+      width: 176px;
+      height: 176px;
+    }
+
+    .bank .kicker {
+      display: block;
+    }
+
+    .bank h1 {
+      font-size: 76px;
+      letter-spacing: 0;
+      line-height: 1.2;
+      /* 只在空格或括號前換行，不把「擴充」這種詞拆開 */
+      word-break: keep-all;
+      /* 換到行首的全形括號去掉左側空白，才會跟上一行對齊 */
+      text-spacing-trim: trim-start;
+    }
+
     .url {
       position: absolute;
       right: 84px;
@@ -74,10 +113,19 @@
 <body>
   <div class="logo"><img src="../public/icons/icon-ios-readme.png" alt="" /></div>
   <div>
+    <p class="kicker">Practions 題庫</p>
     <h1>Practions</h1>
-    <p>線上題庫測驗平台<br />隨時隨地練習、即時評分</p>
+    <p class="detail">線上題庫練習平台<br />把練過的題目真正記住</p>
   </div>
   <div class="url">practions.app</div>
+  <script>
+    const params = new URLSearchParams(location.search)
+    if (params.has('name')) {
+      document.body.classList.add('bank')
+      document.querySelector('h1').textContent = params.get('name')
+      document.querySelector('.detail').textContent = params.get('detail')
+    }
+  </script>
 </body>
 
 </html>
