@@ -13,6 +13,9 @@ const template = `file://${root}/scripts/og-image.html`
 function shoot(out, query = '') {
   execFileSync(CHROME, [
     '--headless',
+    // 用 CPU 繪製、固定色彩設定：GPU 畫漸層每次會有細微雜訊，圖檔就會每次都不一樣
+    '--disable-gpu',
+    '--force-color-profile=srgb',
     '--hide-scrollbars',
     '--allow-file-access-from-files',
     '--virtual-time-budget=5000',
