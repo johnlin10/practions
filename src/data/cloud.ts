@@ -343,6 +343,11 @@ function toReport(id: string, data: Record<string, unknown>): Report {
   return {
     ...(data as Omit<Report, 'id' | 'createdAt' | 'updatedAt'>),
     id,
+    // Beta 5 之前的回報沒有這幾個欄位
+    issue:
+      typeof data.issue === 'string' ? (data.issue as Report['issue']) : '',
+    answer: typeof data.answer === 'string' ? data.answer : '',
+    expected: typeof data.expected === 'string' ? data.expected : '',
     reply: typeof data.reply === 'string' ? data.reply : '',
     createdAt: time(data.createdAt),
     updatedAt: time(data.updatedAt),

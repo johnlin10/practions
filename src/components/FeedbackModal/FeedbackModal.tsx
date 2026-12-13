@@ -4,9 +4,12 @@ import { signIn, submitFeedback, useAuth } from '@/data/authStore'
 import {
   FEEDBACK_CATEGORIES,
   FEEDBACK_MAX_LENGTH,
+  QUESTION_ISSUES,
   buildFeedback,
   describeDevice,
+  issueOf,
   type FeedbackCategory,
+  type QuestionIssue,
 } from '@/data/feedback'
 import { closeFeedback, useFeedbackRequest } from '@/utils/feedbackModal'
 import { showAlert } from '@/utils/dialog'
@@ -24,6 +27,8 @@ function FeedbackModal(): React.ReactElement {
   const auth = useAuth()
   const signedIn = auth.status === 'signed-in'
   const [category, setCategory] = useState<FeedbackCategory | null>(null)
+  // 從題目回報時要先選問題種類
+  const [issue, setIssue] = useState<QuestionIssue | null>(null)
   const [message, setMessage] = useState('')
   const [sending, setSending] = useState(false)
   const [signingIn, setSigningIn] = useState(false)
@@ -35,13 +40,18 @@ function FeedbackModal(): React.ReactElement {
   useEffect(() => {
     if (!open) return
     setCategory(target ? 'question' : null)
+    setIssue(null)
     setMessage('')
     setError('')
   }, [open, target])
 
   const trimmed = message.trim()
   const canSend =
-    signedIn && category !== null && trimmed.length > 0 && !sending
+    signedIn &&
+    category !== null &&
+    (!target || issue !== null) &&
+    trimmed.length > 0 &&
+    !sending
 
   const close = (): void => {
     if (!sending) onClose()
@@ -53,7 +63,7 @@ function FeedbackModal(): React.ReactElement {
     setError('')
     try {
       const result = await submitFeedback(
-        buildFeedback(category, message, target),
+        buildFeedback(category, message, target, issue ?? ''),
       )
       onClose()
       void showAlert(
@@ -83,9 +93,42 @@ function FeedbackModal(): React.ReactElement {
   // 會自動附上的資訊，讓同學知道送出了什麼
   const attached = [
     target?.label,
+    target?.answer && `你的作答 ${target.answer.answer}`,
     describeDevice(),
     `v${packageJson.version}`,
   ].filter(Boolean)
+
+  // 類別或問題種類的選項（兩欄按鈕）
+  function renderChoices<T extends string>(
+    label: string,
+    options: readonly { id: T; label: string; icon: string }[],
+    selected: T | null,
+    onSelect: (id: T) => void,
+  ): React.ReactElement {
+    return (
+      <div className="feedback-categories" role="radiogroup" aria-label={label}>
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            role="radio"
+            aria-checked={selected === o.id}
+            className={selected === o.id ? 'active' : undefined}
+            disabled={sending}
+            onClick={() => {
+              onSelect(o.id)
+              messageRef.current?.focus()
+            }}
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">
+              {o.icon}
+            </span>
+            {o.label}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <Modal
@@ -133,36 +176,14 @@ function FeedbackModal(): React.ReactElement {
           </p>
         ) : (
           <>
-            {!target && (
-              <div
-                className="feedback-categories"
-                role="radiogroup"
-                aria-label="想回報什麼"
-              >
-                {FEEDBACK_CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={category === c.id}
-                    className={category === c.id ? 'active' : undefined}
-                    disabled={sending}
-                    onClick={() => {
-                      setCategory(c.id)
-                      messageRef.current?.focus()
-                    }}
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      {c.icon}
-                    </span>
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            {target
+              ? renderChoices('哪一種問題', QUESTION_ISSUES, issue, setIssue)
+              : renderChoices(
+                  '想回報什麼',
+                  FEEDBACK_CATEGORIES,
+                  category,
+                  setCategory,
+                )}
             <label htmlFor={messageId} className="feedback-label">
               說明
             </label>
@@ -175,7 +196,7 @@ function FeedbackModal(): React.ReactElement {
               rows={5}
               placeholder={
                 target
-                  ? '哪裡有誤？正確的應該是什麼？'
+                  ? (issueOf(issue ?? '')?.placeholder ?? '先選問題種類')
                   : '發生了什麼事？你覺得應該怎麼樣？'
               }
               disabled={sending}

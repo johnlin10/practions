@@ -20,7 +20,9 @@ rules_version = '2';
 // 欄位：
 //   - uid: string - 回報者（必須是登入者本人）
 //   - category: string - question | feature | ui | stats | learning | other
+//   - issue: string - 題目回報的問題種類 answer | typo | unclear | media | other；其他類別為空字串
 //   - message: string（1..1000）- 回報內容
+//   - answer / expected: string（0..200）- 同學的作答與題庫答案（作答過才有，否則空字串）
 //   - page / subjectId / questionId / version / device: string - 送出時自動附上（沒有時為空字串）
 //   - status: string - new | in_progress | done | declined（建立時固定 new，之後只有管理員能改）
 //   - reply: string（0..2000，選填）- 管理員的回覆，只有管理員能寫
@@ -79,10 +81,14 @@ service cloud.firestore {
 
     // 驗證新建立的回報（reports/{reportId}）：階段固定 new、沒有回覆、時間由伺服器決定
     function isValidNewReport(data) {
-      return hasExactFields(data, ['uid', 'category', 'message', 'page', 'subjectId',
-          'questionId', 'version', 'device', 'status', 'createdAt', 'updatedAt'])
+      return hasExactFields(data, ['uid', 'category', 'issue', 'message', 'page', 'subjectId',
+          'questionId', 'version', 'device', 'answer', 'expected', 'status', 'createdAt',
+          'updatedAt'])
         && data.uid == request.auth.uid
         && data.category in ['question', 'feature', 'ui', 'stats', 'learning', 'other']
+        && data.issue in ['', 'answer', 'typo', 'unclear', 'media', 'other']
+        && isShortString(data.answer, 200)
+        && isShortString(data.expected, 200)
         && data.message is string
         && data.message.size() >= 1
         && data.message.size() <= 1000

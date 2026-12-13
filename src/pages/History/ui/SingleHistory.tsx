@@ -6,6 +6,7 @@ import './SingleHistory.scss'
 // components
 import CollapsibleSection from '@/components/CollapsibleSection/CollapsibleSection'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
+import { snapshotAnswer } from '@/data/feedback'
 import {
   OptionImage,
   QuestionImages,
@@ -447,6 +448,7 @@ function SingleHistory(): React.ReactElement {
           <QuestionReportButton
             subjectId={record.subject.id}
             questionId={analyzed.question.id}
+            answer={snapshotAnswer(analyzed.question, analyzed.userAnswer)}
           />
         )}
       </div>

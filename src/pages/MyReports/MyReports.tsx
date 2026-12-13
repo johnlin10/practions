@@ -6,6 +6,7 @@ import { useAuth } from '@/data/authStore'
 import {
   categoryOf,
   formatDateTime,
+  reportLabel,
   statusOf,
   type Report,
 } from '@/data/feedback'
@@ -104,7 +105,7 @@ function ReportCard({
             <span className="material-symbols-rounded" aria-hidden="true">
               {category.icon}
             </span>
-            {category.label}
+            {reportLabel(report)}
           </span>
           <span className={`my-report-status ${report.status}`}>
             {statusOf(report.status).student}

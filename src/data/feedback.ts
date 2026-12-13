@@ -3,6 +3,7 @@
  * 資料存在 Firestore reports/{id}，欄位與限制以 firestore.rules 為準。
  */
 import packageJson from '../../package.json'
+import type { Question } from '@/types/questions'
 
 /** 管理員 uid：只用來決定是否顯示管理員入口，真正的權限由 firestore.rules 判斷。 */
 export const ADMIN_UID = 'TyiEnka3nzYShreb93mlfWBmGUG2'
@@ -38,6 +39,50 @@ export const FEEDBACK_STATUSES: readonly {
   { id: 'declined', admin: '不處理', student: '暫不處理' },
 ]
 
+/** 題目回報的問題種類（從題目旁的小旗子回報時必選） */
+export const QUESTION_ISSUES = [
+  {
+    id: 'answer',
+    label: '答案有誤',
+    icon: 'fact_check',
+    placeholder: '你認為正確答案是哪個？為什麼？',
+  },
+  {
+    id: 'typo',
+    label: '文字有誤',
+    icon: 'spellcheck',
+    placeholder: '哪裡寫錯了？正確的應該是什麼？',
+  },
+  {
+    id: 'unclear',
+    label: '題意不清',
+    icon: 'help',
+    placeholder: '哪裡看不懂，或為什麼覺得不只一個答案？',
+  },
+  {
+    id: 'media',
+    label: '圖片或發音',
+    icon: 'image',
+    placeholder: '哪張圖片或哪個發音有問題？',
+  },
+  {
+    id: 'other',
+    label: '其他問題',
+    icon: 'more_horiz',
+    placeholder: '發生了什麼事？',
+  },
+] as const
+
+export type QuestionIssue = (typeof QUESTION_ISSUES)[number]['id']
+
+export const issueOf = (id: string) => QUESTION_ISSUES.find((i) => i.id === id)
+
+/** 回報的類別文字，題目回報加上問題種類，例如「題目有誤 · 答案有誤」 */
+export const reportLabel = (report: Pick<Report, 'category' | 'issue'>) =>
+  [categoryOf(report.category).label, issueOf(report.issue)?.label]
+    .filter(Boolean)
+    .join(' · ')
+
 /** 回覆字數上限（同 firestore.rules） */
 export const REPLY_MAX_LENGTH = 2000
 
@@ -61,19 +106,71 @@ export const statusOf = (id: FeedbackStatus) =>
 export interface FeedbackTarget {
   subjectId: string
   questionId: string
-  /** 顯示在「會附上」那一行的文字，例如「AIL 第 12 題」 */
+  /** 顯示在「會附上」那一行的文字，例如「AIL 證照檢定 #12」 */
   label: string
+  /** 作答過才有（作答紀錄、作答結果）；題庫頁沒有 */
+  answer?: AnswerSnapshot
+}
+
+/** 回報當下同學的作答與題庫答案，例如 { answer: 'B', expected: 'A' } */
+export interface AnswerSnapshot {
+  answer: string
+  expected: string
+}
+
+/** 題目的作答值（同 answers 的 answer） */
+export type AnswerValue = string | number | number[] | boolean | undefined
+
+const letters = (indexes: number[]) =>
+  [...indexes]
+    .sort((a, b) => a - b)
+    .map((i) => String.fromCharCode(65 + i))
+    .join(', ')
+
+/** 把作答與題庫答案轉成文字：選擇題用字母、是非題 O／X、單字題原文。 */
+export function snapshotAnswer(
+  question: Question,
+  answer: AnswerValue,
+): AnswerSnapshot {
+  const text = (): string => {
+    if (answer === undefined || answer === '') return '未作答'
+    if (typeof answer === 'number') return letters([answer])
+    if (Array.isArray(answer)) return answer.length ? letters(answer) : '未作答'
+    if (typeof answer === 'boolean') return answer ? 'O' : 'X'
+    return answer
+  }
+  const expected = (): string => {
+    switch (question.type) {
+      case 'single_choice':
+        return letters([question.correctIndex])
+      case 'multiple_choice':
+        return letters(question.correctIndexes)
+      case 'true_false':
+        return question.correctAnswer ? 'O' : 'X'
+      case 'vocabulary':
+        return `${question.english}／${question.chinese}`
+    }
+  }
+  return {
+    answer: text().slice(0, 200),
+    expected: expected().slice(0, 200),
+  }
 }
 
 /** 送出時寫進 Firestore 的內容（uid、階段與時間由 cloud.ts 補上） */
 export interface FeedbackInput {
   category: FeedbackCategory
+  /** 題目回報的問題種類；其他類別為空字串 */
+  issue: QuestionIssue | ''
   message: string
   page: string
   subjectId: string
   questionId: string
   version: string
   device: string
+  /** 同學的作答與題庫答案；沒有作答時為空字串 */
+  answer: string
+  expected: string
 }
 
 /** 裝置描述，例如「iPhone · Safari · 主畫面 App」。 */
@@ -117,15 +214,19 @@ export function buildFeedback(
   category: FeedbackCategory,
   message: string,
   target?: FeedbackTarget,
+  issue: QuestionIssue | '' = '',
 ): FeedbackInput {
   return {
     category,
+    issue,
     message: message.trim(),
     page: location.pathname.slice(0, 200),
     subjectId: target?.subjectId ?? '',
     questionId: target?.questionId ?? '',
     version: packageJson.version,
     device: describeDevice(),
+    answer: target?.answer?.answer ?? '',
+    expected: target?.answer?.expected ?? '',
   }
 }
 

@@ -5,6 +5,7 @@ import './Quiz.scss'
 // components
 import Timer from '../../components/Timer/Timer'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
+import { snapshotAnswer } from '@/data/feedback'
 import PVQCWriteQuestion from './components/PVQCWriteQuestion'
 import PVQCReadQuestion from './components/PVQCReadQuestion'
 import PVQCListenQuestion from './components/PVQCListenQuestion'
@@ -1398,6 +1399,10 @@ function Quiz(): React.ReactElement {
                           <QuestionReportButton
                             subjectId={subject.id}
                             questionId={currentQuestion.id}
+                            answer={snapshotAnswer(
+                              currentQuestion,
+                              quizState.answers[currentKey]?.answer,
+                            )}
                           />
                         )}
                       </p>

@@ -1,7 +1,10 @@
 // 回報彈窗比一般小彈窗寬一點，六個類別排成兩欄
 .modal.feedback-modal {
   max-width: 420px;
-  max-height: 85vh;
+  // 內容多的彈窗：可見高度扣掉上下各 24px 與瀏海、Home 條（vh 在 iOS Safari 會被工具列蓋住）
+  max-height: calc(
+    100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
 }
 
 .feedback-body {
@@ -11,6 +14,11 @@
   padding: 12px 20px;
   overflow-y: auto;
   border-radius: 0;
+
+  // 空間不夠時整塊捲動，不要把說明框壓扁
+  > * {
+    flex-shrink: 0;
+  }
 }
 
 .feedback-guest {
@@ -39,6 +47,11 @@
       flex-shrink: 0;
       font-size: 1.2rem;
       color: var(--foreground-600);
+    }
+
+    // 選項是奇數個時，最後一個佔滿一列
+    &:last-child:nth-child(odd) {
+      grid-column: span 2;
     }
 
     &.active {

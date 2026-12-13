@@ -9,6 +9,7 @@ import {
   FEEDBACK_STATUSES,
   REPLY_MAX_LENGTH,
   categoryOf,
+  reportLabel,
   formatDateTime,
   statusOf,
   type FeedbackStatus,
@@ -141,7 +142,7 @@ function Admin(): React.ReactElement {
                         >
                           {category.icon}
                         </span>
-                        {category.label}
+                        {reportLabel(report)}
                       </span>
                       <span className={`admin-status ${report.status}`}>
                         {statusOf(report.status).admin}
@@ -247,7 +248,7 @@ function ReportEditor({
     <Modal
       open={report !== null}
       onClose={close}
-      title={current ? categoryOf(current.category).label : ''}
+      title={current ? reportLabel(current) : ''}
       className="admin-editor"
       actions={
         <>
@@ -309,6 +310,15 @@ function ReportEditor({
                     {current.questionId && ` #${current.questionId}`}
                   </button>
                 </dd>
+              </>
+            )}
+            {current.answer && (
+              <>
+                <dt>同學作答</dt>
+                <dd>{current.answer}</dd>
+                {/* 回報當下的題庫答案，修正題庫後可能和現在不同 */}
+                <dt>題庫答案</dt>
+                <dd>{current.expected}</dd>
               </>
             )}
             <dt>裝置</dt>

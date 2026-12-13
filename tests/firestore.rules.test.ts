@@ -37,12 +37,15 @@ const db = (uid?: string) =>
 const newReport = (uid: string, extra: Record<string, unknown> = {}) => ({
   uid,
   category: 'question',
+  issue: 'answer',
   message: '第 3 題答案好像是 B',
   page: '/bank/ail',
   subjectId: 'ail',
   questionId: 'single-3',
   version: '3.22.0',
   device: 'iPhone · Safari',
+  answer: 'B',
+  expected: 'A',
   status: 'new',
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
@@ -136,6 +139,34 @@ describe('建立回報', () => {
       setDoc(
         doc(db(ALICE), 'reports', 'r1'),
         newReport(ALICE, { message: 'a'.repeat(1001) }),
+      ),
+    )
+    await assertFails(
+      setDoc(
+        doc(db(ALICE), 'reports', 'r1'),
+        newReport(ALICE, { issue: 'hack' }),
+      ),
+    )
+    await assertFails(
+      setDoc(
+        doc(db(ALICE), 'reports', 'r1'),
+        newReport(ALICE, { answer: 'a'.repeat(201) }),
+      ),
+    )
+  })
+
+  it('非題目回報沒有問題種類與作答', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(db(ALICE), 'reports', 'r1'),
+        newReport(ALICE, {
+          category: 'ui',
+          issue: '',
+          subjectId: '',
+          questionId: '',
+          answer: '',
+          expected: '',
+        }),
       ),
     )
   })

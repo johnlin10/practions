@@ -26,12 +26,15 @@ const report = (id: string, extra: Partial<Report>): Report => ({
   id,
   uid: 'alice',
   category: 'question',
+  issue: '',
   message: `內容 ${id}`,
   page: '/bank/ail',
   subjectId: '',
   questionId: '',
   version: '3.22.0',
   device: 'iPhone · Safari · 瀏覽器',
+  answer: '',
+  expected: '',
   status: 'new',
   reply: '',
   createdAt: new Date('2026-12-13T10:00:00'),
@@ -55,7 +58,13 @@ beforeEach(() => {
   auth.uid = 'TyiEnka3nzYShreb93mlfWBmGUG2'
   cloud.watchAllReports.mockImplementation((onChange) => {
     onChange([
-      report('a', { status: 'new', message: '第 3 題答案錯了' }),
+      report('a', {
+        status: 'new',
+        message: '第 3 題答案錯了',
+        issue: 'answer',
+        answer: 'B',
+        expected: 'A',
+      }),
       report('b', { status: 'done', uid: 'bob', reply: '已修正' }),
     ])
     return () => {}
@@ -88,6 +97,10 @@ it('改階段、寫回覆後儲存', async () => {
   renderAdmin()
   fireEvent.click(await screen.findByText('第 3 題答案錯了'))
   expect(screen.getByText('iPhone · Safari · 瀏覽器')).toBeTruthy()
+  // 問題種類與同學作答
+  expect(screen.getAllByText('題目有誤 · 答案有誤').length).toBeGreaterThan(0)
+  expect(screen.getByText('同學作答').nextSibling?.textContent).toBe('B')
+  expect(screen.getByText('題庫答案').nextSibling?.textContent).toBe('A')
 
   const save = screen.getByRole('button', { name: '儲存' })
   expect((save as HTMLButtonElement).disabled).toBe(true)

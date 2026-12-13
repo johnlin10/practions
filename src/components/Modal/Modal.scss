@@ -9,7 +9,8 @@ html:has(.modal[open]) {
 .modal {
   width: calc(100vw - 48px);
   max-width: 360px;
-  max-height: 70vh;
+  // dvh：iOS Safari 的 vh 不扣掉網址列與工具列，彈窗會被蓋住
+  max-height: 70dvh;
   margin: auto;
   padding: 0;
   // 打開時焦點在彈窗本身（Modal.tsx），不畫焦點框
