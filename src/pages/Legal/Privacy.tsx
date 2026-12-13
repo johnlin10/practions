@@ -61,6 +61,10 @@ function Privacy(): React.ReactElement {
                 測驗與練習紀錄，包括一般測驗、PVQC
                 測驗、隨手練與錯題複習的作答題目與答案、分數和作答時間
               </li>
+              <li>
+                您主動送出的回報與建議，包括您選的類別、寫的說明，以及送出時自動附上的頁面、題庫與題號、裝置類型（例如
+                iPhone · Safari）和 Practions 版本
+              </li>
             </ul>
             <p>
               錯題、掌握度與學習統計是在您的裝置上從測驗與練習紀錄計算出來的，Practions
@@ -75,7 +79,7 @@ function Privacy(): React.ReactElement {
           <section>
             <h2>資料的用途</h2>
             <p>
-              這些資料只用來讓您在不同裝置看到同一份測驗紀錄。Practions
+              這些資料只用來讓您在不同裝置看到同一份測驗紀錄，以及處理您的回報並回覆處理進度。Practions
               不會把資料用於廣告，不會出售或提供給他人，也不會用來分析您的個人行為。
             </p>
           </section>
@@ -85,7 +89,8 @@ function Privacy(): React.ReactElement {
             <p>
               登入後的資料存放在 Google Firebase（Authentication 與 Cloud
               Firestore），伺服器位於台灣（asia-east1
-              區域）。資料庫規則限定只有您本人登入後，才能讀取與修改自己的資料。
+              區域）。資料庫規則限定只有您本人登入後，才能讀取與修改自己的資料；您送出的回報只有您本人與
+              Practions 開發者看得到，開發者處理回報時會看到您的暱稱，但看不到您的測驗紀錄。
             </p>
             <p>
               Practions 使用 Google Firebase 提供登入、資料儲存與網站託管。
@@ -139,6 +144,9 @@ function Privacy(): React.ReactElement {
                 修改暱稱：登入後可在「個人中心」頁面隨時修改或清除在 Practions
                 顯示的暱稱
               </li>
+              <li>
+                查看回報：登入後在「設定」的「我的回報」查看您送出的回報、處理進度與回覆
+              </li>
               <li>匯出：到「設定」點「匯出紀錄」，下載完整的備份檔</li>
               <li>匯入：到「設定」點「匯入紀錄」，把備份檔的紀錄加回來</li>
               <li>
@@ -150,7 +158,7 @@ function Privacy(): React.ReactElement {
               <li>
                 刪除帳號：登入後到「設定」點「刪除帳號」，會永久刪除您在
                 Practions
-                的帳號、自訂暱稱與所有雲端測驗紀錄，這台裝置上的紀錄也會一併清除，刪除後無法復原。您的
+                的帳號、自訂暱稱、所有雲端測驗紀錄與您送出的回報，這台裝置上的紀錄也會一併清除，刪除後無法復原。您的
                 Google 帳號本身不受影響
               </li>
               <li>停止同步：登出後，新的測驗紀錄只會存在這台裝置</li>

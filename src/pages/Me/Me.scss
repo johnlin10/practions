@@ -13,14 +13,21 @@ h1.me-header {
   align-items: center;
   justify-content: space-between;
 
-  > .me-settings-link {
+  > .me-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: -6px;
+    border-radius: 0;
+  }
+
+  .me-settings-link {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 36px;
     height: 36px;
-    margin-right: -6px;
     border-radius: 8px;
     color: var(--text-muted-color);
     transition:

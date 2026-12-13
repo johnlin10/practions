@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import { STORAGE_KEYS } from '@/types'
 import { readRaw, remove } from '@/utils/storage'
 import { detachCloud } from './historyStore'
+import type { FeedbackInput } from './feedback'
 
 // 登入只在新網址提供；舊網址（practions.web.app 等）引導使用者用備份檔轉移到 practions.app
 // 本機用 old.localhost:3000 開啟即可模擬舊網址
@@ -17,6 +18,7 @@ export const isLegacySite = !LOGIN_HOSTS.includes(location.hostname)
 export interface AuthState {
   // checking：登入過的瀏覽器正在恢復登入狀態
   status: 'guest' | 'checking' | 'signed-in'
+  uid?: string
   email?: string
   /** Google 帳號預設顯示名稱 */
   displayName?: string
@@ -110,6 +112,14 @@ export async function signOut(): Promise<void> {
 export async function updateNickname(nickname: string): Promise<void> {
   const cloud = await loadCloud()
   await cloud.updateNickname(nickname)
+}
+
+/** 送出回報；離線時排隊到上線後送出（回傳 'queued'）。 */
+export async function submitFeedback(
+  input: FeedbackInput,
+): Promise<'sent' | 'queued'> {
+  const cloud = await loadCloud()
+  return cloud.submitFeedback(input)
 }
 
 /** 刪除帳號與所有測驗紀錄。取消確認身分時回傳 false，失敗時丟出帶訊息的 Error。 */

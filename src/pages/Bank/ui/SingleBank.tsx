@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import '../Bank.scss'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
+import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
 import Modal from '@/components/Modal/Modal'
 import MasteryBar, {
   MasteryModes,
@@ -76,7 +77,10 @@ const SingleBank: React.FC = () => {
   const mastery = useMastery().get(subjectId ?? '')
   const [masteryOpen, setMasteryOpen] = useState(false)
   // 搜尋關鍵字
-  const [searchTerm, setSearchTerm] = useState<string>('')
+  // 網址帶 ?q= 時直接搜尋（管理員頁從回報點進來，例如 ?q=%2312 只顯示第 12 題）
+  const [searchTerm, setSearchTerm] = useState<string>(
+    () => new URLSearchParams(location.search).get('q') ?? '',
+  )
   // 題型篩選（混合題型的題庫才有，null 為全部）
   const [typeFilter, setTypeFilter] = useState<QuestionTypeId | null>(null)
   // 是否鎖定
@@ -157,6 +161,12 @@ const SingleBank: React.FC = () => {
         <div className="question-header">
           <span className="question-number">#{question.id}</span>
           <p className="question-text">{question.question}</p>
+          {subjectId && (
+            <QuestionReportButton
+              subjectId={subjectId}
+              questionId={question.id}
+            />
+          )}
         </div>
         <QuestionImages images={question.images} />
         <div className="options">
@@ -197,6 +207,12 @@ const SingleBank: React.FC = () => {
         <div className="question-header">
           <span className="question-number">#{question.id}</span>
           <p className="question-text">{question.question}</p>
+          {subjectId && (
+            <QuestionReportButton
+              subjectId={subjectId}
+              questionId={question.id}
+            />
+          )}
         </div>
         <QuestionImages images={question.images} />
         <div className="options">
@@ -242,6 +258,12 @@ const SingleBank: React.FC = () => {
             <span className="false-answer">X</span>
           )}
           <p className="question-text">{question.question}</p>
+          {subjectId && (
+            <QuestionReportButton
+              subjectId={subjectId}
+              questionId={question.id}
+            />
+          )}
         </div>
       </div>
     )

@@ -266,10 +266,16 @@
               margin-bottom: 9px;
 
               > h3 {
+                // 對錯標籤與回報按鈕靠右
+                margin-right: auto;
                 font-size: 1.2rem;
                 font-weight: bolder;
                 font-style: italic;
                 color: var(--primary-color);
+              }
+
+              > .question-report-btn {
+                margin-left: -6px;
               }
 
               //* 對錯標籤（答對 / 答錯 / 未作答）

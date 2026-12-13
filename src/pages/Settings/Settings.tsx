@@ -20,6 +20,9 @@ import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
+import { openFeedback } from '@/utils/feedbackModal'
+import { MY_REPORTS_PATH } from '@/data/feedback'
+import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import Switch from '@/components/Switch/Switch'
 import Slider from '@/components/Slider/Slider'
 import type { FontSizeSetting } from '@/types/settings'
@@ -61,6 +64,8 @@ function Settings(): React.ReactElement {
   // 已下載的語音包（關閉朗讀功能不刪除，一律可在此管理）
   const downloadedPacks = useDownloadedAudioPacks()
   const [audioPacksOpen, setAudioPacksOpen] = useState(false)
+  // 回報有上次看過之後的新回覆或進度
+  const { reports: myReports } = useMyReports()
   const totalAudioBytes = downloadedPacks.reduce((sum, p) => sum + p.bytes, 0)
 
   const handleDeleteAudioPack = async (subjectId: string): Promise<void> => {
@@ -79,6 +84,12 @@ function Settings(): React.ReactElement {
 
   // 帳號：登入狀態用於清除紀錄提示與底部帳號管理（退出登錄、刪除帳號）
   const auth = useAuth()
+  const hasNewReply = Boolean(
+    auth.uid &&
+    myReports?.some((report) =>
+      hasNewUpdate(report, readSeenAt(auth.uid as string)),
+    ),
+  )
   // 有新版時為新版的版本號（取得前為空字串）
   const newVersion = useNewVersion()
   const signedIn = auth.status === 'signed-in'
@@ -463,6 +474,59 @@ function Settings(): React.ReactElement {
               </div>
             </div>
           )}
+
+          <div className="settings-list-group has-title">
+            <h5>意見回饋</h5>
+            <button
+              type="button"
+              className="settings-list-group-item action"
+              onClick={() => openFeedback()}
+            >
+              <p>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  feedback
+                </span>
+                回報問題或建議
+              </p>
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
+                chevron_right
+              </span>
+            </button>
+            {/* 看自己回報的處理進度；有新回覆時顯示小圓點 */}
+            {auth.status === 'signed-in' && (
+              <button
+                type="button"
+                className="settings-list-group-item action"
+                aria-label={hasNewReply ? '我的回報（有新回覆）' : '我的回報'}
+                onClick={() => slideTo(MY_REPORTS_PATH)}
+              >
+                <p>
+                  <span
+                    className="material-symbols-outlined icon"
+                    aria-hidden="true"
+                  >
+                    inbox
+                  </span>
+                  我的回報
+                  {hasNewReply && (
+                    <span className="reply-dot" aria-hidden="true" />
+                  )}
+                </p>
+                <span
+                  className="material-symbols-rounded icon"
+                  aria-hidden="true"
+                >
+                  chevron_right
+                </span>
+              </button>
+            )}
+          </div>
 
           <div className="settings-list-group has-title">
             <h5>開發資訊</h5>

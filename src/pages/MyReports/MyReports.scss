@@ -1,0 +1,133 @@
+.my-reports-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 120px;
+
+  > .my-reports-new {
+    gap: 8px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px;
+    font-weight: 600;
+    border-radius: 12px;
+  }
+}
+
+.my-reports-empty {
+  padding: 32px 0;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--text-muted-color);
+}
+
+.my-reports-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// 卡片外觀同全站列表：2px 分隔線色外框，回覆區用分隔線隔開，不另外填底色
+.my-report {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+}
+
+.my-report-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 0;
+}
+
+.my-report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-radius: 0;
+}
+
+.my-report-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted-color);
+
+  > .material-symbols-rounded {
+    font-size: 1rem;
+  }
+}
+
+// 處理進度只用文字顏色區分（同紀錄頁的錯題複習、官方模擬標示）
+.my-report-status {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+
+  &.new {
+    color: var(--primary-text-color);
+  }
+  &.in_progress {
+    color: var(--review-text-color);
+  }
+  &.done {
+    color: var(--correct-text-color);
+  }
+  &.declined {
+    color: var(--text-muted-color);
+  }
+}
+
+.my-report-message {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--foreground-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.my-report-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted-color);
+}
+
+.my-report-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px 12px;
+  border-top: 2px solid var(--divider-color);
+  border-radius: 0;
+}
+
+.my-report-reply-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted-color);
+}
+
+// 新回覆：同設定頁「我的回報」的小圓點
+.my-report-new-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--success-color);
+}
+
+.my-report-reply-text {
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--foreground-900);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,6 @@
 {
   "name": "practions",
-  "version": "3.21.1",
+  "version": "3.22.0",
   "private": true,
   "license": "MIT",
   "dependencies": {
@@ -20,6 +20,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-practions 'vitest run tests/'",
     "lint": "eslint .",
     "format": "prettier --write .",
     "deploy": "firebase deploy --only hosting:live",
@@ -31,6 +32,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "@types/react": "^18.3.30",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.0.2",
