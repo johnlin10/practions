@@ -189,6 +189,22 @@ function SubjectInsight(): React.ReactElement {
           </section>
         )}
 
+        {insight?.gate.unlocked && shown && (
+          <div className="insight-cards">
+            {insight.sessions.length > 0 && (
+              <SessionTrend rates={insight.sessions} />
+            )}
+            <div className="insight-card">
+              <span>越練越熟</span>
+              <strong>
+                {insight.improved}
+                <small> {insight.mastery.unit}</small>
+              </strong>
+              <p>答錯過，現在記住了</p>
+            </div>
+          </div>
+        )}
+
         {ready && isVocabulary && (insight || practicedWrite) && (
           <SpellingOption
             subjectId={subjectId}
@@ -411,6 +427,35 @@ function QuestionMap({
       <p className="insight-map-hint">
         按住方格滑動可以切換{things}；點分類只看那些{things}
       </p>
+    </div>
+  )
+}
+
+/** 最近幾次測驗與隨手練的正確率：平均、最近一次，加一條折線 */
+function SessionTrend({ rates }: { rates: number[] }): React.ReactElement {
+  const average = Math.round(rates.reduce((a, b) => a + b, 0) / rates.length)
+  const last = rates[rates.length - 1]
+  const points = rates
+    .map(
+      (rate, i) => `${(i / (rates.length - 1)) * 136 + 2},${38 - rate * 0.36}`,
+    )
+    .join(' ')
+  return (
+    <div className="insight-card">
+      <span>最近 {rates.length} 次正確率</span>
+      <strong>
+        <small>平均 </small>
+        {average}%
+      </strong>
+      <svg
+        viewBox="0 0 140 40"
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`每次的正確率：${rates.join('%、')}%`}
+      >
+        <polyline points={points} vectorEffect="non-scaling-stroke" />
+      </svg>
+      <p>最近一次 {last}%</p>
     </div>
   )
 }

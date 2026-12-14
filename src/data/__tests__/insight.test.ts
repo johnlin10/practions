@@ -223,6 +223,22 @@ describe('analyzeSubject', () => {
     })
   })
 
+  it('最近幾次的正確率與越練越熟', () => {
+    const [comeback] = ids
+    const history = [
+      record('2026-12-01T10:00', [...batch(10, 10, 0.5), [comeback, false]]),
+      // 只答 3 題的紀錄不畫進走勢；錯題複習也不算
+      record('2026-12-01T12:00', batch(20, 3, 1)),
+      record('2026-12-02T10:00', [...batch(30, 10, 1), [comeback, true]]),
+      record('2026-12-03T10:00', [[comeback, true]], 'review'),
+      record('2026-12-03T11:00', batch(40, 20, 0.8)),
+    ]
+    const insight = analyzeSubject(history, 'accounting', now)!
+    expect(insight.sessions).toEqual([45, 100, 80])
+    // comeback 答錯過、後來在兩天答對 → 記住了
+    expect(insight.improved).toBe(1)
+  })
+
   it('沒作答過的題庫回傳 null', () => {
     expect(analyzeSubject([], 'accounting', now)).toBeNull()
   })

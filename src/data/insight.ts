@@ -36,6 +36,9 @@ export const MIN_DAYS = 2
 
 // 正確率走勢：比較最近 50 題與前 50 題（只算測驗與隨手練）
 const TREND_WINDOW = 50
+const SESSION_COUNT = 7
+// 只答幾題的紀錄正確率起伏太大，不畫進走勢
+const MIN_SESSION_ANSWERED = 5
 // 同一種洞察連續出現幾天後換下一個
 const MAX_REPEAT_DAYS = 3
 // 依題型（作答方式）比較時，每種至少要做過幾題
@@ -80,6 +83,10 @@ export interface SubjectInsight {
   map: MapCell[]
   /** 最常卡住的題目（PVQC 為某個字的某種作答方式），最多 5 個 */
   stuck: StuckItem[]
+  /** 最近 7 次測驗與隨手練各自的正確率，舊到新；不到 2 次時是空的 */
+  sessions: number[]
+  /** 越練越熟：答錯過、現在已經記住的題數（PVQC 為項數） */
+  improved: number
   /** 算進掌握度的作答方式（一般題庫只有 standard；PVQC 依有沒有報考 Spelling 是 5 或 6 種） */
   modes: QuizModeId[]
 }
@@ -418,6 +425,18 @@ export function analyzeSubject(
     previousEvents.length >= TREND_WINDOW ? accuracyOf(previousEvents) : null
   const delta = recent !== null && previous !== null ? recent - previous : 0
 
+  // 每次紀錄的正確率（同一份紀錄的作答時間相同）
+  const bySession = new Map<number, AnsweredEvent[]>()
+  for (const e of trendEvents) {
+    const list = bySession.get(e.date.getTime()) ?? []
+    list.push(e)
+    bySession.set(e.date.getTime(), list)
+  }
+  const sessionRates = [...bySession.values()]
+    .filter((list) => list.length >= MIN_SESSION_ANSWERED)
+    .slice(-SESSION_COUNT)
+    .map((list) => accuracyOf(list)!)
+
   // 每題（題目＋作答方式）第一次作答、答錯次數
   const firstTry = new Map<string, boolean>()
   const recentFirstTimes = new Set<number>()
@@ -702,6 +721,10 @@ export function analyzeSubject(
     weaknesses,
     map,
     stuck: findStuck(events, map),
+    sessions: sessionRates.length >= 2 ? sessionRates : [],
+    improved: map
+      .flatMap((cell) => Object.values(cell.byMode))
+      .filter((r) => r.status === 3 && r.correct < r.attempts).length,
     modes,
   }
 }
