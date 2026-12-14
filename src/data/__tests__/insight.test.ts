@@ -100,6 +100,29 @@ describe('analyzeSubject', () => {
     })
   })
 
+  it('題目地圖：還沒做過、還不熟、快記住了、記住了', () => {
+    const [a, b, c, d] = ids
+    const history = [
+      record('2026-12-01T10:00', [
+        [a, true],
+        [b, false],
+        [c, true],
+      ]),
+      record('2026-12-02T10:00', [
+        [a, true],
+        [b, true],
+        [c, false],
+      ]),
+    ]
+    const map = analyzeSubject(history, 'accounting', now)!.map
+    const cell = (id: string) => map.find((m) => m.question.id === id)!
+    expect(cell(a)).toMatchObject({ status: 3, attempts: 2, correct: 2 })
+    expect(cell(b)).toMatchObject({ status: 2, attempts: 2, correct: 1 })
+    expect(cell(c).status).toBe(1)
+    expect(cell(d)).toMatchObject({ status: 0, attempts: 0 })
+    expect(map).toHaveLength(subjects.accounting.questions.length)
+  })
+
   it('沒作答過的題庫回傳 null', () => {
     expect(analyzeSubject([], 'accounting', now)).toBeNull()
   })

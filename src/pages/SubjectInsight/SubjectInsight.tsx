@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
@@ -13,9 +13,13 @@ import {
   chooseShown,
   type InsightGate,
   type InsightLine,
+  type MapCell,
+  type MapStatus,
 } from '@/data/insight'
+import { QUESTION_TYPE_LABELS } from '@/types/questions'
 import {
   buildReviewFlow,
+  dayOf,
   dueToday,
   useWrongQuestions,
 } from '@/data/wrongQuestions'
@@ -136,7 +140,174 @@ function SubjectInsight(): React.ReactElement {
             )}
           </section>
         )}
+
+        {insight?.gate.unlocked && shown && (
+          <section
+            className="insight-map-section"
+            aria-labelledby="insight-map"
+          >
+            <h2 id="insight-map">{isVocabulary ? '單字地圖' : '題目地圖'}</h2>
+            <QuestionMap cells={insight.map} isVocabulary={isVocabulary} />
+          </section>
+        )}
       </div>
+    </div>
+  )
+}
+
+const STATUS_NAMES = ['還沒做過', '還不熟', '快記住了', '記住了']
+// 分類卡的順序：記住了在前
+const CARD_ORDER: MapStatus[] = [3, 2, 1, 0]
+const WEEKDAYS = '日一二三四五六'
+
+/** 12/10（四）：凌晨 3 點前作答算前一天，同錯題與掌握度 */
+function formatDay(date: Date): string {
+  const day = new Date(`${dayOf(date)}T12:00`)
+  return `${day.getMonth() + 1}/${day.getDate()}（${WEEKDAYS[day.getDay()]}）`
+}
+
+/**
+ * 題目地圖：每題一格，顏色是目前的狀態。按住滑動可以換題（點錯格子直接滑過去），
+ * 下方固定顯示選到的題目；點分類卡只看那一類。
+ */
+function QuestionMap({
+  cells,
+  isVocabulary,
+}: {
+  cells: MapCell[]
+  isVocabulary: boolean
+}): React.ReactElement {
+  const statusName = (status: MapStatus): string =>
+    status === 0 && isVocabulary ? '還沒練過' : STATUS_NAMES[status]
+  // 一開始選第一題還不熟的，沒有的話選第一題做過的
+  const [picked, setPicked] = useState(() => {
+    const unsure = cells.findIndex((c) => c.status === 1)
+    return unsure >= 0
+      ? unsure
+      : Math.max(
+          0,
+          cells.findIndex((c) => c.status),
+        )
+  })
+  const [filter, setFilter] = useState<MapStatus | null>(null)
+  const counts = [0, 0, 0, 0]
+  for (const cell of cells) counts[cell.status]++
+
+  const visible = (index: number): boolean =>
+    filter === null || cells[index]?.status === filter
+  const pick = (index: number): void => {
+    if (index !== picked && visible(index)) setPicked(index)
+  }
+  // 按住滑動時選取手指下的那一格
+  const scrub = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const index = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLElement>('.insight-cell')?.dataset.index
+    if (index !== undefined) pick(Number(index))
+  }
+  const toggleFilter = (status: MapStatus): void => {
+    const next = filter === status ? null : status
+    setFilter(next)
+    if (next !== null && cells[picked].status !== next) {
+      const first = cells.findIndex((c) => c.status === next)
+      if (first >= 0) setPicked(first)
+    }
+  }
+
+  const cell = cells[picked]
+  const { question } = cell
+  // 格子大小依題數調整，讓地圖高度差不多
+  const size = cells.length > 600 ? 9 : cells.length > 300 ? 11 : 13
+
+  return (
+    <div className="insight-map">
+      <div
+        className={`insight-map-grid size-${size}`}
+        aria-label={`每一${isVocabulary ? '個單字' : '題'}的狀態，按住滑動可以切換`}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId)
+          scrub(e)
+        }}
+        onPointerMove={(e) => {
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e)
+        }}
+      >
+        {cells.map((c, index) => (
+          <button
+            key={c.question.id}
+            type="button"
+            data-index={index}
+            className={`insight-cell s${c.status}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}`}
+            aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(c.status)}`}
+            aria-current={index === picked || undefined}
+            tabIndex={index === picked ? 0 : -1}
+            onKeyDown={(e) => {
+              const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+              if (!step) return
+              e.preventDefault()
+              let next = index + step
+              while (next >= 0 && next < cells.length && !visible(next))
+                next += step
+              if (next < 0 || next >= cells.length) return
+              setPicked(next)
+              e.currentTarget.parentElement
+                ?.querySelector<HTMLElement>(`[data-index="${next}"]`)
+                ?.focus()
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="insight-cell-info" aria-live="polite">
+        <div className="insight-cell-head">
+          <strong>
+            {question.type === 'vocabulary'
+              ? question.english
+              : `第 ${question.id} 題 · ${QUESTION_TYPE_LABELS[question.type]}`}
+          </strong>
+          <span className={`insight-status s${cell.status}`}>
+            {statusName(cell.status)}
+          </span>
+        </div>
+        <p className="insight-cell-text">
+          {question.type === 'vocabulary'
+            ? question.chinese
+            : question.question}
+        </p>
+        <span className="insight-cell-record">
+          {cell.last
+            ? `最後作答 ${formatDay(cell.last)} · 作答 ${cell.attempts} 次，答對 ${cell.correct} 次`
+            : isVocabulary
+              ? '還沒練過'
+              : '還沒作答過'}
+        </span>
+      </div>
+
+      <div className="insight-map-cards">
+        {CARD_ORDER.map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={`insight-map-card${filter === status ? ' active' : ''}`}
+            aria-pressed={filter === status}
+            disabled={!counts[status]}
+            onClick={() => toggleFilter(status)}
+          >
+            <span>
+              <i className={`insight-swatch s${status}`} aria-hidden="true" />
+              {statusName(status)}
+            </span>
+            <strong>
+              {counts[status]}
+              <small> {isVocabulary ? '字' : '題'}</small>
+            </strong>
+          </button>
+        ))}
+      </div>
+      <p className="insight-map-hint">
+        按住方格滑動可以切換{isVocabulary ? '單字' : '題目'}；點分類只看那些
+        {isVocabulary ? '單字' : '題目'}
+      </p>
     </div>
   )
 }

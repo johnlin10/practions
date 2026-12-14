@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from 'react'
 import type { HistoryRecord } from '@/types'
 import type { SubjectConfig } from '@/types/quiz-flows'
-import { QUESTION_TYPE_LABELS } from '@/types/questions'
+import { QUESTION_TYPE_LABELS, type Question } from '@/types/questions'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
 import { findSubject } from '@/data/subjects'
@@ -24,7 +24,9 @@ import {
   collectWrongQuestions,
   dayOf,
   dueToday,
+  nextStreak,
   type AnsweredEvent,
+  type Streak,
 } from '@/data/wrongQuestions'
 
 // 門檻：作答滿 30 題、在 2 個以上不同的日子作答過，分析才有參考價值
@@ -71,6 +73,65 @@ export interface SubjectInsight {
   headlines: InsightLine[]
   strengths: InsightLine[]
   weaknesses: InsightLine[]
+  /** 題目地圖：題庫順序的每一題 */
+  map: MapCell[]
+}
+
+/** 0 還沒做過、1 還不熟、2 快記住了（某天答對過）、3 記住了（不同的日子答對 2 次） */
+export type MapStatus = 0 | 1 | 2 | 3
+
+export interface MapCell {
+  question: Question
+  status: MapStatus
+  attempts: number
+  correct: number
+  /** 最後作答的時間；還沒做過時沒有 */
+  last?: Date
+}
+
+const statusOf = (streak: Streak): MapStatus =>
+  streak.count >= REMOVE_AFTER ? 3 : streak.count === 1 ? 2 : 1
+
+/**
+ * 每一題的狀態與作答紀錄。PVQC 一個字有多種作答方式，取練過的作答方式裡最弱的狀態，
+ * 作答次數則全部加起來。
+ */
+function buildMap(
+  subject: SubjectConfig,
+  events: readonly AnsweredEvent[],
+): MapCell[] {
+  const streaks = new Map<string, Map<QuizModeId, Streak>>()
+  const totals = new Map<
+    string,
+    { attempts: number; correct: number; last: Date }
+  >()
+  for (const e of events) {
+    let modes = streaks.get(e.questionId)
+    if (!modes) streaks.set(e.questionId, (modes = new Map()))
+    modes.set(e.mode, nextStreak(modes.get(e.mode), e.isCorrect, e.date))
+    const total = totals.get(e.questionId)
+    if (total) {
+      total.attempts++
+      if (e.isCorrect) total.correct++
+      total.last = e.date
+    } else
+      totals.set(e.questionId, {
+        attempts: 1,
+        correct: e.isCorrect ? 1 : 0,
+        last: e.date,
+      })
+  }
+  return subject.questions.map((question) => {
+    const modes = streaks.get(question.id)
+    const status = modes
+      ? (Math.min(...[...modes.values()].map(statusOf)) as MapStatus)
+      : 0
+    return {
+      question,
+      status,
+      ...(totals.get(question.id) ?? { attempts: 0, correct: 0 }),
+    }
+  })
 }
 
 const isFallback = (kind: string): boolean => kind.startsWith('fallback')
@@ -454,6 +515,7 @@ export function analyzeSubject(
     headlines,
     strengths,
     weaknesses,
+    map: buildMap(subject, events),
   }
 }
 

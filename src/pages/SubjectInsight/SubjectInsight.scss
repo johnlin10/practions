@@ -216,3 +216,206 @@
   line-height: 1.55;
   color: var(--foreground-800);
 }
+
+// ── 題目地圖 ──
+// 狀態顏色：還沒做過、還不熟、快記住了、記住了
+.insight-page {
+  --map-s0: var(--fill-color);
+  --map-s1: var(--orange-400);
+  --map-s2: var(--blue-200);
+  --map-s3: var(--primary-color);
+}
+
+// 深色模式：快記住了用深一點的藍，越熟越亮（同學習活躍度熱力圖）
+:root[data-theme='dark'] .insight-page {
+  --map-s2: var(--blue-700);
+}
+
+.insight-map-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  border-radius: 0;
+
+  > h2 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--foreground-900);
+  }
+}
+
+.insight-map {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 16px;
+  border: 2px solid var(--divider-color);
+  border-radius: 16px;
+}
+
+.insight-map-grid {
+  --cell: 13px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--cell));
+  justify-content: center;
+  gap: 3px;
+  border-radius: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  &.size-11 {
+    --cell: 11px;
+    gap: 2px;
+  }
+  &.size-9 {
+    --cell: 9px;
+    gap: 2px;
+  }
+}
+
+.insight-cell {
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+  translate: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &.dim {
+    opacity: 0.2;
+  }
+
+  &.picked {
+    outline: 2px solid var(--foreground-900);
+    outline-offset: 1px;
+  }
+}
+
+// 權重高過全域按鈕的 hover／按下，格子不變色、不位移
+@each $s in s0, s1, s2, s3 {
+  .insight-cell.#{$s},
+  .insight-cell.#{$s}:not(:disabled):hover,
+  .insight-swatch.#{$s} {
+    background-color: var(--map-#{$s});
+    border: none;
+    box-shadow: none;
+  }
+}
+.insight-cell:not(:disabled):active {
+  transform: none;
+}
+
+.insight-cell-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 112px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: var(--fill-color);
+}
+
+.insight-cell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--foreground-900);
+  border-radius: 0;
+}
+
+.insight-status {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  &.s0 {
+    color: var(--text-muted-color);
+  }
+  &.s1 {
+    color: var(--review-text-color);
+  }
+  &.s2,
+  &.s3 {
+    color: var(--primary-text-color);
+  }
+}
+
+.insight-cell-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--foreground-800);
+}
+
+.insight-cell-record {
+  margin-top: auto;
+  font-size: 0.75rem;
+  color: var(--text-muted-color);
+}
+
+.insight-map-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border-radius: 0;
+}
+
+.insight-map-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--foreground-800);
+  }
+
+  > strong {
+    font-size: 1.2rem;
+    line-height: 1.3;
+
+    > small {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted-color);
+    }
+  }
+
+  // 選中的分類：主色框與淺藍底，按下的狀態（同全域 .selected 的寫法）
+  &.active,
+  &.active:not(:disabled):hover {
+    border-color: var(--primary-color);
+    background-color: var(--primary-background-color);
+    box-shadow: 0 0 0 var(--primary-color);
+    transform: translateY(3px);
+  }
+}
+
+.insight-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.insight-map-hint {
+  font-size: 0.75rem;
+  text-align: center;
+  color: var(--text-muted-color);
+}
