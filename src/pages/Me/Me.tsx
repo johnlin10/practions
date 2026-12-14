@@ -268,6 +268,16 @@ function Me(): React.ReactElement {
     [heatmapWeeks, stats.dailyActivity, stats.heatmap],
   )
 
+  // 按住熱力圖滑動時選取手指下的那一天，點錯格子可以直接滑過去微調
+  const scrubHeatmap = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const date = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLElement>('.heatmap-cell')?.dataset.date
+    if (!date || date === selectedCell?.date) return
+    const cell = heatmap.weeks.flat().find((c) => c.date === date)
+    if (cell) setSelectedCell(cell)
+  }
+
   // 開啟修改暱稱彈窗後聚焦輸入框
   useEffect(() => {
     if (!nicknameOpen) return
@@ -685,6 +695,18 @@ function Me(): React.ReactElement {
                             className="heatmap-grid"
                             role="grid"
                             aria-label={`近 ${heatmap.weeks.length} 週每日作答熱力圖`}
+                            onPointerDown={(e) => {
+                              // 由格線接手這次按壓，手指滑到別格也持續收到移動
+                              e.currentTarget.setPointerCapture(e.pointerId)
+                              scrubHeatmap(e)
+                            }}
+                            onPointerMove={(e) => {
+                              // 只在按住時跟著換日，滑鼠單純移過不算
+                              if (
+                                e.currentTarget.hasPointerCapture(e.pointerId)
+                              )
+                                scrubHeatmap(e)
+                            }}
                           >
                             {heatmap.weeks.map((week, wIdx) => (
                               <div
@@ -703,6 +725,7 @@ function Me(): React.ReactElement {
                                     <button
                                       key={cell.date}
                                       type="button"
+                                      data-date={cell.date}
                                       className={`heatmap-cell level-${cell.level}${
                                         cell.isToday ? ' today' : ''
                                       }${

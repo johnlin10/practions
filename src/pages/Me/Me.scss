@@ -534,6 +534,11 @@ h1.me-header {
   grid-template-columns: repeat(var(--hm-weeks, 20), minmax(0, 1fr));
   gap: 3px;
   border-radius: 0;
+  // 按住滑動切換日期：不讓頁面捲動，也不跳出長按選單或選取文字
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .heatmap-col {
