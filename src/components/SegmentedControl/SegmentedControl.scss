@@ -109,4 +109,29 @@
       border-radius: 0 12px 12px 0;
     }
   }
+
+  // 接在列表上方：與下一個元素合成一塊，切換鈕只留上方圓角，共用中間那條邊框
+  &.lg.attached {
+    // 沒選中的選項用列表的框線顏色，接縫才不會一段深一段淺
+    // （含 :hover 的規則會被包進 @media (hover: hover)，手機上不生效，所以拆成兩條）
+    > button:not(.active) {
+      border-color: var(--divider-color);
+    }
+    > button:not(.active):not(:disabled):hover {
+      border-color: var(--border-hover-color);
+    }
+
+    > button:first-child {
+      border-radius: 12px 0 0 0;
+    }
+    > button:last-child {
+      border-radius: 0 12px 0 0;
+    }
+
+    + * {
+      margin-top: -2px;
+      border-top-left-radius: 0;
+      border-top-right-radius: 0;
+    }
+  }
 }

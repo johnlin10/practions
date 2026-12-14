@@ -5,7 +5,7 @@ import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
 import { ADMIN_UID } from '@/data/feedback'
-import { playDetentSound } from '@/utils/sound'
+import { playDetentSound, playFlatSound } from '@/utils/sound'
 import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
@@ -118,6 +118,24 @@ function ScoreTrendChart({
     padTop + innerH
   ).toFixed(1)} L${coords[0].x.toFixed(1)},${(padTop + innerH).toFixed(1)} Z`
 
+  // 點或按住左右滑動圖表任一處，選取水平位置最近的節點
+  const scrubbedRef = useRef(false)
+  const scrub = (
+    e: React.PointerEvent<SVGSVGElement>,
+    sound: boolean,
+  ): void => {
+    if (points.length < 2) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / rect.width) * width
+    const ratio = Math.min(1, Math.max(0, (x - padLeft) / innerW))
+    const index = Math.round(ratio * (points.length - 1))
+    if (index === safeIndex) return
+    setSelectedIndex(index)
+    if (!sound) return
+    scrubbedRef.current = true
+    playFlatSound(index / (points.length - 1))
+  }
+
   return (
     <div className={`trend-chart-wrap${tone === 'review' ? ' review' : ''}`}>
       <div className="trend-chart-plot">
@@ -126,6 +144,21 @@ function ScoreTrendChart({
           viewBox={`0 0 ${width} ${height}`}
           role="img"
           aria-label={`最近 ${points.length} 次${label}正確率走勢，最近一次為 ${points[points.length - 1].score}%`}
+          onPointerDown={(e) => {
+            // 由圖表接手這次按壓，手指滑出圖表也持續收到移動
+            e.currentTarget.setPointerCapture(e.pointerId)
+            scrubbedRef.current = false
+            scrub(e, false)
+          }}
+          onPointerMove={(e) => {
+            // 只在按住時跟著換節點（每換一個發出卡位聲），滑鼠單純移過不算
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e, true)
+          }}
+          onClick={() => {
+            // 單純點一下選取：在 click 發聲，iPhone 第一次觸控也能解鎖音效；滑動過就不重複
+            if (!scrubbedRef.current && points.length > 1)
+              playFlatSound(safeIndex / (points.length - 1))
+          }}
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -165,6 +198,15 @@ function ScoreTrendChart({
             d={areaPath}
             fill={`url(#${gradientId})`}
           />
+          {coords[safeIndex] && (
+            <line
+              className="trend-cursor"
+              x1={coords[safeIndex].x}
+              x2={coords[safeIndex].x}
+              y1={padTop}
+              y2={padTop + innerH}
+            />
+          )}
           <path className="trend-line" d={linePath} />
 
           {coords.map(({ x, y, point }, index) => {
@@ -176,7 +218,6 @@ function ScoreTrendChart({
                 role="button"
                 tabIndex={0}
                 aria-label={`${formatShortDay(point.day)} ${point.subjectName} ${point.score}%`}
-                onClick={() => setSelectedIndex(index)}
                 onFocus={() => setSelectedIndex(index)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -185,8 +226,6 @@ function ScoreTrendChart({
                   }
                 }}
               >
-                {/* 較大的透明點擊區，手機好點 */}
-                <circle className="trend-hit" cx={x} cy={y} r="12" />
                 <circle
                   className="trend-dot"
                   cx={x}
@@ -769,6 +808,7 @@ function Me(): React.ReactElement {
                   <div className="stats-mode-block">
                     <SegmentedControl
                       size="lg"
+                      className="attached"
                       label="切換測驗或練習統計"
                       value={activeModeTab}
                       onChange={setSelectedModeTab}

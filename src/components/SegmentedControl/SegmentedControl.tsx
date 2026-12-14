@@ -13,7 +13,7 @@ interface SegmentedControlProps<T extends string> {
   label: string
   // 大小：sm 為小型篩選器；lg 撐滿整行、選項平分寬度，文字較大
   size?: 'sm' | 'lg'
-  // 額外的 class（外層間距等版面由使用處決定）
+  // 額外的 class（外層間距等版面由使用處決定；lg 加上 attached 可接在列表上方合成一塊）
   className?: string
 }
 

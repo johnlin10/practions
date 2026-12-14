@@ -395,7 +395,6 @@ h1.me-header {
 .stats-mode-block {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   padding-top: 3px;
   border-radius: 0;
 }
@@ -720,6 +719,19 @@ h1.me-header {
   height: auto;
   display: block;
   overflow: visible;
+  cursor: pointer;
+  // 左右滑動用來切換節點，上下滑動仍交給頁面捲動
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+// 目前選中節點的垂直線：用中性灰，主題色調淡後橘色會混成暗紅、看起來像粉紅
+.trend-cursor {
+  stroke: var(--text-muted-color);
+  stroke-width: 1.5;
+  stroke-opacity: 0.5;
 }
 
 .trend-grid-line {
@@ -745,10 +757,6 @@ h1.me-header {
 
 .trend-point {
   cursor: pointer;
-
-  > .trend-hit {
-    fill: transparent;
-  }
 
   > .trend-dot {
     fill: var(--background-color);

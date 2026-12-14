@@ -299,11 +299,16 @@ export function playDetentSound(ratio = 0.5): void {
   })
 }
 
-/** 6a. 平面無框操作（設定列表列、無框關閉鈕、掌握度圓環、調整鈕、遮罩揭開）：極輕氣音輕觸。 */
-export function playFlatSound(): void {
+/**
+ * 6a. 平面無框操作（設定列表列、無框關閉鈕、掌握度圓環、調整鈕、遮罩揭開）：極輕氣音輕觸。
+ * 傳入 ratio（0..1）時依位置微調音高，用於滑動切換圖表節點，同拉桿卡位聲的高低變化
+ */
+export function playFlatSound(ratio?: number): void {
   withAudio((c) => {
-    bodyTone(c, 0, 860, 680, 0.013, 2600, 0.032, 'sine')
-    noiseBurst(c, 0, 0.005, 3200, 2.4, 0.018)
+    const mul =
+      ratio === undefined ? 1 : 0.8 + Math.min(1, Math.max(0, ratio)) * 0.45
+    bodyTone(c, 0, 860 * mul, 680 * mul, 0.013, 2600, 0.032, 'sine')
+    noiseBurst(c, 0, 0.005, 3200 * mul, 2.4, 0.018)
   })
 }
 
@@ -427,7 +432,9 @@ function resolveControlSound(
     const siblings = Array.from(
       control.parentElement?.querySelectorAll<Element>(':scope > button') ?? [],
     )
-    const activeIndex = siblings.findIndex((b) => b.classList.contains('active'))
+    const activeIndex = siblings.findIndex((b) =>
+      b.classList.contains('active'),
+    )
     const targetIndex = siblings.indexOf(control)
     const forward = activeIndex < 0 || targetIndex > activeIndex
     return { control, play: () => playTabSound(forward) }
@@ -618,7 +625,10 @@ export function enableUiSound(): () => void {
       clearPendingTimer()
       const now = performance.now()
       // 點擊 <label> 時瀏覽器會同幀補發一個指向內部 <input> 的合成 click，短時間內直接略過
-      if (current.clickHandledAt !== null && now - current.clickHandledAt < 50) {
+      if (
+        current.clickHandledAt !== null &&
+        now - current.clickHandledAt < 50
+      ) {
         return
       }
       current.clickHandledAt = now
@@ -737,14 +747,7 @@ export function playCompleteSound(passed: boolean): void {
 export function playPerfectSound(): void {
   withAudio((c) => {
     ;[392, 440, 493.88, 523.25, 587.33, 659.25].forEach((f, i) => {
-      marimbaNote(
-        c,
-        f,
-        0.35 + i * 0.12,
-        0.24,
-        0.11 + i * 0.015,
-        0.8 + i * 0.05,
-      )
+      marimbaNote(c, f, 0.35 + i * 0.12, 0.24, 0.11 + i * 0.015, 0.8 + i * 0.05)
     })
     ;[440, 587.33, 739.99].forEach((f, i) => {
       marimbaNote(c, f, 1.18 + i * 0.02, 0.22, 0.16, 1.0)
