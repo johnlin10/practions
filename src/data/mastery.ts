@@ -75,7 +75,7 @@ function collectStreaks(history: readonly HistoryRecord[]) {
   return { streaks, subjects }
 }
 
-/** 已掌握的題號，key 為 `科目/作答方式`。測驗抽題時優先抽還沒掌握的題目。 */
+/** 已掌握的題號，key 為 `科目/作答方式`。隨手練抽題時優先抽還沒掌握的題目。 */
 export function masteredQuestions(
   history: readonly HistoryRecord[],
 ): Map<string, Set<string>> {

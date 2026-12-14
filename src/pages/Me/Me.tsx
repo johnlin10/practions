@@ -1011,9 +1011,10 @@ function Me(): React.ReactElement {
                         const dueCount = dueBySubject.get(item.subjectId) ?? 0
 
                         return (
-                          <div
+                          <SlideLink
                             key={item.subjectId}
-                            className="subject-stat-item"
+                            to={`/me/subject/${item.subjectId}`}
+                            className="subject-stat-item no-style"
                           >
                             <div className="subject-stat-head">
                               <span className="subject-stat-name">
@@ -1024,6 +1025,12 @@ function Me(): React.ReactElement {
                                   {dueCount} 題待複習
                                 </span>
                               )}
+                              <span
+                                className="material-symbols-rounded subject-stat-chevron"
+                                aria-hidden="true"
+                              >
+                                chevron_right
+                              </span>
                             </div>
 
                             {subjectMastery && (
@@ -1082,7 +1089,7 @@ function Me(): React.ReactElement {
                                 )}
                               </div>
                             )}
-                          </div>
+                          </SlideLink>
                         )
                       })}
                     </section>

@@ -1,0 +1,139 @@
+import { analyzeSubject, collectGates, pickWithMemory } from '@/data/insight'
+import { subjects } from '@/data/subjects'
+import type { HistoryRecord } from '@/types'
+
+const ids = subjects.accounting.questions.map((q) => q.id)
+
+const record = (
+  date: string,
+  answers: [string, boolean][],
+  flowMode = 'standard',
+) =>
+  ({
+    id: `${flowMode}-${date}`,
+    subject: {
+      id: 'accounting',
+      name: '會計',
+      baseQuestionType: 'single_choice',
+    },
+    recordType: 'standard',
+    flowMode,
+    date: new Date(date),
+    duration: 0,
+    results: {
+      questionResults: answers.map(([id, correct]) => ({
+        questionId: id,
+        userAnswer: 0,
+        correctAnswer: 0,
+        isCorrect: correct,
+        isUnanswered: false,
+      })),
+    },
+  }) as unknown as HistoryRecord
+
+// 第 from 題起 n 題，答對率約 rate
+const batch = (from: number, n: number, rate: number): [string, boolean][] =>
+  ids.slice(from, from + n).map((id, i) => [id, i < n * rate])
+
+describe('collectGates', () => {
+  it('作答滿 30 題、2 天以上才達到門檻', () => {
+    const oneDay = [record('2026-12-01T10:00', batch(0, 40, 1))]
+    expect(collectGates(oneDay).get('accounting')).toMatchObject({
+      answered: 40,
+      days: 1,
+      unlocked: false,
+    })
+    const twoDays = [...oneDay, record('2026-12-02T10:00', batch(40, 5, 1))]
+    expect(collectGates(twoDays).get('accounting')?.unlocked).toBe(true)
+  })
+})
+
+describe('analyzeSubject', () => {
+  const now = new Date('2026-12-10T20:00')
+
+  it('正確率走勢不算錯題複習', () => {
+    const history = [
+      record('2026-12-01T10:00', batch(0, 50, 0.5)),
+      record('2026-12-05T10:00', batch(50, 50, 0.8)),
+      // 錯題複習全錯，不應該拉低走勢
+      record('2026-12-06T10:00', batch(0, 30, 0), 'review'),
+    ]
+    const insight = analyzeSubject(history, 'accounting', now)!
+    expect(insight.accuracy).toEqual({ recent: 80, previous: 50 })
+    expect(insight.headlines.map((h) => h.kind)).toContain('improving')
+    expect(insight.headlines.map((h) => h.kind)).not.toContain('dropping')
+  })
+
+  it('答得很準時不會只說「剛開始」', () => {
+    const history = [
+      record('2026-12-01T10:00', batch(0, 40, 1)),
+      record('2026-12-02T10:00', batch(40, 20, 1)),
+    ]
+    const insight = analyzeSubject(history, 'accounting', now)!
+    expect(insight.headlines[0].kind).toBe('accurate')
+    // 保底永遠在最後
+    expect(insight.headlines[insight.headlines.length - 1].kind).toMatch(
+      /^fallback/,
+    )
+  })
+
+  it('隔很久回來會先打招呼', () => {
+    const history = [
+      record('2026-10-01T10:00', batch(0, 40, 0.6)),
+      record('2026-12-09T10:00', batch(40, 10, 0.6)),
+    ]
+    const kinds = analyzeSubject(history, 'accounting', now)!.headlines.map(
+      (h) => h.kind,
+    )
+    expect(kinds[0]).toBe('returned')
+  })
+
+  it('還沒做完時，待加強建議隨手練', () => {
+    const history = [
+      record('2026-12-01T10:00', batch(0, 20, 0.7)),
+      record('2026-12-02T10:00', batch(20, 15, 0.7)),
+    ]
+    const weak = analyzeSubject(history, 'accounting', now)!.weaknesses
+    expect(weak.find((w) => w.kind === 'not-covered')).toMatchObject({
+      action: 'practice',
+      actionLabel: '開始隨手練',
+    })
+  })
+
+  it('沒作答過的題庫回傳 null', () => {
+    expect(analyzeSubject([], 'accounting', now)).toBeNull()
+  })
+})
+
+describe('pickWithMemory', () => {
+  const lines = [
+    { kind: 'improving' },
+    { kind: 'stuck' },
+    { kind: 'fallback-start' },
+  ]
+
+  it('同一天維持同一個', () => {
+    const memory = { kind: 'stuck', day: '2026-12-10', times: 1 }
+    expect(pickWithMemory(lines, memory, '2026-12-10').picked?.kind).toBe(
+      'stuck',
+    )
+  })
+
+  it('連續 3 天同一種就換下一個，隔天再換回來', () => {
+    let memory = { kind: 'improving', day: '2026-12-09', times: 3 }
+    const next = pickWithMemory(lines, memory, '2026-12-10')
+    expect(next.picked?.kind).toBe('stuck')
+    memory = next.memory!
+    expect(pickWithMemory(lines, memory, '2026-12-11').picked?.kind).toBe(
+      'improving',
+    )
+  })
+
+  it('只剩保底時照舊顯示', () => {
+    const memory = { kind: 'improving', day: '2026-12-09', times: 5 }
+    const only = [{ kind: 'improving' }, { kind: 'fallback-start' }]
+    expect(pickWithMemory(only, memory, '2026-12-10').picked?.kind).toBe(
+      'improving',
+    )
+  })
+})

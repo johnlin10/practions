@@ -12,6 +12,7 @@ import SingleHistory from './pages/History/ui/SingleHistory'
 import Settings from './pages/Settings/Settings'
 import Me from './pages/Me/Me'
 import MyReports from './pages/MyReports/MyReports'
+import SubjectInsight from './pages/SubjectInsight/SubjectInsight'
 import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
 import Guide from './pages/Guide/Guide'
@@ -74,6 +75,7 @@ export const router = createBrowserRouter(
           ],
         },
         { path: '/me', element: <Me /> },
+        { path: '/me/subject/:subjectId', element: <SubjectInsight /> },
         { path: MY_REPORTS_PATH, element: <MyReports /> },
         { path: '/settings', element: <Settings /> },
         // 管理員頁面另外打包，一般同學不會下載

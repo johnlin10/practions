@@ -820,10 +820,19 @@ h1.me-header {
 }
 
 .subject-stat-name {
+  flex: 1;
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--foreground-900);
   min-width: 0;
+}
+
+// 點進題庫分析
+.subject-stat-chevron {
+  flex-shrink: 0;
+  margin-right: -4px;
+  font-size: 1.25rem;
+  color: var(--text-muted-color);
 }
 
 .subject-due-badge {

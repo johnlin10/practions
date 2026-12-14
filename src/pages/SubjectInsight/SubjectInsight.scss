@@ -1,0 +1,218 @@
+// 題庫分析頁。圓角分層：區塊 16px > 區塊內的卡片與列 12px > 列裡的按鈕 8px
+.insight-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 120px;
+}
+
+.insight-subtitle {
+  margin-top: -8px;
+  font-size: 0.85rem;
+  color: var(--text-muted-color);
+}
+
+.insight-empty {
+  padding: 32px 0;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--text-muted-color);
+}
+
+// ── 概覽 ──
+.insight-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 16px;
+  border: 2px solid var(--divider-color);
+  border-radius: 16px;
+}
+
+.insight-headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 0;
+}
+
+.insight-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary-text-color);
+}
+
+.insight-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--foreground-900);
+}
+
+.insight-detail {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted-color);
+}
+
+.insight-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  border-radius: 0;
+}
+
+.insight-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--fill-color);
+
+  > span {
+    font-size: 0.75rem;
+    color: var(--text-muted-color);
+  }
+
+  > strong {
+    font-size: 1.25rem;
+    line-height: 1.25;
+    color: var(--foreground-900);
+    font-variant-numeric: tabular-nums;
+
+    > small {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted-color);
+    }
+  }
+
+  > small {
+    font-size: 0.7rem;
+    color: var(--text-muted-color);
+
+    &.up {
+      font-weight: 700;
+      color: var(--primary-text-color);
+    }
+  }
+}
+
+// ── 強項／待加強 ──
+.insight-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 0;
+}
+
+.insight-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+
+  &.strength {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--primary-background-color);
+    color: var(--foreground-900);
+
+    > .insight-tag {
+      background-color: var(--primary-color);
+    }
+  }
+
+  &.weakness {
+    background-color: var(--review-background-color);
+    color: var(--foreground-900);
+
+    .insight-tag {
+      background-color: var(--review-dark-color);
+    }
+  }
+}
+
+.insight-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 0;
+}
+
+.insight-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text-white);
+}
+
+.insight-advice {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--foreground-800);
+}
+
+.insight-action {
+  width: 100%;
+  min-height: 40px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  color: var(--review-text-color);
+  border-color: var(--review-color);
+  box-shadow: 0 3px 0 var(--review-color);
+}
+
+// ── 還沒達到門檻（不用鎖頭：只是資料還不夠） ──
+.insight-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background-color: var(--primary-background-color);
+}
+
+.insight-gate-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--primary-text-color);
+
+  > .material-symbols-rounded {
+    flex-shrink: 0;
+    font-size: 1.2rem;
+  }
+}
+
+.insight-gate-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: var(--primary-card-color);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: 8px;
+    background-color: var(--primary-color);
+  }
+}
+
+.insight-gate-note {
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--foreground-800);
+}

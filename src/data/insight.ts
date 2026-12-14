@@ -1,0 +1,551 @@
+/**
+ * 題庫分析：從作答紀錄算出單一題庫的概覽洞察（一句話總結、三格數字、強項、待加強與建議）
+ *
+ * 洞察 = 訊號 + 句型：每種訊號有觸發條件，成立的依優先順序排好，畫面取第一個。
+ * 同一種連續出現太多天就換下一個（pickWithMemory），每種有兩種說法依日期輪替。
+ * 全部在本機從紀錄計算，不增加雲端讀寫。
+ */
+import { useSyncExternalStore } from 'react'
+import type { HistoryRecord } from '@/types'
+import type { SubjectConfig } from '@/types/quiz-flows'
+import { QUESTION_TYPE_LABELS } from '@/types/questions'
+import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
+import { deriveFromHistory } from '@/data/historyStore'
+import { findSubject } from '@/data/subjects'
+import {
+  collectMastery,
+  masteredQuestions,
+  masteryPercent,
+  modesOf,
+} from '@/data/mastery'
+import {
+  REMOVE_AFTER,
+  answeredInOrder,
+  collectWrongQuestions,
+  dayOf,
+  dueToday,
+  type AnsweredEvent,
+} from '@/data/wrongQuestions'
+
+// 門檻：作答滿 30 題、在 2 個以上不同的日子作答過，分析才有參考價值
+export const MIN_ANSWERED = 30
+export const MIN_DAYS = 2
+
+// 正確率走勢：比較最近 50 題與前 50 題（只算測驗與隨手練）
+const TREND_WINDOW = 50
+// 同一種洞察連續出現幾天後換下一個
+const MAX_REPEAT_DAYS = 3
+// 依題型（作答方式）比較時，每種至少要做過幾題
+const MIN_GROUP_ANSWERED = 15
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+export interface InsightGate {
+  answered: number
+  days: number
+  unlocked: boolean
+}
+
+/** 下一步按鈕：錯題複習、這個題庫的隨手練、PVQC 測驗（選作答方式） */
+export type InsightAction = 'review' | 'practice' | 'pvqc'
+
+export interface InsightLine {
+  kind: string
+  title: string
+  detail?: string
+  advice?: string
+  action?: InsightAction
+  actionLabel?: string
+}
+
+export interface SubjectInsight {
+  subject: SubjectConfig
+  gate: InsightGate
+  /** PVQC 以「字」計，其他以「題」計 */
+  unit: '題' | '字'
+  mastery: { percent: number; weekGain: number; unit: '題' | '項' }
+  accuracy: { recent: number | null; previous: number | null }
+  done: number
+  bankSize: number
+  /** 依優先順序排好的候選，畫面用 pickWithMemory 決定顯示哪一個 */
+  headlines: InsightLine[]
+  strengths: InsightLine[]
+  weaknesses: InsightLine[]
+}
+
+const isFallback = (kind: string): boolean => kind.startsWith('fallback')
+
+/** 兩種說法依日期輪替：同一天固定，隔天換另一種。 */
+function variant(options: string[], today: string): string {
+  const day = Math.floor(new Date(today).getTime() / DAY_MS)
+  return options[Math.abs(day) % options.length]
+}
+
+const accuracyOf = (events: readonly AnsweredEvent[]): number | null =>
+  events.length
+    ? Math.round(
+        (events.filter((e) => e.isCorrect).length / events.length) * 100,
+      )
+    : null
+
+/** 題型或作答方式的名稱（PVQC 用「測驗一：寫」，其他用「單選題」） */
+function groupName(subject: SubjectConfig, event: AnsweredEvent): string {
+  if (event.mode !== 'standard')
+    return QUIZ_MODES[event.mode].name.replace('PVQC ', '')
+  const question = subject.questions.find((q) => q.id === event.questionId)
+  return question ? QUESTION_TYPE_LABELS[question.type] : ''
+}
+
+/** 各題庫是否達到分析門檻（個人中心的題庫列表用）。 */
+export function collectGates(
+  history: readonly HistoryRecord[],
+): Map<string, InsightGate> {
+  const counts = new Map<string, { answered: number; days: Set<string> }>()
+  for (const event of answeredInOrder(history)) {
+    let entry = counts.get(event.subject.id)
+    if (!entry)
+      counts.set(event.subject.id, (entry = { answered: 0, days: new Set() }))
+    entry.answered++
+    entry.days.add(dayOf(event.date))
+  }
+  const gates = new Map<string, InsightGate>()
+  for (const [id, { answered, days }] of counts) {
+    gates.set(id, {
+      answered,
+      days: days.size,
+      unlocked: answered >= MIN_ANSWERED && days.size >= MIN_DAYS,
+    })
+  }
+  return gates
+}
+
+const gates = deriveFromHistory(collectGates)
+
+/** 各題庫的分析門檻（紀錄變動時自動重新計算）。 */
+export function useInsightGates(): Map<string, InsightGate> {
+  return useSyncExternalStore(gates.subscribe, gates.get)
+}
+
+/**
+ * 算出單一題庫的洞察；沒作答過或題庫不存在時回傳 null。
+ * 沒達到門檻時仍回傳 gate，畫面只顯示還差多少。
+ */
+export function analyzeSubject(
+  history: readonly HistoryRecord[],
+  subjectId: string,
+  now = new Date(),
+): SubjectInsight | null {
+  const subject = findSubject(subjectId)
+  if (!subject) return null
+  const past = history.filter((r) => new Date(r.date) <= now)
+  const events = [...answeredInOrder(past)].filter(
+    (e) => e.subject.id === subjectId,
+  )
+  if (!events.length) return null
+
+  const today = dayOf(now)
+  const days = [...new Set(events.map((e) => dayOf(e.date)))].sort()
+  const gate: InsightGate = {
+    answered: events.length,
+    days: days.length,
+    unlocked: events.length >= MIN_ANSWERED && days.length >= MIN_DAYS,
+  }
+  const isVocabulary = subject.baseQuestionType === 'vocabulary'
+  const unit = isVocabulary ? '字' : '題'
+  const bankSize = subject.questions.length
+  const done = new Set(events.map((e) => e.questionId)).size
+
+  // 掌握度與本週新記住（PVQC 一項 = 單字 × 作答方式）
+  const mastery = collectMastery(past).get(subjectId)
+  const weekAgo = new Date(now.getTime() - 7 * DAY_MS)
+  const masteryWeekAgo = collectMastery(
+    past.filter((r) => new Date(r.date) <= weekAgo),
+  ).get(subjectId)
+  const masteredCount = mastery?.mastered ?? 0
+  const percent = mastery ? masteryPercent(mastery) : 0
+  const weekGain = Math.max(0, masteredCount - (masteryWeekAgo?.mastered ?? 0))
+
+  // 正確率走勢只算測驗與隨手練：錯題複習只出答錯過的題目，算進來會一直像在退步
+  const trendEvents = [
+    ...answeredInOrder(past.filter((r) => r.flowMode !== 'review')),
+  ].filter((e) => e.subject.id === subjectId)
+  const recentEvents = trendEvents.slice(-TREND_WINDOW)
+  const previousEvents = trendEvents.slice(-2 * TREND_WINDOW, -TREND_WINDOW)
+  const recent = accuracyOf(recentEvents)
+  const previous =
+    previousEvents.length >= TREND_WINDOW ? accuracyOf(previousEvents) : null
+  const delta = recent !== null && previous !== null ? recent - previous : 0
+
+  // 每題（題目＋作答方式）第一次作答、答錯次數
+  const firstTry = new Map<string, boolean>()
+  const recentFirstTimes = new Set<number>()
+  events.forEach((e, i) => {
+    const key = `${e.questionId}/${e.mode}`
+    if (!firstTry.has(key)) {
+      firstTry.set(key, e.isCorrect)
+      recentFirstTimes.add(i)
+    }
+  })
+  const lastWindowStart = Math.max(0, events.length - TREND_WINDOW)
+  const newShare =
+    [...recentFirstTimes].filter((i) => i >= lastWindowStart).length /
+    Math.min(TREND_WINDOW, events.length)
+  const firstTryRate =
+    [...firstTry.values()].filter(Boolean).length / firstTry.size
+
+  let bestStreak = 0
+  let streak = 0
+  for (const e of events) {
+    streak = e.isCorrect ? streak + 1 : 0
+    bestStreak = Math.max(bestStreak, streak)
+  }
+
+  // 錯題：答錯後還沒記住的、答錯 3 次以上的、今天可以複習的
+  const wrongGroups = collectWrongQuestions(past)
+  const wrongItems =
+    wrongGroups
+      .find((g) => g.subject.id === subjectId)
+      ?.items.filter((item) => item.streak.count < REMOVE_AFTER) ?? []
+  const stuck = wrongItems.filter((item) => item.wrongCount >= 3).length
+  const dueCount =
+    dueToday(wrongGroups, now).find((g) => g.subject.id === subjectId)?.items
+      .length ?? 0
+
+  // 答錯過、後來記住的
+  const mastered = masteredQuestions(past)
+  const everWrong = new Set(
+    events.filter((e) => !e.isCorrect).map((e) => `${e.mode}/${e.questionId}`),
+  )
+  const recovered = [...everWrong].filter((key) => {
+    const [mode, questionId] = key.split('/')
+    return mastered.get(`${subjectId}/${mode}`)?.has(questionId)
+  }).length
+
+  // 依題型（PVQC 依作答方式）比較正確率
+  const groups = new Map<string, AnsweredEvent[]>()
+  for (const e of events) {
+    const name = groupName(subject, e)
+    const list = groups.get(name)
+    if (list) list.push(e)
+    else groups.set(name, [e])
+  }
+  const ranked = [...groups]
+    .filter(([, list]) => list.length >= MIN_GROUP_ANSWERED)
+    .map(([name, list]) => ({ name, accuracy: accuracyOf(list) ?? 0 }))
+    .sort((a, b) => a.accuracy - b.accuracy)
+  const weakest = ranked.length >= 2 ? ranked[0] : null
+  const strongest = ranked.length >= 2 ? ranked[ranked.length - 1] : null
+  const groupGap =
+    weakest && strongest ? strongest.accuracy - weakest.accuracy : 0
+  const untriedModes = isVocabulary
+    ? modesOf(subject).filter((mode) => !events.some((e) => e.mode === mode))
+    : []
+
+  // 這次和上次練習隔了 14 天以上，回來後 3 天內
+  const lastDay = days[days.length - 1]
+  const gapDays =
+    days.length >= 2
+      ? Math.round(
+          (new Date(lastDay).getTime() -
+            new Date(days[days.length - 2]).getTime()) /
+            DAY_MS,
+        )
+      : 0
+  const returned =
+    gapDays >= 14 && (now.getTime() - new Date(lastDay).getTime()) / DAY_MS < 3
+
+  const left = Math.max(0, bankSize - done)
+  // 今天有錯題可以複習才建議錯題複習，沒有的話改建議隨手練
+  const practiceAction = {
+    action: 'practice',
+    actionLabel: '開始隨手練',
+  } as const
+  const reviewAction =
+    dueCount > 0
+      ? ({ action: 'review', actionLabel: '做錯題複習' } as const)
+      : practiceAction
+  const reviewAdvice = (what: string): string =>
+    dueCount > 0
+      ? `先做一次錯題複習，${what}`
+      : '今天的錯題都複習過了，可以用隨手練多做幾題，明天再複習。'
+  const v = (options: string[]): string => variant(options, today)
+
+  // 一句話總結：正面、中性的在前，需要加強的留給「待加強」
+  const headlines: InsightLine[] = []
+  if (percent >= 100)
+    headlines.push({
+      kind: 'all-mastered',
+      title: v(['整個題庫都記住了', '這個題庫全部記住了']),
+      detail:
+        '記住的題目之後偶爾還會出現，確認你沒忘；答錯的話會回到錯題複習。',
+    })
+  if (returned)
+    headlines.push({
+      kind: 'returned',
+      title: v([`歡迎回來，隔了 ${gapDays} 天`, '好久不見，又回來練了']),
+      detail: '先從答錯過的題目開始，最快找回手感。',
+    })
+  if (delta >= 10)
+    headlines.push({
+      kind: 'improving',
+      title: v(['最近越答越準', '正確率明顯進步了']),
+      detail: `測驗和隨手練的正確率，從 ${previous}% 進步到 ${recent}%。`,
+    })
+  if (weekGain >= 5)
+    headlines.push({
+      kind: 'week-gain',
+      title: v([
+        `這週多記住 ${weekGain} ${isVocabulary ? '項' : '題'}`,
+        `這週又記住了 ${weekGain} ${isVocabulary ? '項' : '題'}`,
+      ]),
+      detail: `目前已經記住 ${percent}%。`,
+    })
+  if (percent >= 80 && percent < 100) {
+    const remain = (mastery?.total ?? 0) - masteredCount
+    const remainUnit = isVocabulary ? '項' : '題'
+    headlines.push({
+      kind: 'almost-done',
+      title: v([
+        `只差 ${remain} ${remainUnit}就全部記住了`,
+        `剩下 ${remain} ${remainUnit}，快完成了`,
+      ]),
+      detail: '隨手練會優先出還沒記住的題目，多練幾次就能補齊。',
+    })
+  }
+  if (recent !== null && recent >= 90 && percent < 80)
+    headlines.push({
+      kind: 'accurate',
+      title: v([`最近答對 ${recent}%，基礎很穩`, '最近幾乎都答對']),
+      detail: `再多練幾天，這些${isVocabulary ? '字' : '題目'}就會一個個記住。`,
+    })
+  if (delta <= -10)
+    headlines.push(
+      newShare >= 0.5
+        ? {
+            kind: 'new-questions',
+            title: `最近做了很多新${isVocabulary ? '單字' : '題目'}`,
+            detail: '第一次做的比較多，正確率暫時低一點很正常。',
+          }
+        : {
+            kind: 'dropping',
+            title: v(['有些做過的題目又忘了', '最近有幾題又答錯了']),
+            detail: `正確率從 ${previous}% 降到 ${recent}%，先複習答錯過的題目。`,
+          },
+    )
+  if (weakest && groupGap >= 15)
+    headlines.push({
+      kind: 'weak-group',
+      title: v([
+        `${weakest.name}是你最常失分的地方`,
+        `${weakest.name}還需要多練習`,
+      ]),
+      detail: `${weakest.name}正確率 ${weakest.accuracy}%，${strongest!.name} ${strongest!.accuracy}%。`,
+    })
+  if (stuck >= 3)
+    headlines.push({
+      kind: 'stuck',
+      title: v([
+        `有 ${stuck} ${unit}一直答錯`,
+        `有 ${stuck} ${unit}特別容易答錯`,
+      ]),
+      detail: '錯題複習會反覆出這些題目，直到你在不同天都答對。',
+    })
+  if (done / bankSize < 0.5)
+    headlines.push({
+      kind: 'not-covered',
+      title: v([`還有 ${left} ${unit}沒做過`, '這個題庫還有一大半沒碰過']),
+      detail: '隨手練會優先出還沒記住的題目，沒做過的也算在內。',
+    })
+  const summary = `正確率 ${recent ?? accuracyOf(events)}%，做過 ${done} ${unit}。`
+  headlines.push(
+    percent < 30
+      ? {
+          kind: 'fallback-start',
+          title: v([
+            `已經記住 ${masteredCount} ${isVocabulary ? '項' : '題'}，好的開始`,
+            `起步了，已經記住 ${masteredCount} ${isVocabulary ? '項' : '題'}`,
+          ]),
+          detail: summary,
+        }
+      : {
+          kind: 'fallback-progress',
+          title: v([
+            `已經記住 ${Math.floor(percent / 10)} 成`,
+            `記住的超過 ${Math.floor(percent / 10)} 成了`,
+          ]),
+          detail: summary,
+        },
+  )
+
+  // 強項：取第一個成立的
+  const strengths: InsightLine[] = []
+  if (strongest && groupGap >= 10)
+    strengths.push({
+      kind: 'strong-group',
+      title: `${strongest.name}正確率 ${strongest.accuracy}%`,
+    })
+  if (recovered >= 10)
+    strengths.push({
+      kind: 'recovered',
+      title: `曾經答錯的${isVocabulary ? '字' : '題目'}，已經有 ${recovered} ${isVocabulary ? '項' : '題'}練到記住了`,
+    })
+  if (firstTryRate >= 0.6)
+    strengths.push({
+      kind: 'first-try',
+      title: `第一次做就答對的有 ${Math.floor(firstTryRate * 10)} 成`,
+    })
+  if (bestStreak >= 10)
+    strengths.push({ kind: 'streak', title: `最多連續答對 ${bestStreak} 題` })
+
+  // 待加強：附上建議與下一步
+  const weaknesses: InsightLine[] = []
+  if (weakest && groupGap >= 15)
+    weaknesses.push({
+      kind: 'weak-group',
+      title: `${weakest.name}正確率 ${weakest.accuracy}%`,
+      advice: reviewAdvice(`答錯的${weakest.name}會一起出現。`),
+      ...reviewAction,
+    })
+  if (untriedModes.length) {
+    const mode = QUIZ_MODES[untriedModes[0] as QuizModeId]
+    const name = mode.name.replace('PVQC ', '')
+    weaknesses.push({
+      kind: 'untried-mode',
+      title: `還沒練過${name}（${mode.description}）`,
+      advice: `PVQC 測驗選「自訂測驗」並勾選${name.split('：')[0]}，換個方式練這些單字。`,
+      action: 'pvqc',
+      actionLabel: '去 PVQC 測驗',
+    })
+  }
+  if (wrongItems.length >= 10 && dueCount > 0)
+    weaknesses.push({
+      kind: 'wrong-pending',
+      title: `有 ${wrongItems.length} ${isVocabulary ? '項' : '題'}答錯後還沒記住`,
+      advice: reviewAdvice('把這些題目練熟。'),
+      ...reviewAction,
+    })
+  if (stuck >= 3)
+    weaknesses.push({
+      kind: 'stuck',
+      title: `有 ${stuck} ${unit}答錯 3 次以上`,
+      advice: reviewAdvice('每題作答後看清楚正確答案，比較不會一直選錯。'),
+      ...reviewAction,
+    })
+  if (done / bankSize < 0.5)
+    weaknesses.push({
+      kind: 'not-covered',
+      title: `還有 ${left} ${unit}沒做過`,
+      advice: '用隨手練多做幾題，會優先出還沒記住的題目，沒做過的也算在內。',
+      ...practiceAction,
+    })
+
+  return {
+    subject,
+    gate,
+    unit,
+    mastery: {
+      percent,
+      weekGain,
+      unit: isVocabulary ? '項' : '題',
+    },
+    accuracy: { recent, previous },
+    done,
+    bankSize,
+    headlines,
+    strengths,
+    weaknesses,
+  }
+}
+
+export interface ShownMemory {
+  kind: string
+  day: string
+  times: number
+}
+
+/**
+ * 從候選中挑要顯示的一個，並更新記錄：
+ * 同一天維持同一個；同一種連續出現 MAX_REPEAT_DAYS 天後，換下一個成立的（保底不算）。
+ */
+export function pickWithMemory<T extends { kind: string }>(
+  candidates: readonly T[],
+  memory: ShownMemory | undefined,
+  today: string,
+): { picked: T | null; memory: ShownMemory | undefined } {
+  if (!candidates.length) return { picked: null, memory }
+  if (memory?.day === today) {
+    const same = candidates.find((c) => c.kind === memory.kind)
+    if (same) return { picked: same, memory }
+  }
+  let picked = candidates[0]
+  const others = candidates.slice(1).filter((c) => !isFallback(c.kind))
+  if (
+    memory?.kind === picked.kind &&
+    memory.times >= MAX_REPEAT_DAYS &&
+    others.length
+  )
+    picked = others[0]
+  const times =
+    memory?.kind === picked.kind && memory.day !== today ? memory.times + 1 : 1
+  return { picked, memory: { kind: picked.kind, day: today, times } }
+}
+
+// 每個題庫上次顯示了哪一種（只存在這台裝置）
+const MEMORY_KEY = 'practions-insight-shown'
+
+type MemorySlot = 'headline' | 'strength' | 'weakness'
+type MemoryStore = Record<string, Partial<Record<MemorySlot, ShownMemory>>>
+
+function readMemory(): MemoryStore {
+  try {
+    return JSON.parse(localStorage.getItem(MEMORY_KEY) ?? '{}') as MemoryStore
+  } catch {
+    return {}
+  }
+}
+
+export interface ShownInsight {
+  headline: InsightLine | null
+  strength: InsightLine | null
+  weakness: InsightLine | null
+}
+
+/**
+ * 決定這次顯示的總結、強項與待加強，並記下來（同一天重開不會換）。
+ * 強項、待加強不重複標題講過的事。
+ */
+export function chooseShown(
+  insight: SubjectInsight,
+  now = new Date(),
+): ShownInsight {
+  const today = dayOf(now)
+  const store = readMemory()
+  const slot = store[insight.subject.id] ?? {}
+  const head = pickWithMemory(insight.headlines, slot.headline, today)
+  const notHead = (line: InsightLine) => line.kind !== head.picked?.kind
+  const strength = pickWithMemory(
+    insight.strengths.filter(notHead),
+    slot.strength,
+    today,
+  )
+  const weakness = pickWithMemory(
+    insight.weaknesses.filter(notHead),
+    slot.weakness,
+    today,
+  )
+  store[insight.subject.id] = {
+    headline: head.memory,
+    strength: strength.memory,
+    weakness: weakness.memory,
+  }
+  try {
+    localStorage.setItem(MEMORY_KEY, JSON.stringify(store))
+  } catch {
+    // 無痕模式等存不了就算了，只是少了換句的記憶
+  }
+  return {
+    headline: head.picked,
+    strength: strength.picked,
+    weakness: weakness.picked,
+  }
+}
