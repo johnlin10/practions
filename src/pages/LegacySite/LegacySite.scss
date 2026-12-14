@@ -1,0 +1,75 @@
+// 舊網址的搬家畫面：置中的單欄，寬度同一般頁面
+.legacy-site {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  // 垂直置中，下方多留 12dvh 讓整體略偏上
+  justify-content: center;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 32px) 24px
+    calc(env(safe-area-inset-bottom) + 32px + 12dvh);
+  text-align: center;
+  color: var(--text-color);
+
+  > .legacy-site-logo {
+    width: 72px;
+    height: 72px;
+    margin-bottom: 24px;
+    color: var(--primary-color);
+  }
+
+  > h1 {
+    font-size: 1.5rem;
+    color: var(--foreground-900);
+  }
+
+  > p {
+    margin-top: 12px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+
+    > strong {
+      color: var(--foreground-900);
+    }
+  }
+}
+
+.legacy-site-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  margin-top: 32px;
+
+  > button {
+    gap: 6px;
+    padding: 10px 12px;
+    // 撐滿全寬的獨立按鈕：同列表的 12px（全域 button 是 6px）
+    border-radius: 12px;
+
+    > span {
+      font-size: 1.2rem;
+    }
+
+    // 同轉移教學頁的主要按鈕（Transfer.scss 的 .transfer-button.primary）
+    &.primary {
+      font-weight: 600;
+      color: var(--text-white);
+      background-color: var(--primary-color);
+      border-color: var(--primary-dark-color);
+      box-shadow: 0 3px 0 var(--primary-dark-color);
+
+      &:not(:disabled):hover {
+        background-color: var(--primary-dark-color);
+        border-color: var(--primary-darker-color);
+        box-shadow: 0 3px 0 var(--primary-darker-color);
+      }
+
+      &:not(:disabled):active {
+        box-shadow: 0 0 0 var(--primary-darker-color);
+      }
+    }
+  }
+}

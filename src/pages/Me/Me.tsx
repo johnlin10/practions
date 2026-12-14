@@ -11,7 +11,6 @@ import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import {
   NICKNAME_MAX_LENGTH,
-  isLegacySite,
   resolveAccountName,
   signIn,
   updateNickname,
@@ -31,7 +30,6 @@ import { masteryPercent, useMastery } from '@/data/mastery'
 import { dueToday, useWrongQuestions } from '@/data/wrongQuestions'
 import { useNewVersion } from '@/utils/serviceWorker'
 import { showAlert } from '@/utils/dialog'
-import { TRANSFER_PATH } from '@/pages/Transfer/meta'
 
 const SYNC_LABELS = {
   synced: { icon: 'check', label: '已同步' },
@@ -437,61 +435,36 @@ function Me(): React.ReactElement {
             <div className="stats-empty-card">
               <p>正在確認登入狀態…</p>
             </div>
-          ) : !signedIn || isLegacySite ? (
+          ) : !signedIn ? (
             <>
               <div className="stats-empty-card">
                 <span
                   className="material-symbols-rounded stats-empty-icon"
                   aria-hidden="true"
                 >
-                  {isLegacySite ? 'swap_horiz' : 'bar_chart'}
+                  bar_chart
                 </span>
-                <h2>
-                  {isLegacySite ? '請前往新網址登入' : '登入查看學習統計'}
-                </h2>
+                <h2>登入查看學習統計</h2>
                 <p>
-                  {isLegacySite
-                    ? '登入與個人學習統計只在新網址 practions.app 提供，請先轉移測驗紀錄。'
-                    : '使用 Google 帳號登入後，測驗紀錄會自動同步到雲端，並顯示每日活躍熱力圖、測驗分數走勢與各題庫表現。'}
+                  使用 Google
+                  帳號登入後，測驗紀錄會自動同步到雲端，並顯示每日活躍熱力圖、測驗分數走勢與各題庫表現。
                 </p>
                 <div className="stats-empty-actions">
-                  {isLegacySite ? (
-                    <>
-                      <button
-                        type="button"
-                        className="stats-primary-btn"
-                        onClick={() => slideTo(TRANSFER_PATH)}
-                      >
-                        如何轉移資料
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          window.open('https://practions.app', '_blank')
-                        }
-                      >
-                        前往 practions.app
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className="me-google-btn"
-                      disabled={authBusy}
-                      onClick={() => void handleSignIn()}
-                    >
-                      <GoogleIcon />
-                      使用 Google 登入
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    className="me-google-btn"
+                    disabled={authBusy}
+                    onClick={() => void handleSignIn()}
+                  >
+                    <GoogleIcon />
+                    使用 Google 登入
+                  </button>
                 </div>
-                {!isLegacySite && (
-                  <p className="me-guest-terms">
-                    登入即表示同意
-                    <SlideLink to="/settings/terms">服務條款</SlideLink>與
-                    <SlideLink to="/settings/privacy">隱私權政策</SlideLink>。
-                  </p>
-                )}
+                <p className="me-guest-terms">
+                  登入即表示同意
+                  <SlideLink to="/settings/terms">服務條款</SlideLink>與
+                  <SlideLink to="/settings/privacy">隱私權政策</SlideLink>。
+                </p>
                 {auth.error && <p className="me-auth-error">{auth.error}</p>}
               </div>
             </>

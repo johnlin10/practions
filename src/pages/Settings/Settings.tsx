@@ -9,7 +9,7 @@ import { showAlert, showConfirm } from '@/utils/dialog'
 import { applyUpdate, useNewVersion } from '@/utils/serviceWorker'
 import { GUIDE_PATH } from '@/pages/Guide/meta'
 import { INSTALL_PATH } from '@/pages/Install/meta'
-import { TRANSFER_PATH } from '@/pages/Transfer/meta'
+import { TRANSFER_PATH, MOVE_PATH } from '@/pages/Transfer/meta'
 import { LEARNING_PATH } from '@/pages/Learning/meta'
 import {
   getSystemTheme,
@@ -422,6 +422,27 @@ function Settings(): React.ReactElement {
                   swap_horiz
                 </span>
                 如何轉移資料
+              </p>
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
+                chevron_right
+              </span>
+            </button>
+            <button
+              type="button"
+              className="settings-list-group-item action"
+              onClick={() => slideTo(MOVE_PATH)}
+            >
+              <p>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  move_up
+                </span>
+                從舊網址搬過來
               </p>
               <span
                 className="material-symbols-rounded icon"

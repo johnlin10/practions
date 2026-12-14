@@ -20,6 +20,9 @@ import {
   TRANSFER_LEGACY_PATH,
   TRANSFER_TITLE,
   TRANSFER_DESCRIPTION,
+  MOVE_PATH,
+  MOVE_TITLE,
+  MOVE_DESCRIPTION,
 } from './src/pages/Transfer/meta'
 import {
   LEARNING_PATH,
@@ -115,6 +118,7 @@ const PAGES: {
     title: TRANSFER_TITLE,
     description: TRANSFER_DESCRIPTION,
   },
+  { path: MOVE_PATH, title: MOVE_TITLE, description: MOVE_DESCRIPTION },
   {
     path: LEARNING_PATH,
     legacyPath: LEARNING_LEGACY_PATH,

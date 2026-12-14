@@ -27,7 +27,11 @@ import Terms from './pages/Legal/Terms'
 // data
 import { GUIDE_PATH } from './pages/Guide/meta'
 import { INSTALL_PATH, INSTALL_LEGACY_PATH } from './pages/Install/meta'
-import { TRANSFER_PATH, TRANSFER_LEGACY_PATH } from './pages/Transfer/meta'
+import {
+  TRANSFER_PATH,
+  TRANSFER_LEGACY_PATH,
+  MOVE_PATH,
+} from './pages/Transfer/meta'
 import { LEARNING_PATH, LEARNING_LEGACY_PATH } from './pages/Learning/meta'
 import { LEGACY_SUBJECTS } from './data/subjects'
 import { MY_REPORTS_PATH } from './data/feedback'
@@ -92,7 +96,8 @@ export const router = createBrowserRouter(
         { path: '/settings/stats', element: <Navigate to="/me" replace /> },
         { path: GUIDE_PATH, element: <Guide /> },
         { path: INSTALL_PATH, element: <Install /> },
-        { path: TRANSFER_PATH, element: <Transfer /> },
+        { path: TRANSFER_PATH, element: <Transfer variant="phone" /> },
+        { path: MOVE_PATH, element: <Transfer variant="move" /> },
         { path: LEARNING_PATH, element: <Learning /> },
         // 搬到使用指南前的網址（書籤、分享連結）
         ...[

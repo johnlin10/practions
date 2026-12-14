@@ -6,9 +6,10 @@ import { router } from '@/router'
 import { RouterProvider } from 'react-router-dom'
 import { QuizProvider } from '@/context/QuizContext'
 import ErrorBoundary from '@/components/ErrorBoundary/ErrorBoundary'
+import LegacySite from '@/pages/LegacySite/LegacySite'
 import { initTheme } from '@/utils/theme'
 import { initFontSize } from '@/utils/fontSize'
-import { initAuth } from '@/data/authStore'
+import { initAuth, isLegacySite } from '@/data/authStore'
 import { registerServiceWorker } from '@/utils/serviceWorker'
 
 initTheme()
@@ -25,9 +26,17 @@ const root = ReactDOM.createRoot(rootElement)
 root.render(
   <React.StrictMode>
     <ErrorBoundary>
-      <QuizProvider>
-        <RouterProvider router={router} future={{ v7_startTransition: true }} />
-      </QuizProvider>
+      {/* 舊網址停用：所有頁面都換成搬家畫面，只保留匯出測驗紀錄 */}
+      {isLegacySite ? (
+        <LegacySite />
+      ) : (
+        <QuizProvider>
+          <RouterProvider
+            router={router}
+            future={{ v7_startTransition: true }}
+          />
+        </QuizProvider>
+      )}
     </ErrorBoundary>
   </React.StrictMode>,
 )

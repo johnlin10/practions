@@ -2,7 +2,7 @@ import React from 'react'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import './Guide.scss'
 import { INSTALL_PATH } from '../Install/meta'
-import { TRANSFER_PATH } from '../Transfer/meta'
+import { TRANSFER_PATH, MOVE_PATH } from '../Transfer/meta'
 import { LEARNING_PATH } from '../Learning/meta'
 import { GUIDE_TITLE, GUIDE_DESCRIPTION } from './meta'
 import { usePageMeta } from '@/hooks/usePageMeta'
@@ -19,7 +19,13 @@ const GUIDES = [
     path: TRANSFER_PATH,
     icon: 'swap_horiz',
     title: '如何轉移資料',
-    text: '把舊網址或舊手機的測驗紀錄搬過來。',
+    text: '換新手機時，把測驗紀錄搬過去。',
+  },
+  {
+    path: MOVE_PATH,
+    icon: 'move_up',
+    title: '從舊網址搬過來',
+    text: '把舊網址的測驗紀錄搬到新網址。',
   },
   {
     path: LEARNING_PATH,
