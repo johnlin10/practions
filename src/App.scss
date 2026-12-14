@@ -58,7 +58,7 @@
   > h1 {
     z-index: 10;
     position: sticky;
-    padding: 0 6px;
+    padding: 0 9px;
     // 原本以 .page（上方 padding 48px）為捲動容器時的 -36px，改為整頁捲動後補回 48px
     top: 12px;
     font-size: 1.75rem;
@@ -114,7 +114,7 @@
   > a.pre-path {
     display: block;
     margin-bottom: 12px;
-    padding: 0 6px;
+    padding: 0 9px;
     line-height: 1.2;
     font-size: 1rem;
     font-weight: 600;
@@ -131,7 +131,7 @@
 
   > p {
     margin-top: 12px;
-    padding: 0 6px;
+    padding: 0 9px;
     font-size: 1rem;
     color: var(--text-muted-color);
   }

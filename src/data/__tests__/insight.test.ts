@@ -239,6 +239,47 @@ describe('analyzeSubject', () => {
     expect(insight.improved).toBe(1)
   })
 
+  it('強項、待加強要正確率本身夠高／夠低才顯示', () => {
+    const bank = subjects.ail_certification_exam.questions
+    const tf = bank.filter((q) => q.type === 'multiple_choice').map((q) => q.id)
+    const sc = bank.filter((q) => q.type === 'single_choice').map((q) => q.id)
+    const ail = (date: string, answers: [string, boolean][]) =>
+      ({
+        ...record(date, answers),
+        subject: {
+          id: 'ail_certification_exam',
+          name: 'AIL',
+          baseQuestionType: 'single_choice',
+        },
+      }) as HistoryRecord
+    const run = (tfRate: number, scRate: number) => {
+      const answers = (from: number): [string, boolean][] => [
+        ...tf
+          .slice(from, from + 20)
+          .map((id, i): [string, boolean] => [id, i < 20 * tfRate]),
+        ...sc
+          .slice(from, from + 20)
+          .map((id, i): [string, boolean] => [id, i < 20 * scRate]),
+      ]
+      const insight = analyzeSubject(
+        [
+          ail('2026-12-01T10:00', answers(0)),
+          ail('2026-12-02T10:00', answers(20)),
+        ],
+        'ail_certification_exam',
+        now,
+      )!
+      return {
+        strong: insight.strengths.some((l) => l.kind === 'strong-group'),
+        weak: insight.weaknesses.some((l) => l.kind === 'weak-group'),
+      }
+    }
+    // 50% 比 20% 高很多，但 50% 不算強項；20% 才算待加強
+    expect(run(0.5, 0.2)).toEqual({ strong: false, weak: true })
+    // 85% 比 100% 低，但 85% 不算待加強；100% 算強項
+    expect(run(1, 0.85)).toEqual({ strong: true, weak: false })
+  })
+
   it('沒作答過的題庫回傳 null', () => {
     expect(analyzeSubject([], 'accounting', now)).toBeNull()
   })

@@ -79,10 +79,6 @@ function SubjectInsight(): React.ReactElement {
           </SlideLink>{' '}
           {subject.name}
         </h1>
-        <p className="insight-subtitle">
-          題庫分析 · 共 {subject.questions.length}{' '}
-          {isVocabulary ? '個單字' : '題'}
-        </p>
 
         {!ready ? (
           <p className="insight-empty">正在載入…</p>
@@ -104,42 +100,60 @@ function SubjectInsight(): React.ReactElement {
               )}
             </div>
 
-            <div className="insight-kpis">
-              <div className="insight-kpi">
-                <span>掌握度</span>
-                <strong>{insight.mastery.percent}%</strong>
-                <small className={insight.mastery.weekGain ? 'up' : undefined}>
-                  {insight.mastery.weekGain
-                    ? `本週 +${insight.mastery.weekGain} ${insight.mastery.unit}`
-                    : '本週持平'}
-                </small>
+            <div className="insight-stats">
+              <div className="insight-kpis">
+                <div className="insight-kpi">
+                  <span>掌握度</span>
+                  <strong>{insight.mastery.percent}%</strong>
+                  <small
+                    className={insight.mastery.weekGain ? 'up' : undefined}
+                  >
+                    {insight.mastery.weekGain
+                      ? `本週 +${insight.mastery.weekGain} ${insight.mastery.unit}`
+                      : '本週持平'}
+                  </small>
+                </div>
+                <div className="insight-kpi">
+                  <span>正確率</span>
+                  <strong>
+                    {insight.accuracy.recent === null
+                      ? '—'
+                      : `${insight.accuracy.recent}%`}
+                  </strong>
+                  <small>
+                    {insight.accuracy.previous === null
+                      ? '測驗和隨手練'
+                      : `之前 ${insight.accuracy.previous}%`}
+                  </small>
+                </div>
+                <div className="insight-kpi">
+                  <span>{isVocabulary ? '練過' : '做過'}</span>
+                  <strong>
+                    {insight.done}
+                    <small> {insight.unit}</small>
+                  </strong>
+                  <small>
+                    {insight.coverage
+                      ? `${insight.coverage.modes} 種都練過的有 ${insight.coverage.words} 字`
+                      : insight.bankSize > insight.done
+                        ? `剩 ${insight.bankSize - insight.done} 題沒做`
+                        : '全部做過了'}
+                  </small>
+                </div>
               </div>
-              <div className="insight-kpi">
-                <span>正確率</span>
-                <strong>
-                  {insight.accuracy.recent === null
-                    ? '—'
-                    : `${insight.accuracy.recent}%`}
-                </strong>
-                <small>
-                  {insight.accuracy.previous === null
-                    ? '測驗和隨手練'
-                    : `之前 ${insight.accuracy.previous}%`}
-                </small>
-              </div>
-              <div className="insight-kpi">
-                <span>{isVocabulary ? '練過' : '做過'}</span>
-                <strong>
-                  {insight.done}
-                  <small> {insight.unit}</small>
-                </strong>
-                <small>
-                  {insight.coverage
-                    ? `${insight.coverage.modes} 種都練過的有 ${insight.coverage.words} 字`
-                    : insight.bankSize > insight.done
-                      ? `剩 ${insight.bankSize - insight.done} 題沒做`
-                      : '全部做過了'}
-                </small>
+
+              <div className="insight-cards">
+                {insight.sessions.length > 0 && (
+                  <SessionTrend rates={insight.sessions} />
+                )}
+                <div className="insight-card">
+                  <span>越練越熟</span>
+                  <strong>
+                    {insight.improved}
+                    <small> {insight.mastery.unit}</small>
+                  </strong>
+                  <p>答錯過，現在記住了</p>
+                </div>
               </div>
             </div>
 
@@ -187,22 +201,6 @@ function SubjectInsight(): React.ReactElement {
               isVocabulary={isVocabulary}
             />
           </section>
-        )}
-
-        {insight?.gate.unlocked && shown && (
-          <div className="insight-cards">
-            {insight.sessions.length > 0 && (
-              <SessionTrend rates={insight.sessions} />
-            )}
-            <div className="insight-card">
-              <span>越練越熟</span>
-              <strong>
-                {insight.improved}
-                <small> {insight.mastery.unit}</small>
-              </strong>
-              <p>答錯過，現在記住了</p>
-            </div>
-          </div>
         )}
 
         {ready && isVocabulary && (insight || practicedWrite) && (
@@ -300,9 +298,12 @@ function QuestionMap({
     <div className="insight-map">
       {isVocabulary && (
         <div className="insight-map-modes">
+          <span className="insight-map-modes-label" aria-hidden="true">
+            測驗階段
+          </span>
           <SegmentedControl
             size="lg"
-            label="切換作答方式"
+            label="切換測驗階段"
             value={view}
             onChange={changeView}
             options={[

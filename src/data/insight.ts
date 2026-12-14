@@ -13,12 +13,7 @@ import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
 import { findSubject } from '@/data/subjects'
 import { getSpellingPrefs, type SpellingPrefs } from '@/data/spelling'
-import {
-  collectMastery,
-  masteredQuestions,
-  masteryPercent,
-  countedModes,
-} from '@/data/mastery'
+import { collectMastery, masteryPercent, countedModes } from '@/data/mastery'
 import {
   REMOVE_AFTER,
   answeredInOrder,
@@ -43,6 +38,9 @@ const MIN_SESSION_ANSWERED = 5
 const MAX_REPEAT_DAYS = 3
 // 依題型（作答方式）比較時，每種至少要做過幾題
 const MIN_GROUP_ANSWERED = 15
+// 強項、待加強除了跟其他題型比，正確率本身也要夠高／夠低，不然寧可不顯示
+const STRONG_ACCURACY = 80
+const WEAK_ACCURACY = 70
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -193,7 +191,9 @@ function answerText(
     case 'single_choice':
       return question.options[answer as number] ?? ''
     case 'multiple_choice':
-      return [...(answer as number[])]
+      // 舊紀錄或資料不完整時可能不是陣列
+      return [answer as number | number[]]
+        .flat()
         .sort((a, b) => a - b)
         .map((i) => question.options[i])
         .join('、')
@@ -472,16 +472,6 @@ export function analyzeSubject(
     dueToday(wrongGroups, now).find((g) => g.subject.id === subjectId)?.items
       .length ?? 0
 
-  // 答錯過、後來記住的
-  const mastered = masteredQuestions(past)
-  const everWrong = new Set(
-    events.filter((e) => !e.isCorrect).map((e) => `${e.mode}/${e.questionId}`),
-  )
-  const recovered = [...everWrong].filter((key) => {
-    const [mode, questionId] = key.split('/')
-    return mastered.get(`${subjectId}/${mode}`)?.has(questionId)
-  }).length
-
   // 依題型（PVQC 依作答方式）比較正確率
   const groups = new Map<string, AnsweredEvent[]>()
   for (const e of events) {
@@ -498,6 +488,10 @@ export function analyzeSubject(
   const strongest = ranked.length >= 2 ? ranked[ranked.length - 1] : null
   const groupGap =
     weakest && strongest ? strongest.accuracy - weakest.accuracy : 0
+  const isWeakGroup =
+    !!weakest && groupGap >= 15 && weakest.accuracy < WEAK_ACCURACY
+  const isStrongGroup =
+    !!strongest && groupGap >= 10 && strongest.accuracy >= STRONG_ACCURACY
   const untriedModes = isVocabulary
     ? modes.filter((mode) => !events.some((e) => e.mode === mode))
     : []
@@ -593,7 +587,7 @@ export function analyzeSubject(
             detail: `正確率從 ${previous}% 降到 ${recent}%，先複習答錯過的題目。`,
           },
     )
-  if (weakest && groupGap >= 15)
+  if (isWeakGroup)
     headlines.push({
       kind: 'weak-group',
       title: v([
@@ -640,17 +634,13 @@ export function analyzeSubject(
 
   // 強項：取第一個成立的
   const strengths: InsightLine[] = []
-  if (strongest && groupGap >= 10)
+  if (isStrongGroup)
     strengths.push({
       kind: 'strong-group',
       title: `${strongest.name}正確率 ${strongest.accuracy}%`,
     })
-  if (recovered >= 10)
-    strengths.push({
-      kind: 'recovered',
-      title: `曾經答錯的${isVocabulary ? '字' : '題目'}，已經有 ${recovered} ${isVocabulary ? '項' : '題'}練到記住了`,
-    })
-  if (firstTryRate >= 0.6)
+  // 答錯過、後來記住的題數在下方「越練越熟」小卡，強項不再重複
+  if (firstTryRate >= 0.8)
     strengths.push({
       kind: 'first-try',
       title: `第一次做就答對的有 ${Math.floor(firstTryRate * 10)} 成`,
@@ -660,7 +650,7 @@ export function analyzeSubject(
 
   // 待加強：附上建議與下一步
   const weaknesses: InsightLine[] = []
-  if (weakest && groupGap >= 15)
+  if (isWeakGroup)
     weaknesses.push({
       kind: 'weak-group',
       title: `${weakest.name}正確率 ${weakest.accuracy}%`,

@@ -7,7 +7,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 6px 12px;
-    padding: 0 12px 7px;
+    padding: 0 9px 7px; // 跟頁面標題對齊
     border-radius: 0;
 
     > .collapsible-section-title {
@@ -23,7 +23,7 @@
 
   &.collapsible {
     > .collapsible-section-header {
-      padding-left: 6px;
+      padding-left: 9px;
       gap: 6px;
       cursor: pointer;
       user-select: none;

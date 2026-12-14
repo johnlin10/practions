@@ -927,8 +927,16 @@ h1.quiz-to-history {
     border-radius: 12px;
     box-shadow: 0 4px 0 var(--feedback-btn-dark);
 
+    // hover 底色加深一半、外框與陰影不變：深色模式結果列的底色就是再深一階的紅／綠，
+    // 外框再加深會跟背景融在一起（全域 hover 會換成灰框，要自己覆寫）
     &:not(:disabled):hover {
-      background-color: var(--feedback-btn-dark);
+      background-color: color-mix(
+        in srgb,
+        var(--feedback-btn),
+        var(--feedback-btn-dark)
+      );
+      border-color: var(--feedback-btn-dark);
+      box-shadow: 0 4px 0 var(--feedback-btn-dark);
     }
 
     &:not(:disabled):active {
@@ -1000,12 +1008,15 @@ h1.quiz-to-history {
     border-radius: 12px;
     box-shadow: 0 4px 0 var(--orange-600);
 
+    // 同「檢查」：hover 底色深一階、外框與陰影再深一階
     &:not(:disabled):hover {
       background-color: var(--orange-600);
+      border-color: var(--orange-700);
+      box-shadow: 0 4px 0 var(--orange-700);
     }
 
     &:not(:disabled):active {
-      box-shadow: 0 0 0 var(--orange-600);
+      box-shadow: 0 0 0 var(--orange-700);
       transform: translateY(4px);
     }
 
@@ -1019,6 +1030,8 @@ h1.quiz-to-history {
 
       &:not(:disabled):hover {
         background-color: var(--background-secondary);
+        border-color: var(--border-hover-color);
+        box-shadow: 0 4px 0 var(--border-hover-color);
       }
 
       &:not(:disabled):active {
@@ -1049,10 +1062,12 @@ h1.quiz-to-history {
 
     &:not(:disabled):hover {
       background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 4px 0 var(--primary-darker-color);
     }
 
     &:not(:disabled):active {
-      box-shadow: 0 0 0 var(--primary-dark-color);
+      box-shadow: 0 0 0 var(--primary-darker-color);
     }
   }
 }
