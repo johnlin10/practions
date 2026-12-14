@@ -1,12 +1,12 @@
 // 本頁組件的圓角，同 SegmentedControl 大型尺寸的外側圓角
 $radius: 12px;
 
-// 方框貼齊頁面邊緣（同其他頁面），只有文字（標題、說明）比照頁面標題內縮 6px
+// 方框貼齊頁面邊緣（同其他頁面），只有文字（標題、說明）比照頁面標題內縮 9px
 .pvqc-setup-section {
   margin-top: 24px;
 
   > h2 {
-    padding: 0 6px;
+    padding: 0 9px;
     font-size: 1.2rem;
     color: var(--text-color);
   }
@@ -192,7 +192,7 @@ $radius: 12px;
 // 官方模式說明
 .setup-description {
   margin: 8px 0 12px;
-  padding: 0 6px;
+  padding: 0 9px;
   color: var(--foreground-500);
   font-size: 0.95rem;
   line-height: 1.6;

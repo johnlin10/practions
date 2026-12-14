@@ -54,7 +54,7 @@ const JOURNEY = [
       </>
     ),
     when: '測驗或隨手練答錯',
-    text: '測驗和隨手練都會優先出你還沒掌握的題目，偶爾穿插幾題已經會的，確認你還記得。答錯的題會自動收進錯題複習。',
+    text: '測驗跟正式考試一樣從整個題庫隨機出題；隨手練會優先出你還沒掌握的題目，偶爾穿插幾題已經會的，確認你還記得。答錯的題會自動收進錯題複習。',
   },
   {
     color: 'review',
@@ -129,7 +129,7 @@ const JOURNEY = [
       </span>
     ),
     when: '後續三次複習都答對',
-    text: '之後只會在測驗裡偶爾出現。',
+    text: '之後只會在測驗和隨手練裡偶爾出現。',
   },
 ]
 
@@ -179,7 +179,7 @@ const TIPS = [
   ['卡住就先看懂。', '一直答錯的題目，先到題庫看懂再練。'],
 ]
 
-// 模擬測試的結果（天數）：掌握度、測驗全部隨機、優先出還沒掌握的（每週兩次測驗、每天錯題複習）
+// 模擬測試的結果（天數）：掌握度、全部隨機出題、優先出還沒掌握的（每週兩次 50 題、每天錯題複習）
 const SIMULATION = [
   ['50%', 75, 64],
   ['80%', 155, 93],
@@ -249,7 +249,8 @@ function Learning(): React.ReactElement {
                 info
               </span>
               <span>
-                PVQC 官方模擬跟正式考試一樣，完全隨機出題，交卷後才看成績。
+                測驗和 PVQC
+                官方模擬都跟正式考試一樣，完全隨機出題，交卷後才看成績。
               </span>
             </p>
           </section>
@@ -377,12 +378,12 @@ function Learning(): React.ReactElement {
             <p>
               為了調整出題方式，Practions 模擬了一位同學從零開始練「企業資源規劃
               ERP」（690 題）：每天做一次 15 題的錯題複習，每週做兩次 50
-              題的測驗。這是用簡化的假設算出來的，不是真實同學的資料，數字只能用來看趨勢。
+              題的隨手練或測驗。這是用簡化的假設算出來的，不是真實同學的資料，數字只能用來看趨勢。
             </p>
             <figure className="learning-chart">
               <figcaption className="learning-legend">
                 <span className="random">隨機出題</span>
-                <span className="prefer">優先出沒掌握的（現在的做法）</span>
+                <span className="prefer">優先出沒掌握的（隨手練的做法）</span>
               </figcaption>
               {SIMULATION.map(([mastery, random, prefer]) => (
                 <span key={mastery} className="learning-chart-group">
@@ -396,11 +397,11 @@ function Learning(): React.ReactElement {
               <li>
                 <strong>優先出還沒掌握的題目</strong>
                 ，掌握度到 90% 的時間從 7 個多月縮短到 3 個多月。所以 Practions
-                的測驗使用這樣的策略。
+                的隨手練使用這樣的策略；測驗則跟正式考試一樣全隨機出題，用來檢驗真正的實力。
               </li>
               <li>
-                <strong>練得越勤就越快。</strong>同樣的條件改成每天測驗，大約 40
-                天就能到 90% 掌握度。
+                <strong>練得越勤就越快。</strong>同樣的條件改成每天練 50
+                題，大約 40 天就能到 90% 掌握度。
               </li>
               <li>
                 <strong>再次複習要準時。</strong>

@@ -72,13 +72,11 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     // 準備所有階段題目
     const allStagesQuestions: Record<string, Question[]> = {}
 
-    // 測驗與隨手練優先抽還沒掌握的題目；PVQC 官方模擬維持完全隨機（模擬正式考試），錯題複習有自己的選題
+    // 只有隨手練優先抽還沒掌握的題目；測驗與 PVQC 模擬全隨機（同正式考試），錯題複習有自己的選題
     const mastered =
-      flowConfig.flowMode === 'pvqc_official' ||
-      flowConfig.flowMode === 'review' ||
-      flowConfig.debug
-        ? undefined
-        : masteredQuestions(getAllHistory())
+      flowConfig.flowMode === 'practice' && !flowConfig.debug
+        ? masteredQuestions(getAllHistory())
+        : undefined
 
     // 遍歷所有階段
     flowConfig.stages.forEach((stage) => {
@@ -490,10 +488,13 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     let upcoming = kept.slice(index)
 
     if (!isRetryStage(quizState.currentStage.stageId)) {
-      // 補題：跳過的題數平均分給不用聽的作答方式，抽題方式同開始時（優先出還沒掌握的）
+      // 補題：跳過的題數平均分給不用聽的作答方式，抽題方式同開始時（隨手練優先出還沒掌握的）
       const quiet = flowConfig.stages.filter((stage) => !audio(stage))
       const questions = findSubject(quizState.subjectId)?.questions ?? []
-      const mastered = masteredQuestions(getAllHistory())
+      const mastered =
+        flowConfig.flowMode === 'practice'
+          ? masteredQuestions(getAllHistory())
+          : undefined
       const extra = quiet.flatMap((stage, i) => {
         const count =
           Math.floor(skipped.length / quiet.length) +
@@ -504,7 +505,7 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
         return pickQuestions(
           questions.filter((q) => !used.has(q.id)),
           { questionCount: count },
-          mastered.get(`${quizState.subjectId}/${stage.mode}`),
+          mastered?.get(`${quizState.subjectId}/${stage.mode}`),
         ).map((question) => ({ question, stage }))
       })
       upcoming = shuffle([...upcoming, ...extra])

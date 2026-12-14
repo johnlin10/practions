@@ -191,7 +191,7 @@
   // 列表下方的附註說明（緊貼在上一個列表之下）
   .settings-list-note {
     margin-top: -16px;
-    padding: 0 12px;
+    padding: 0 9px; // 跟頁面標題對齊
     font-size: 0.8rem;
     color: var(--text-faint-color);
   }
@@ -208,7 +208,7 @@
 }
 
 .developer-info {
-  padding: 0 6px;
+  padding: 0 9px;
   margin-top: 24px;
   text-align: left;
   font-size: 0.8rem;

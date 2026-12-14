@@ -380,7 +380,7 @@ span.lock-time {
       gap: 9px;
 
       .bank-source {
-        padding-left: 12px;
+        padding-left: 9px; // 跟頁面標題對齊
         font-size: 0.8rem;
         color: var(--text-muted-color);
       }

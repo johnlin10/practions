@@ -1,0 +1,817 @@
+@use '../../styles/list-group';
+
+// 題庫分析頁。圓角分層同全站：區塊與列表 12px > 區塊裡的卡片、按鈕 8px
+.insight-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.insight-empty {
+  padding: 32px 0;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--text-muted-color);
+}
+
+// ── 概覽 ──
+.insight-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-radius: 0;
+}
+
+.insight-headline {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  // 列表外的文字跟頁面標題對齊（外緣往內 9px）
+  padding: 0 9px;
+  border-radius: 0;
+}
+
+.insight-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--primary-text-color);
+}
+
+.insight-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--foreground-900);
+}
+
+.insight-detail {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--text-muted-color);
+}
+
+// 數字與兩張小卡放在同一個外框裡：上排三格、下排兩格，用 2px 分隔線分開，不填底色
+.insight-stats {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+}
+
+.insight-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 0;
+}
+
+.insight-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 0;
+
+  & + & {
+    border-left: 2px solid var(--divider-color);
+  }
+
+  > span {
+    font-size: 0.75rem;
+    color: var(--text-muted-color);
+  }
+
+  > strong {
+    font-size: 1.25rem;
+    line-height: 1.25;
+    color: var(--foreground-900);
+    font-variant-numeric: tabular-nums;
+
+    > small {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted-color);
+    }
+  }
+
+  > small {
+    font-size: 0.7rem;
+    color: var(--text-muted-color);
+
+    &.up {
+      font-weight: 700;
+      color: var(--primary-text-color);
+    }
+  }
+}
+
+// ── 強項／待加強：全站的分組列表，每列用 2px 分隔線隔開，不填底色 ──
+.insight-rows {
+  @include list-group.titled-list;
+}
+
+.insight-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--foreground-900);
+
+  &:not(:last-child) {
+    border-bottom: 2px solid var(--divider-color);
+  }
+
+  &.strength {
+    flex-direction: row;
+    align-items: flex-start;
+
+    > .insight-tag {
+      color: var(--primary-text-color);
+    }
+  }
+
+  &.weakness .insight-tag {
+    color: var(--review-text-color);
+  }
+}
+
+.insight-row-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-radius: 0;
+}
+
+.insight-tag {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.insight-advice {
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--foreground-800);
+}
+
+.insight-action {
+  width: 100%;
+  min-height: 40px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  color: var(--review-text-color);
+  border-color: var(--review-color);
+  box-shadow: 0 3px 0 var(--review-color);
+
+  // 全域 hover 會換成灰框，這裡維持橘色，只把底色換成淺橘
+  &:not(:disabled):hover {
+    border-color: var(--review-color);
+    background-color: var(--review-background-color);
+    box-shadow: 0 3px 0 var(--review-color);
+  }
+
+  &:not(:disabled):active {
+    box-shadow: 0 0 0 var(--review-color);
+  }
+}
+
+// ── 還沒達到門檻（不用鎖頭：只是資料還不夠） ──
+.insight-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  // 同全站：用 2px 外框，不填底色
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+}
+
+.insight-gate-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--primary-text-color);
+
+  > .material-symbols-rounded {
+    flex-shrink: 0;
+    font-size: 1.2rem;
+  }
+}
+
+.insight-gate-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: var(--fill-color);
+
+  > span {
+    display: block;
+    height: 100%;
+    border-radius: 8px;
+    background-color: var(--primary-color);
+  }
+}
+
+.insight-gate-note {
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--foreground-800);
+}
+
+// ── 題目地圖 ──
+// 狀態顏色：未作答、待加強、學習中、已掌握
+.insight-page {
+  --map-s0: var(--fill-color);
+  --map-s1: var(--orange-400);
+  --map-s2: var(--blue-200);
+  --map-s3: var(--primary-color);
+  // PVQC「全部」學習中的漸層起點（還沒有任何作答方式掌握）
+  --map-s2-low: var(--map-s2);
+}
+
+// 深色模式：學習中用深一點的藍，越熟越亮（同學習活躍度熱力圖）
+:root[data-theme='dark'] .insight-page {
+  --map-s2: var(--blue-700);
+  // 深色模式的學習中跟已掌握很接近，漸層從更深的藍開始才分得出深淺
+  --map-s2-low: var(--blue-800);
+}
+
+.insight-map-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  border-radius: 0;
+
+  h2 {
+    padding: 0 9px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--foreground-900);
+  }
+}
+
+// 區塊標題右邊的「全部 N 題」
+.insight-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 9px;
+  border-radius: 0;
+
+  > h2 {
+    padding: 0;
+  }
+}
+
+.insight-more {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted-color);
+
+  > .material-symbols-rounded {
+    margin-right: -4px;
+    font-size: 1.2rem;
+  }
+
+  &:hover {
+    color: var(--foreground-800);
+  }
+}
+
+.insight-map {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 0;
+}
+
+// 作答方式、地圖與選到的題目放在同一個列表，每列用全寬的 2px 分隔線隔開
+.insight-map-list {
+  @include list-group.titled-list;
+
+  > * {
+    border-radius: 0;
+  }
+
+  > * + * {
+    border-top: 2px solid var(--divider-color);
+  }
+}
+
+.insight-map-grid {
+  --cell: 13px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--cell));
+  justify-content: center;
+  gap: 3px;
+  padding: 14px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+
+  &.size-11 {
+    --cell: 11px;
+    gap: 2px;
+  }
+  &.size-9 {
+    --cell: 9px;
+    gap: 2px;
+  }
+}
+
+.insight-cell {
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  box-shadow: none;
+  translate: none;
+  cursor: pointer;
+  transition: opacity 0.2s;
+
+  &.dim {
+    opacity: 0.2;
+  }
+
+  &.picked {
+    // 外框比格子間距寬，疊在後面格子的上層才不會被蓋住
+    position: relative;
+    z-index: 1;
+    outline: 2px solid var(--foreground-900);
+    outline-offset: 1px;
+  }
+}
+
+// 權重高過全域按鈕的 hover／按下，格子不變色、不位移
+@each $s in s0, s1, s2, s3 {
+  .insight-cell.#{$s},
+  .insight-cell.#{$s}:not(:disabled):hover,
+  .insight-swatch.#{$s} {
+    background-color: var(--map-#{$s});
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// PVQC「全部」的學習中：已掌握的作答方式越多越接近已掌握的顏色（最深停在 80%，跟已掌握仍分得出來）
+$graded-max: 80%;
+.insight-cell.s2.graded,
+.insight-cell.s2.graded:not(:disabled):hover {
+  background-color: color-mix(
+    in srgb,
+    var(--map-s3) calc(var(--mastered) * #{$graded-max}),
+    var(--map-s2-low)
+  );
+}
+.insight-swatch.s2.graded {
+  width: 18px;
+  background-image: linear-gradient(
+    90deg,
+    var(--map-s2-low),
+    color-mix(in srgb, var(--map-s3) $graded-max, var(--map-s2-low))
+  );
+}
+.insight-cell:not(:disabled):active {
+  transform: none;
+}
+
+.insight-cell-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 112px;
+  padding: 12px 14px;
+}
+
+.insight-cell-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--foreground-900);
+  border-radius: 0;
+}
+
+.insight-status {
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  font-weight: 700;
+
+  &.s0 {
+    color: var(--text-muted-color);
+  }
+  &.s1 {
+    color: var(--review-text-color);
+  }
+  &.s2,
+  &.s3 {
+    color: var(--primary-text-color);
+  }
+}
+
+.insight-cell-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--foreground-800);
+}
+
+.insight-cell-record {
+  margin-top: auto;
+  font-size: 0.75rem;
+  color: var(--text-muted-color);
+}
+
+.insight-map-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  border-radius: 0;
+}
+
+.insight-map-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px; // 在列表外，跟列表同一層
+
+  > span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--foreground-800);
+  }
+
+  > strong {
+    font-size: 1.2rem;
+    line-height: 1.3;
+
+    > small {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted-color);
+    }
+  }
+
+  // 選中的分類：主色框與淺藍底，按下的狀態（同全域 .selected 的寫法）
+  &.active,
+  &.active:not(:disabled):hover {
+    border-color: var(--primary-color);
+    background-color: var(--primary-background-color);
+    box-shadow: 0 0 0 var(--primary-color);
+    transform: translateY(3px);
+  }
+}
+
+.insight-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+// ── 報考 Spelling 選考（同練習頁「調整」的選項列） ──
+.insight-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+  cursor: pointer;
+
+  > p {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.95rem;
+    color: var(--foreground-800);
+
+    > small {
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--text-muted-color);
+    }
+  }
+}
+
+// ── PVQC：切換作答方式、各作答方式的小點 ──
+.insight-map-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+
+  // 七個選項擠在一行：縮小左右內距，「全部」不換行
+  > .segmented-control > button {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  > .segmented-control > button:first-child {
+    flex: 1.6;
+    border-radius: 8px 0 0 8px;
+  }
+  > .segmented-control > button:last-child {
+    border-radius: 0 8px 8px 0;
+  }
+
+  > .insight-map-modes-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--foreground-800);
+  }
+
+  > p {
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--text-muted-color);
+  }
+}
+
+.insight-mode-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    color: var(--text-muted-color);
+
+    // 目前地圖看的作答方式
+    &.current {
+      font-weight: 700;
+      color: var(--foreground-900);
+    }
+  }
+}
+
+// ── 最常卡住的題目：用全站的分組列表（2px 外框、12px 圓角、每列 2px 分隔線） ──
+.insight-stuck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 0;
+
+  > ol {
+    @include list-group.titled-list;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: 0;
+
+      &:not(:last-child) {
+        border-bottom: 2px solid var(--divider-color);
+      }
+    }
+  }
+}
+
+.insight-stuck-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 0;
+
+  > strong {
+    font-weight: 700;
+    color: var(--foreground-900);
+  }
+
+  // 次數只是參考，用灰色小字；橘色留給下面答錯的模式
+  > span {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    color: var(--text-muted-color);
+  }
+}
+
+.insight-stuck-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-muted-color);
+}
+
+// 答錯的模式：橘色文字是這一題的重點，不加底色；跟「第 N 題」同一條左緣
+.insight-stuck-pattern {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--review-text-color);
+}
+
+// 正確答案放在答錯的模式下方比對，用一般文字色，不搶橘色的重點
+.insight-stuck-correct {
+  display: flex;
+  gap: 8px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-muted-color);
+  // 答案很長時只讓答案換行，「正確答案」維持一行
+  white-space: nowrap;
+
+  > strong {
+    font-weight: 600;
+    white-space: normal;
+    color: var(--foreground-900);
+  }
+}
+
+// 撐滿全寬、緊接在列表下方的按鈕，圓角跟列表一致
+.insight-stuck > .insight-action {
+  border-radius: 12px;
+}
+
+// ── 卡住的題目頁：勾選要練的題目 ──
+.insight-stuck-intro {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.insight-pick-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-radius: 0;
+
+  > span {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--text-muted-color);
+  }
+}
+
+// 沒有外框的文字按鈕（同練習頁的「調整」）
+.insight-text-btn,
+.insight-text-btn:not(:disabled):hover {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--review-text-color);
+  background: none;
+  border: none;
+  box-shadow: none;
+  translate: none;
+}
+
+.insight-text-btn:not(:disabled):active {
+  transform: none;
+  opacity: 0.6;
+}
+
+.insight-stuck-pick > ol > li {
+  padding: 0;
+
+  > label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+
+  // 鍵盤操作時標示焦點在哪一列
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.insight-check {
+  flex-shrink: 0;
+  font-size: 1.4rem;
+  color: var(--text-faint-color);
+
+  .on & {
+    color: var(--review-color);
+  }
+}
+
+.insight-stuck-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 0;
+}
+
+// 開始按鈕跟著畫面停在導覽列上方 12px（導覽列頂端在 96px），清單很長也不用捲到底；
+// 不加底色，後面捲動的題目照常露出
+.insight-pick-start {
+  z-index: 5;
+  position: sticky;
+  bottom: 108px;
+  min-height: 48px;
+  font-size: 1rem;
+}
+
+// 錯誤答案與正確答案不同的字：加底線，不加底色
+.insight-diff {
+  padding: 0;
+  font-weight: 800;
+  color: inherit;
+  background: none;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+
+// ── 走勢與越練越熟：外框下排的兩格（只有一格時撐滿） ──
+.insight-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 2px solid var(--divider-color);
+  border-radius: 0;
+
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.insight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 0;
+
+  & + & {
+    border-left: 2px solid var(--divider-color);
+  }
+
+  > span {
+    font-size: 0.75rem;
+    color: var(--text-muted-color);
+  }
+
+  > strong {
+    font-size: 1.2rem;
+    line-height: 1.3;
+    color: var(--foreground-900);
+
+    > small {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted-color);
+    }
+  }
+
+  > svg {
+    width: 100%;
+    height: 36px;
+
+    > polyline {
+      fill: none;
+      stroke: var(--primary-color);
+      stroke-width: 2.5;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+  }
+
+  > p {
+    font-size: 0.75rem;
+    line-height: 1.45;
+    color: var(--text-muted-color);
+  }
+}

@@ -10,7 +10,11 @@
  * 題庫已刪除的題目不列出。考試鎖定中的科目不列出，避免考試時查答案。
  */
 import { useSyncExternalStore } from 'react'
-import type { DetailedQuestionResult, HistoryRecord, RetryResult } from '@/types'
+import type {
+  DetailedQuestionResult,
+  HistoryRecord,
+  RetryResult,
+} from '@/types'
 import type { Question } from '@/types/questions'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
 import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
@@ -42,7 +46,9 @@ export const DAY_STARTS_AT = 3
 
 /** 本地時間的日期，例如 2026-10-11；凌晨 DAY_STARTS_AT 點前算前一天。 */
 export const dayOf = (date: Date): string =>
-  new Date(date.getTime() - DAY_STARTS_AT * 60 * 60 * 1000).toLocaleDateString('sv')
+  new Date(date.getTime() - DAY_STARTS_AT * 60 * 60 * 1000).toLocaleDateString(
+    'sv',
+  )
 
 /** 跟上次計入的答對隔天，且至少隔 MIN_GAP_HOURS 小時。歸零的 streak 一律成立。 */
 export const isNextSession = (prev: Streak, date: Date): boolean =>
@@ -120,7 +126,8 @@ function sectionsOf(record: HistoryRecord): Section[] {
       results: stage.questionResults ?? [],
     }))
   }
-  const mode = (record.flowConfig?.stages?.[0]?.mode || 'standard') as QuizModeId
+  const mode = (record.flowConfig?.stages?.[0]?.mode ||
+    'standard') as QuizModeId
   return [{ mode, results: results.questionResults ?? [] }]
 }
 
@@ -188,6 +195,8 @@ export interface AnsweredEvent {
   mode: QuizModeId
   isCorrect: boolean
   date: Date
+  // 同學的作答：選擇題是選項編號、是非題 true／false、單字題是選到或拼出的文字
+  userAnswer: string | number | number[] | boolean
 }
 
 /**
@@ -217,6 +226,7 @@ export function* answeredInOrder(
           mode,
           isCorrect: result.isCorrect,
           date,
+          userAnswer: result.userAnswer!,
         }
       }
     }

@@ -327,7 +327,7 @@ function SingleHistory(): React.ReactElement {
           // 如果只顯示錯誤題目，則過濾掉答對的題目
           let filteredQuestions = stageQuestions
           if (showWrongOnly) {
-            // 再練一次答對的不算錯誤題目（複習紀錄的「還要加強」）
+            // 再練一次答對的不算錯誤題目（複習紀錄的「待加強」）
             filteredQuestions = filteredQuestions.filter(
               (q) => !q.isCorrect && !q.retryCorrect,
             )
@@ -384,7 +384,7 @@ function SingleHistory(): React.ReactElement {
           // 如果只顯示錯誤題目，則過濾掉答對的題目
           let filteredQuestions = questions
           if (showWrongOnly) {
-            // 再練一次答對的不算錯誤題目（複習紀錄的「還要加強」）
+            // 再練一次答對的不算錯誤題目（複習紀錄的「待加強」）
             filteredQuestions = filteredQuestions.filter(
               (q) => !q.isCorrect && !q.retryCorrect,
             )
@@ -433,7 +433,7 @@ function SingleHistory(): React.ReactElement {
     }[status]
     const label = {
       correct: '答對',
-      retry: '再練答對',
+      retry: '重練答對',
       wrong: '答錯',
       unanswered: '未作答',
     }[status]
@@ -742,7 +742,7 @@ function SingleHistory(): React.ReactElement {
           : flowMode === 'pvqc_custom'
             ? 'PVQC 自訂'
             : '標準測驗'
-  // 錯題複習、隨手練：一次答對、再練答對、還要加強（不顯示分數）
+  // 錯題複習、隨手練：一次答對、重練答對、待加強（不顯示分數）
   const review = reviewSummary(record)
   // 只有官方模擬有整體通過與否
   const overallPassed =
@@ -793,7 +793,7 @@ function SingleHistory(): React.ReactElement {
         </div>
 
         {review ? (
-          //* 錯題複習、隨手練的結算：進度條依序是一次答對（藍）與再練答對（橘）
+          //* 錯題複習、隨手練的結算：進度條依序是一次答對（藍）與重練答對（橘）
           <div className="summary review-summary">
             <div className="summary-bar">
               <div
@@ -817,14 +817,14 @@ function SingleHistory(): React.ReactElement {
                 </p>
               </div>
               <div>
-                <p className="label">再練答對</p>
+                <p className="label">重練答對</p>
                 <p className="value retry">
                   {review.retry}
                   <span> 題</span>
                 </p>
               </div>
               <div>
-                <p className="label">還要加強</p>
+                <p className="label">待加強</p>
                 <p className="value">
                   {review.remaining}
                   <span> 題</span>
@@ -877,7 +877,7 @@ function SingleHistory(): React.ReactElement {
             aria-pressed={showWrongOnly}
           >
             <span className="material-symbols-rounded fill">filter_list</span>
-            <p>{review ? '只顯示還要加強的題目' : '只顯示錯誤題目'}</p>
+            <p>{review ? '只顯示待加強的題目' : '只顯示錯誤題目'}</p>
           </button>
           <button
             className={`filter-switch ${sortByQuestionId ? 'active' : ''}`}

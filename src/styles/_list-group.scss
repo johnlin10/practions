@@ -18,10 +18,11 @@ $compact-title-space: 1.75rem;
 
   // 以底部定位，標題高度不同（純英文較矮）時與外框的距離仍一致
   // absolute 從 padding box 起算，需再加上 2px 外框
+  // 標題文字跟頁面標題對齊（外緣往內 9px），扣掉 2px 外框
   > h5 {
     position: absolute;
     bottom: calc(100% + #{$title-gap} + 2px);
-    left: 12px;
+    left: 7px;
     font-size: 1rem;
     font-weight: 600;
     color: var(--text-faint-color);
