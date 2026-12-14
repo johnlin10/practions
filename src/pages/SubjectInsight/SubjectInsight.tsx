@@ -16,6 +16,7 @@ import {
   type MapCell,
   type MapRecord,
   type MapStatus,
+  type StuckItem,
 } from '@/data/insight'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
@@ -167,6 +168,22 @@ function SubjectInsight(): React.ReactElement {
             <QuestionMap
               cells={insight.map}
               modes={insight.modes}
+              isVocabulary={isVocabulary}
+            />
+          </section>
+        )}
+
+        {insight?.gate.unlocked && shown && insight.stuck.length > 0 && (
+          <section
+            className="insight-map-section"
+            aria-labelledby="insight-stuck"
+          >
+            <h2 id="insight-stuck">
+              最常卡住的{isVocabulary ? '單字' : '題目'}
+            </h2>
+            <StuckList
+              items={insight.stuck}
+              subjectId={subjectId}
               isVocabulary={isVocabulary}
             />
           </section>
@@ -394,6 +411,69 @@ function QuestionMap({
       <p className="insight-map-hint">
         按住方格滑動可以切換{things}；點分類只看那些{things}
       </p>
+    </div>
+  )
+}
+
+/** 最常卡住的題目：答錯幾次、答錯的模式，下面可以直接把這幾題拿來複習 */
+function StuckList({
+  items,
+  subjectId,
+  isVocabulary,
+}: {
+  items: StuckItem[]
+  subjectId: string
+  isVocabulary: boolean
+}): React.ReactElement {
+  const slideTo = useSlideNavigate()
+  const group = useWrongQuestions().find((g) => g.subject.id === subjectId)
+  // 還沒記住的題目都還在錯題裡，用錯題複習出這幾題
+  const keys = new Set(items.map((i) => `${i.question.id}/${i.mode}`))
+  const picked =
+    group?.items.filter((i) => keys.has(`${i.question.id}/${i.mode}`)) ?? []
+
+  const practice = (): void => {
+    if (!group) return
+    const customFlowConfig = buildReviewFlow(
+      { subject: group.subject, items: picked },
+      picked.length,
+    )
+    prepareQuizAudio(group.subject, customFlowConfig)
+    slideTo(`/quiz/${subjectId}`, 'jump', { state: { customFlowConfig } })
+  }
+
+  return (
+    <div className="insight-stuck">
+      <ol>
+        {items.map(({ question, mode, attempts, wrong, pattern, correct }) => (
+          <li key={`${question.id}/${mode}`}>
+            <div className="insight-stuck-head">
+              <strong>
+                {question.type === 'vocabulary'
+                  ? question.english
+                  : `第 ${question.id} 題`}
+              </strong>
+              <span>
+                答錯 {wrong} 次／作答 {attempts} 次
+              </span>
+            </div>
+            <p className="insight-stuck-text">
+              {question.type === 'vocabulary'
+                ? `${modeName(mode)} · ${question.chinese}`
+                : question.question}
+            </p>
+            <p className="insight-stuck-pattern">{pattern}</p>
+            <p className="insight-stuck-correct">
+              正確答案<strong>{correct}</strong>
+            </p>
+          </li>
+        ))}
+      </ol>
+      {picked.length > 0 && (
+        <button type="button" className="insight-action" onClick={practice}>
+          練這幾{isVocabulary ? '個字' : '題'}
+        </button>
+      )}
     </div>
   )
 }

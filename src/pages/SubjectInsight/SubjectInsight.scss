@@ -1,3 +1,5 @@
+@use '../../styles/list-group';
+
 // 題庫分析頁。圓角分層：區塊 16px > 區塊內的卡片與列 12px > 列裡的按鈕 8px
 .insight-page {
   display: flex;
@@ -170,6 +172,17 @@
   color: var(--review-text-color);
   border-color: var(--review-color);
   box-shadow: 0 3px 0 var(--review-color);
+
+  // 全域 hover 會換成灰框，這裡維持橘色，只把底色換成淺橘
+  &:not(:disabled):hover {
+    border-color: var(--review-color);
+    background-color: var(--review-background-color);
+    box-shadow: 0 3px 0 var(--review-color);
+  }
+
+  &:not(:disabled):active {
+    box-shadow: 0 0 0 var(--review-color);
+  }
 }
 
 // ── 還沒達到門檻（不用鎖頭：只是資料還不夠） ──
@@ -497,4 +510,89 @@
 .insight-mode-dots .insight-swatch.s0 {
   background-color: transparent;
   box-shadow: inset 0 0 0 1.5px var(--border-hover-color);
+}
+
+// ── 最常卡住的題目：用全站的分組列表（2px 外框、12px 圓角、每列 2px 分隔線） ──
+.insight-stuck {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 0;
+
+  > ol {
+    @include list-group.titled-list;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    > li {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: 0;
+
+      &:not(:last-child) {
+        border-bottom: 2px solid var(--divider-color);
+      }
+    }
+  }
+}
+
+.insight-stuck-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 0;
+
+  > strong {
+    font-weight: 700;
+    color: var(--foreground-900);
+  }
+
+  // 次數只是參考，用灰色小字；橘色留給下面答錯的模式
+  > span {
+    flex-shrink: 0;
+    font-size: 0.8rem;
+    color: var(--text-muted-color);
+  }
+}
+
+.insight-stuck-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-muted-color);
+}
+
+// 答錯的模式是這一題的重點：淺橘底提示框，外層卡片 16 > 提示框 8
+.insight-stuck-pattern {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--review-section-text-color);
+  background-color: var(--review-background-color);
+}
+
+// 正確答案放在答錯的模式下方比對，用一般文字色，不搶橘色的重點
+.insight-stuck-correct {
+  display: flex;
+  gap: 8px;
+  padding-inline: 10px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--text-muted-color);
+
+  > strong {
+    font-weight: 600;
+    color: var(--foreground-900);
+  }
 }

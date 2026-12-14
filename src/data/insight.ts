@@ -78,6 +78,8 @@ export interface SubjectInsight {
   weaknesses: InsightLine[]
   /** 題目地圖：題庫順序的每一題 */
   map: MapCell[]
+  /** 最常卡住的題目（PVQC 為某個字的某種作答方式），最多 5 個 */
+  stuck: StuckItem[]
   /** 算進掌握度的作答方式（一般題庫只有 standard；PVQC 依有沒有報考 Spelling 是 5 或 6 種） */
   modes: QuizModeId[]
 }
@@ -159,6 +161,133 @@ function buildMap(
       ),
     }
   })
+}
+
+export interface StuckItem {
+  question: Question
+  mode: QuizModeId
+  attempts: number
+  wrong: number
+  /** 答錯的模式，例如：3 次都選了「庫存明細帳」 */
+  pattern: string
+  /** 正確答案，跟答錯的模式放在一起比對 */
+  correct: string
+}
+
+const STUCK_LIMIT = 5
+const MIN_STUCK_ATTEMPTS = 2
+
+/** 作答轉成同學看得懂的文字：選項內容、O／X、單字 */
+function answerText(
+  question: Question,
+  answer: AnsweredEvent['userAnswer'],
+): string {
+  switch (question.type) {
+    case 'single_choice':
+      return question.options[answer as number] ?? ''
+    case 'multiple_choice':
+      return [...(answer as number[])]
+        .sort((a, b) => a - b)
+        .map((i) => question.options[i])
+        .join('、')
+    case 'true_false':
+      return answer ? 'O' : 'X'
+    case 'vocabulary':
+      return String(answer)
+  }
+}
+
+/** 正確答案，單字題依同學作答是中文還是英文挑同一邊 */
+function correctText(question: Question, wrongAnswer: string): string {
+  switch (question.type) {
+    case 'single_choice':
+      return question.options[question.correctIndex]
+    case 'multiple_choice':
+      return question.correctIndexes.map((i) => question.options[i]).join('、')
+    case 'true_false':
+      return question.correctAnswer ? 'O' : 'X'
+    case 'vocabulary':
+      return /[一-鿿]/.test(wrongAnswer) ? question.chinese : question.english
+  }
+}
+
+// 「選了」「拼成」…；第二個是「每次○的都不一樣」用的
+const VERBS: Partial<Record<QuizModeId, [string, string]>> = {
+  pvqc_write: ['拼成', '拼'],
+  pvqc_pronunciation: ['唸成', '唸'],
+}
+
+/** 答錯的模式：一直選同一個、只錯過一次、或每次都不一樣；附上正確答案 */
+function wrongPattern(
+  question: Question,
+  mode: QuizModeId,
+  wrongAnswers: string[],
+): Pick<StuckItem, 'pattern' | 'correct'> {
+  const [verb, short] =
+    VERBS[mode] ??
+    (question.type === 'true_false' ? ['答', '答'] : ['選了', '選'])
+  const counts = new Map<string, number>()
+  for (const a of wrongAnswers) counts.set(a, (counts.get(a) ?? 0) + 1)
+  const [top, times] = [...counts].sort((a, b) => b[1] - a[1])[0]
+  const [first, second] = counts.keys()
+  const pattern =
+    wrongAnswers.length === 1
+      ? `${verb}「${top}」`
+      : counts.size === 1
+        ? `${times} 次都${verb}「${top}」`
+        : times >= 2
+          ? `有 ${times} 次${verb}「${top}」`
+          : counts.size === 2
+            ? `${short}過「${first}」和「${second}」`
+            : `每次${short}的都不一樣`
+  return { pattern, correct: correctText(question, top) }
+}
+
+/**
+ * 最常卡住的題目：作答 2 次以上、答錯過、現在還沒記住的，答錯多的在前，
+ * 同樣次數時錯得比例高的在前。PVQC 每種作答方式分開算。
+ */
+function findStuck(
+  events: readonly AnsweredEvent[],
+  map: readonly MapCell[],
+): StuckItem[] {
+  const questions = new Map(map.map((c) => [c.question.id, c.question]))
+  const tally = new Map<string, { attempts: number; wrong: string[] }>()
+  for (const e of events) {
+    const key = `${e.questionId}/${e.mode}`
+    const t = tally.get(key) ?? { attempts: 0, wrong: [] }
+    t.attempts++
+    if (!e.isCorrect)
+      t.wrong.push(answerText(questions.get(e.questionId)!, e.userAnswer))
+    tally.set(key, t)
+  }
+  const items: StuckItem[] = []
+  for (const cell of map)
+    for (const [mode, record] of Object.entries(cell.byMode) as [
+      QuizModeId,
+      MapRecord,
+    ][]) {
+      const t = tally.get(`${cell.question.id}/${mode}`)!
+      if (
+        record.status === 3 ||
+        !t.wrong.length ||
+        t.attempts < MIN_STUCK_ATTEMPTS
+      )
+        continue
+      items.push({
+        question: cell.question,
+        mode,
+        attempts: t.attempts,
+        wrong: t.wrong.length,
+        ...wrongPattern(cell.question, mode, t.wrong),
+      })
+    }
+  return items
+    .sort(
+      (a, b) =>
+        b.wrong - a.wrong || b.wrong / b.attempts - a.wrong / a.attempts,
+    )
+    .slice(0, STUCK_LIMIT)
 }
 
 const isFallback = (kind: string): boolean => kind.startsWith('fallback')
@@ -552,6 +681,7 @@ export function analyzeSubject(
       ...practiceAction,
     })
 
+  const map = buildMap(subject, events, modes)
   return {
     subject,
     gate,
@@ -570,7 +700,8 @@ export function analyzeSubject(
     headlines,
     strengths,
     weaknesses,
-    map: buildMap(subject, events, modes),
+    map,
+    stuck: findStuck(events, map),
     modes,
   }
 }

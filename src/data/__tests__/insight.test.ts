@@ -6,7 +6,7 @@ const ids = subjects.accounting.questions.map((q) => q.id)
 
 const record = (
   date: string,
-  answers: [string, boolean][],
+  answers: [string, boolean, number?][],
   flowMode = 'standard',
 ) =>
   ({
@@ -21,9 +21,9 @@ const record = (
     date: new Date(date),
     duration: 0,
     results: {
-      questionResults: answers.map(([id, correct]) => ({
+      questionResults: answers.map(([id, correct, answer]) => ({
         questionId: id,
-        userAnswer: 0,
+        userAnswer: answer ?? 0,
         correctAnswer: 0,
         isCorrect: correct,
         isUnanswered: false,
@@ -184,6 +184,43 @@ describe('analyzeSubject', () => {
     // 沒答錯過的字不會變成橘色
     expect(cell(once).status).toBe(2)
     expect(cell(words[4]).status).toBe(0)
+  })
+
+  it('最常卡住的題目：作答 2 次以上、還沒記住，寫出答錯的模式', () => {
+    const [same, once, single, mastered] = ids
+    const q = (id: string) =>
+      subjects.accounting.questions.find((x) => x.id === id) as {
+        options: string[]
+        correctIndex: number
+      }
+    const wrongOf = (id: string) => (q(id).correctIndex + 1) % 4
+    const history = [1, 2, 3].map((day) =>
+      record(`2026-12-0${day}T10:00`, [
+        ...batch(10, 30, 1),
+        [same, false, wrongOf(same)],
+        ...(day === 1
+          ? ([
+              [single, false, wrongOf(single)],
+              [mastered, false, wrongOf(mastered)],
+            ] as [string, boolean, number][])
+          : ([
+              [once, day === 2, wrongOf(once)],
+              [mastered, true],
+            ] as [string, boolean, number?][])),
+      ]),
+    )
+    const stuck = analyzeSubject(history, 'accounting', now)!.stuck
+    expect(stuck.map((s) => s.question.id)).toEqual([same, once])
+    expect(stuck[0]).toMatchObject({
+      wrong: 3,
+      attempts: 3,
+      pattern: `3 次都選了「${q(same).options[wrongOf(same)]}」`,
+      correct: q(same).options[q(same).correctIndex],
+    })
+    expect(stuck[1]).toMatchObject({
+      pattern: `選了「${q(once).options[wrongOf(once)]}」`,
+      correct: q(once).options[q(once).correctIndex],
+    })
   })
 
   it('沒作答過的題庫回傳 null', () => {
