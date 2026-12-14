@@ -9,6 +9,7 @@ import { findSubject } from '@/data/subjects'
 import {
   MIN_ANSWERED,
   MIN_DAYS,
+  STUCK_LIMIT,
   analyzeSubject,
   chooseShown,
   type InsightGate,
@@ -32,6 +33,7 @@ import {
 } from '@/data/wrongQuestions'
 import { buildPracticeFlow } from '@/data/practice'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
+import { stuckKey, useStuckPractice } from './stuckPractice'
 import './SubjectInsight.scss'
 
 /**
@@ -192,11 +194,26 @@ function SubjectInsight(): React.ReactElement {
             className="insight-map-section"
             aria-labelledby="insight-stuck"
           >
-            <h2 id="insight-stuck">
-              最常卡住的{isVocabulary ? '單字' : '題目'}
-            </h2>
+            <div className="insight-section-head">
+              <h2 id="insight-stuck">
+                最常卡住的{isVocabulary ? '單字' : '題目'}
+              </h2>
+              {insight.stuck.length > STUCK_LIMIT && (
+                <SlideLink
+                  direction="push"
+                  className="insight-more no-style"
+                  to={`/me/subject/${subjectId}/stuck`}
+                >
+                  全部 {insight.stuck.length}
+                  {isVocabulary ? ' 個' : ' 題'}
+                  <span className="material-symbols-rounded" aria-hidden>
+                    chevron_right
+                  </span>
+                </SlideLink>
+              )}
+            </div>
             <StuckList
-              items={insight.stuck}
+              items={insight.stuck.slice(0, STUCK_LIMIT)}
               subjectId={subjectId}
               isVocabulary={isVocabulary}
             />
@@ -461,6 +478,34 @@ function SessionTrend({ rates }: { rates: number[] }): React.ReactElement {
   )
 }
 
+/** 卡住的一題：題號、答錯幾次、題目、答錯的模式與正確答案 */
+export function StuckEntry({ item }: { item: StuckItem }): React.ReactElement {
+  const { question, mode, attempts, wrong, pattern, correct } = item
+  return (
+    <>
+      <div className="insight-stuck-head">
+        <strong>
+          {question.type === 'vocabulary'
+            ? question.english
+            : `第 ${question.id} 題`}
+        </strong>
+        <span>
+          答錯 {wrong} 次／作答 {attempts} 次
+        </span>
+      </div>
+      <p className="insight-stuck-text">
+        {question.type === 'vocabulary'
+          ? `${modeName(mode)} · ${question.chinese}`
+          : question.question}
+      </p>
+      <p className="insight-stuck-pattern">{pattern}</p>
+      <p className="insight-stuck-correct">
+        正確答案<strong>{correct}</strong>
+      </p>
+    </>
+  )
+}
+
 /** 最常卡住的題目：答錯幾次、答錯的模式，下面可以直接把這幾題拿來複習 */
 function StuckList({
   items,
@@ -471,51 +516,18 @@ function StuckList({
   subjectId: string
   isVocabulary: boolean
 }): React.ReactElement {
-  const slideTo = useSlideNavigate()
-  const group = useWrongQuestions().find((g) => g.subject.id === subjectId)
-  // 還沒記住的題目都還在錯題裡，用錯題複習出這幾題
-  const keys = new Set(items.map((i) => `${i.question.id}/${i.mode}`))
-  const picked =
-    group?.items.filter((i) => keys.has(`${i.question.id}/${i.mode}`)) ?? []
-
-  const practice = (): void => {
-    if (!group) return
-    const customFlowConfig = buildReviewFlow(
-      { subject: group.subject, items: picked },
-      picked.length,
-    )
-    prepareQuizAudio(group.subject, customFlowConfig)
-    slideTo(`/quiz/${subjectId}`, 'jump', { state: { customFlowConfig } })
-  }
+  const { count, practice } = useStuckPractice(subjectId, items)
 
   return (
     <div className="insight-stuck">
       <ol>
-        {items.map(({ question, mode, attempts, wrong, pattern, correct }) => (
-          <li key={`${question.id}/${mode}`}>
-            <div className="insight-stuck-head">
-              <strong>
-                {question.type === 'vocabulary'
-                  ? question.english
-                  : `第 ${question.id} 題`}
-              </strong>
-              <span>
-                答錯 {wrong} 次／作答 {attempts} 次
-              </span>
-            </div>
-            <p className="insight-stuck-text">
-              {question.type === 'vocabulary'
-                ? `${modeName(mode)} · ${question.chinese}`
-                : question.question}
-            </p>
-            <p className="insight-stuck-pattern">{pattern}</p>
-            <p className="insight-stuck-correct">
-              正確答案<strong>{correct}</strong>
-            </p>
+        {items.map((item) => (
+          <li key={stuckKey(item)}>
+            <StuckEntry item={item} />
           </li>
         ))}
       </ol>
-      {picked.length > 0 && (
+      {count > 0 && (
         <button type="button" className="insight-action" onClick={practice}>
           練這幾{isVocabulary ? '個字' : '題'}
         </button>

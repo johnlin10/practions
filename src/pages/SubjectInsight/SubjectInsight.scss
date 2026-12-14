@@ -5,7 +5,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding-bottom: 120px;
 }
 
 .insight-empty {
@@ -246,11 +245,42 @@
   margin-top: 8px;
   border-radius: 0;
 
-  > h2 {
+  h2 {
     padding: 0 9px;
     font-size: 1.05rem;
     font-weight: 700;
     color: var(--foreground-900);
+  }
+}
+
+// 區塊標題右邊的「全部 N 題」
+.insight-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 9px;
+  border-radius: 0;
+
+  > h2 {
+    padding: 0;
+  }
+}
+
+.insight-more {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted-color);
+
+  > .material-symbols-rounded {
+    margin-right: -4px;
+    font-size: 1.2rem;
+  }
+
+  &:hover {
+    color: var(--foreground-800);
   }
 }
 
@@ -589,9 +619,12 @@
   font-size: 0.85rem;
   line-height: 1.45;
   color: var(--text-muted-color);
+  // 答案很長時只讓答案換行，「正確答案」維持一行
+  white-space: nowrap;
 
   > strong {
     font-weight: 600;
+    white-space: normal;
     color: var(--foreground-900);
   }
 }
@@ -599,6 +632,100 @@
 // 撐滿全寬、緊接在列表下方的按鈕，圓角跟列表一致
 .insight-stuck > .insight-action {
   border-radius: 12px;
+}
+
+// ── 卡住的題目頁：勾選要練的題目 ──
+.insight-stuck-intro {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.insight-pick-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border-radius: 0;
+
+  > span {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--text-muted-color);
+  }
+}
+
+// 沒有外框的文字按鈕（同練習頁的「調整」）
+.insight-text-btn,
+.insight-text-btn:not(:disabled):hover {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--review-text-color);
+  background: none;
+  border: none;
+  box-shadow: none;
+  translate: none;
+}
+
+.insight-text-btn:not(:disabled):active {
+  transform: none;
+  opacity: 0.6;
+}
+
+.insight-stuck-pick > ol > li {
+  padding: 0;
+
+  > label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+
+  // 鍵盤操作時標示焦點在哪一列
+  &:has(:focus-visible) {
+    outline: 2px solid var(--primary-color);
+    outline-offset: -2px;
+  }
+}
+
+.insight-check {
+  flex-shrink: 0;
+  font-size: 1.4rem;
+  color: var(--text-faint-color);
+
+  .on & {
+    color: var(--review-color);
+  }
+}
+
+.insight-stuck-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  border-radius: 0;
+}
+
+// 開始按鈕跟著畫面停在導覽列上方，清單很長也不用捲到底；
+// 底色一路延伸到導覽列，後面捲動的題目不會從按鈕下方露出來
+.insight-pick-footer {
+  z-index: 5;
+  position: sticky;
+  bottom: 96px;
+  margin-top: -12px; // 抵掉列表與按鈕之間原本的間距，捲到底時仍是 12px
+  padding: 12px 0;
+  background-color: var(--background-color);
+  border-radius: 0;
+
+  > .insight-pick-start {
+    min-height: 48px;
+    font-size: 1rem;
+    border-radius: 12px;
+  }
 }
 
 // ── 走勢與越練越熟：外框下排的兩格（只有一格時撐滿） ──

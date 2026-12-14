@@ -79,7 +79,7 @@ export interface SubjectInsight {
   weaknesses: InsightLine[]
   /** 題目地圖：題庫順序的每一題 */
   map: MapCell[]
-  /** 最常卡住的題目（PVQC 為某個字的某種作答方式），最多 5 個 */
+  /** 卡住的題目（PVQC 為某個字的某種作答方式），最卡的在前；分析頁只取前 STUCK_LIMIT 個 */
   stuck: StuckItem[]
   /** 最近 7 次測驗與隨手練各自的正確率，舊到新；不到 2 次時是空的 */
   sessions: number[]
@@ -179,7 +179,8 @@ export interface StuckItem {
   correct: string
 }
 
-const STUCK_LIMIT = 5
+/** 分析頁只列最常卡住的前幾題，全部的在「卡住的題目」頁 */
+export const STUCK_LIMIT = 5
 const MIN_STUCK_ATTEMPTS = 2
 
 /** 作答轉成同學看得懂的文字：選項內容、O／X、單字 */
@@ -294,7 +295,6 @@ function findStuck(
       (a, b) =>
         b.wrong - a.wrong || b.wrong / b.attempts - a.wrong / a.attempts,
     )
-    .slice(0, STUCK_LIMIT)
 }
 
 const isFallback = (kind: string): boolean => kind.startsWith('fallback')
