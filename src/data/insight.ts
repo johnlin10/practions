@@ -89,7 +89,7 @@ export interface SubjectInsight {
   modes: QuizModeId[]
 }
 
-/** 0 還沒做過、1 還不熟、2 快記住了（某天答對過）、3 記住了（不同的日子答對 2 次） */
+/** 0 未作答、1 待加強（最近答錯）、2 學習中（某天答對過）、3 已掌握（不同的日子答對 2 次） */
 export type MapStatus = 0 | 1 | 2 | 3
 
 /** 一題（PVQC 為一個字的一種作答方式）的狀態與作答紀錄 */
@@ -105,6 +105,8 @@ export interface MapCell extends MapRecord {
   question: Question
   /** 各作答方式分開的狀態與紀錄（一般題庫只有 standard）；沒練過的作答方式不在裡面 */
   byMode: Partial<Record<QuizModeId, MapRecord>>
+  /** 已掌握的作答方式有幾種（PVQC「全部」依這個深淺上色） */
+  masteredModes: number
 }
 
 const statusOf = (streak: Streak): MapStatus =>
@@ -164,6 +166,7 @@ function buildMap(
       byMode: Object.fromEntries(
         [...(byMode ?? [])].map(([mode, { streak: _, ...r }]) => [mode, r]),
       ),
+      masteredModes: mastered,
     }
   })
 }
@@ -173,8 +176,10 @@ export interface StuckItem {
   mode: QuizModeId
   attempts: number
   wrong: number
-  /** 答錯的模式，例如：3 次都選了「庫存明細帳」 */
+  /** 答錯的模式，例如：3 次皆誤選「庫存明細帳」 */
   pattern: string
+  /** 模式裡引用的錯誤答案（畫面標出跟正確答案不同的字）；每次都不同時沒有 */
+  answer?: string
   /** 正確答案，跟答錯的模式放在一起比對 */
   correct: string
 }
@@ -219,10 +224,10 @@ function correctText(question: Question, wrongAnswer: string): string {
   }
 }
 
-// 「選了」「拼成」…；第二個是「每次○的都不一樣」用的
-const VERBS: Partial<Record<QuizModeId, [string, string]>> = {
-  pvqc_write: ['拼成', '拼'],
-  pvqc_pronunciation: ['唸成', '唸'],
+// 答錯時的動詞：誤選、誤拼為…
+const VERBS: Partial<Record<QuizModeId, string>> = {
+  pvqc_write: '誤拼為',
+  pvqc_pronunciation: '誤唸為',
 }
 
 /** 答錯的模式：一直選同一個、只錯過一次、或每次都不一樣；附上正確答案 */
@@ -230,25 +235,24 @@ function wrongPattern(
   question: Question,
   mode: QuizModeId,
   wrongAnswers: string[],
-): Pick<StuckItem, 'pattern' | 'correct'> {
-  const [verb, short] =
-    VERBS[mode] ??
-    (question.type === 'true_false' ? ['答', '答'] : ['選了', '選'])
+): Pick<StuckItem, 'pattern' | 'answer' | 'correct'> {
+  const verb = VERBS[mode] ?? (question.type === 'true_false' ? '誤答' : '誤選')
   const counts = new Map<string, number>()
   for (const a of wrongAnswers) counts.set(a, (counts.get(a) ?? 0) + 1)
   const [top, times] = [...counts].sort((a, b) => b[1] - a[1])[0]
   const [first, second] = counts.keys()
+  const correct = correctText(question, top)
+  if (times === 1 && counts.size === 2)
+    return { pattern: `曾${verb}「${first}」與「${second}」`, correct }
+  if (times === 1 && counts.size > 2)
+    return { pattern: '每次答錯的答案皆不同', correct }
   const pattern =
     wrongAnswers.length === 1
       ? `${verb}「${top}」`
       : counts.size === 1
-        ? `${times} 次都${verb}「${top}」`
-        : times >= 2
-          ? `有 ${times} 次${verb}「${top}」`
-          : counts.size === 2
-            ? `${short}過「${first}」和「${second}」`
-            : `每次${short}的都不一樣`
-  return { pattern, correct: correctText(question, top) }
+        ? `${times} 次皆${verb}「${top}」`
+        : `其中 ${times} 次${verb}「${top}」`
+  return { pattern, answer: top, correct }
 }
 
 /**
@@ -290,11 +294,9 @@ function findStuck(
         ...wrongPattern(cell.question, mode, t.wrong),
       })
     }
-  return items
-    .sort(
-      (a, b) =>
-        b.wrong - a.wrong || b.wrong / b.attempts - a.wrong / a.attempts,
-    )
+  return items.sort(
+    (a, b) => b.wrong - a.wrong || b.wrong / b.attempts - a.wrong / a.attempts,
+  )
 }
 
 const isFallback = (kind: string): boolean => kind.startsWith('fallback')
@@ -517,12 +519,12 @@ export function analyzeSubject(
   } as const
   const reviewAction =
     dueCount > 0
-      ? ({ action: 'review', actionLabel: '做錯題複習' } as const)
+      ? ({ action: 'review', actionLabel: '開始錯題複習' } as const)
       : practiceAction
   const reviewAdvice = (what: string): string =>
     dueCount > 0
-      ? `先做一次錯題複習，${what}`
-      : '今天的錯題都複習過了，可以用隨手練多做幾題，明天再複習。'
+      ? `先進行一次錯題複習，${what}`
+      : '今日的錯題皆已複習完畢，可透過隨手練增加練習量，明日再進行複習。'
   const v = (options: string[]): string => variant(options, today)
 
   // 一句話總結：正面、中性的在前，需要加強的留給「待加強」
@@ -530,30 +532,33 @@ export function analyzeSubject(
   if (percent >= 100)
     headlines.push({
       kind: 'all-mastered',
-      title: v(['整個題庫都記住了', '這個題庫全部記住了']),
+      title: v(['已掌握整個題庫', '此題庫已全數掌握']),
       detail:
-        '記住的題目之後偶爾還會出現，確認你沒忘；答錯的話會回到錯題複習。',
+        '已掌握的題目之後仍會不定期出現以確認記憶；若答錯，將重新加入錯題複習。',
     })
   if (returned)
     headlines.push({
       kind: 'returned',
-      title: v([`歡迎回來，隔了 ${gapDays} 天`, '好久不見，又回來練了']),
-      detail: '先從答錯過的題目開始，最快找回手感。',
+      title: v([
+        `距上次練習已隔 ${gapDays} 天`,
+        `相隔 ${gapDays} 天後恢復練習`,
+      ]),
+      detail: '建議先複習答錯過的題目，以盡快恢復熟練度。',
     })
   if (delta >= 10)
     headlines.push({
       kind: 'improving',
-      title: v(['最近越答越準', '正確率明顯進步了']),
-      detail: `測驗和隨手練的正確率，從 ${previous}% 進步到 ${recent}%。`,
+      title: v(['近期正確率明顯提升', '近期作答更加準確']),
+      detail: `測驗與隨手練的正確率由 ${previous}% 提升至 ${recent}%。`,
     })
   if (weekGain >= 5)
     headlines.push({
       kind: 'week-gain',
       title: v([
-        `這週多記住 ${weekGain} ${isVocabulary ? '項' : '題'}`,
-        `這週又記住了 ${weekGain} ${isVocabulary ? '項' : '題'}`,
+        `本週新掌握 ${weekGain} ${isVocabulary ? '項' : '題'}`,
+        `本週新增掌握 ${weekGain} ${isVocabulary ? '項' : '題'}`,
       ]),
-      detail: `目前已經記住 ${percent}%。`,
+      detail: `目前掌握度 ${percent}%。`,
     })
   if (percent >= 80 && percent < 100) {
     const remain = (mastery?.total ?? 0) - masteredCount
@@ -561,72 +566,69 @@ export function analyzeSubject(
     headlines.push({
       kind: 'almost-done',
       title: v([
-        `只差 ${remain} ${remainUnit}就全部記住了`,
-        `剩下 ${remain} ${remainUnit}，快完成了`,
+        `尚差 ${remain} ${remainUnit}即全數掌握`,
+        `剩餘 ${remain} ${remainUnit}，即將全數掌握`,
       ]),
-      detail: '隨手練會優先出還沒記住的題目，多練幾次就能補齊。',
+      detail: '隨手練會優先出現尚未掌握的題目，持續練習即可補齊。',
     })
   }
   if (recent !== null && recent >= 90 && percent < 80)
     headlines.push({
       kind: 'accurate',
-      title: v([`最近答對 ${recent}%，基礎很穩`, '最近幾乎都答對']),
-      detail: `再多練幾天，這些${isVocabulary ? '字' : '題目'}就會一個個記住。`,
+      title: v([`近期正確率 ${recent}%，基礎穩固`, '近期作答幾乎全對']),
+      detail: `持續練習數日，這些${isVocabulary ? '單字' : '題目'}將逐步達到掌握。`,
     })
   if (delta <= -10)
     headlines.push(
       newShare >= 0.5
         ? {
             kind: 'new-questions',
-            title: `最近做了很多新${isVocabulary ? '單字' : '題目'}`,
-            detail: '第一次做的比較多，正確率暫時低一點很正常。',
+            title: `近期作答了較多新${isVocabulary ? '單字' : '題目'}`,
+            detail: '初次作答的題目較多，正確率暫時下降屬正常現象。',
           }
         : {
             kind: 'dropping',
-            title: v(['有些做過的題目又忘了', '最近有幾題又答錯了']),
-            detail: `正確率從 ${previous}% 降到 ${recent}%，先複習答錯過的題目。`,
+            title: v(['部分已作答的題目出現遺忘', '近期有數題再次答錯']),
+            detail: `正確率由 ${previous}% 降至 ${recent}%，建議先複習答錯過的題目。`,
           },
     )
   if (isWeakGroup)
     headlines.push({
       kind: 'weak-group',
-      title: v([
-        `${weakest.name}是你最常失分的地方`,
-        `${weakest.name}還需要多練習`,
-      ]),
+      title: v([`${weakest.name}為主要失分來源`, `${weakest.name}仍需加強`]),
       detail: `${weakest.name}正確率 ${weakest.accuracy}%，${strongest!.name} ${strongest!.accuracy}%。`,
     })
   if (stuck >= 3)
     headlines.push({
       kind: 'stuck',
       title: v([
-        `有 ${stuck} ${unit}一直答錯`,
+        `有 ${stuck} ${unit}反覆答錯`,
         `有 ${stuck} ${unit}特別容易答錯`,
       ]),
-      detail: '錯題複習會反覆出這些題目，直到你在不同天都答對。',
+      detail: '錯題複習會持續出現這些題目，直到於不同日子皆答對為止。',
     })
   if (done / bankSize < 0.5)
     headlines.push({
       kind: 'not-covered',
-      title: v([`還有 ${left} ${unit}沒做過`, '這個題庫還有一大半沒碰過']),
-      detail: '隨手練會優先出還沒記住的題目，沒做過的也算在內。',
+      title: v([`尚有 ${left} ${unit}未作答`, '此題庫仍有過半題目未作答']),
+      detail: '隨手練會優先出現尚未掌握的題目，包含未作答的題目。',
     })
-  const summary = `正確率 ${recent ?? accuracyOf(events)}%，做過 ${done} ${unit}。`
+  const summary = `正確率 ${recent ?? accuracyOf(events)}%，已作答 ${done} ${unit}。`
   headlines.push(
     percent < 30
       ? {
           kind: 'fallback-start',
           title: v([
-            `已經記住 ${masteredCount} ${isVocabulary ? '項' : '題'}，好的開始`,
-            `起步了，已經記住 ${masteredCount} ${isVocabulary ? '項' : '題'}`,
+            `已掌握 ${masteredCount} ${isVocabulary ? '項' : '題'}，良好的開始`,
+            `已開始累積，目前掌握 ${masteredCount} ${isVocabulary ? '項' : '題'}`,
           ]),
           detail: summary,
         }
       : {
           kind: 'fallback-progress',
           title: v([
-            `已經記住 ${Math.floor(percent / 10)} 成`,
-            `記住的超過 ${Math.floor(percent / 10)} 成了`,
+            `已掌握 ${Math.floor(percent / 10)} 成`,
+            `掌握度已超過 ${Math.floor(percent / 10)} 成`,
           ]),
           detail: summary,
         },
@@ -643,7 +645,7 @@ export function analyzeSubject(
   if (firstTryRate >= 0.8)
     strengths.push({
       kind: 'first-try',
-      title: `第一次做就答對的有 ${Math.floor(firstTryRate * 10)} 成`,
+      title: `首次作答即答對的比例達 ${Math.floor(firstTryRate * 10)} 成`,
     })
   if (bestStreak >= 10)
     strengths.push({ kind: 'streak', title: `最多連續答對 ${bestStreak} 題` })
@@ -654,7 +656,7 @@ export function analyzeSubject(
     weaknesses.push({
       kind: 'weak-group',
       title: `${weakest.name}正確率 ${weakest.accuracy}%`,
-      advice: reviewAdvice(`答錯的${weakest.name}會一起出現。`),
+      advice: reviewAdvice(`答錯的${weakest.name}將一併出現。`),
       ...reviewAction,
     })
   if (untriedModes.length) {
@@ -662,31 +664,32 @@ export function analyzeSubject(
     const name = mode.name.replace('PVQC ', '')
     weaknesses.push({
       kind: 'untried-mode',
-      title: `還沒練過${name}（${mode.description}）`,
-      advice: `PVQC 測驗選「自訂測驗」並勾選${name.split('：')[0]}，換個方式練這些單字。`,
+      title: `尚未練習${name}（${mode.description}）`,
+      advice: `於 PVQC 測驗選擇「自訂測驗」並勾選${name.split('：')[0]}，以不同方式練習這些單字。`,
       action: 'pvqc',
-      actionLabel: '去 PVQC 測驗',
+      actionLabel: '前往 PVQC 測驗',
     })
   }
   if (wrongItems.length >= 10 && dueCount > 0)
     weaknesses.push({
       kind: 'wrong-pending',
-      title: `有 ${wrongItems.length} ${isVocabulary ? '項' : '題'}答錯後還沒記住`,
-      advice: reviewAdvice('把這些題目練熟。'),
+      title: `有 ${wrongItems.length} ${isVocabulary ? '項' : '題'}答錯後尚未掌握`,
+      advice: reviewAdvice('鞏固這些題目。'),
       ...reviewAction,
     })
   if (stuck >= 3)
     weaknesses.push({
       kind: 'stuck',
       title: `有 ${stuck} ${unit}答錯 3 次以上`,
-      advice: reviewAdvice('每題作答後看清楚正確答案，比較不會一直選錯。'),
+      advice: reviewAdvice('作答後請仔細確認正確答案，避免重複選錯。'),
       ...reviewAction,
     })
   if (done / bankSize < 0.5)
     weaknesses.push({
       kind: 'not-covered',
-      title: `還有 ${left} ${unit}沒做過`,
-      advice: '用隨手練多做幾題，會優先出還沒記住的題目，沒做過的也算在內。',
+      title: `尚有 ${left} ${unit}未作答`,
+      advice:
+        '透過隨手練增加作答量，系統會優先出現尚未掌握的題目，包含未作答的題目。',
       ...practiceAction,
     })
 

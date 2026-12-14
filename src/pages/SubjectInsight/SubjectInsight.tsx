@@ -33,6 +33,7 @@ import {
 } from '@/data/wrongQuestions'
 import { buildPracticeFlow } from '@/data/practice'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
+import { playDetentSound } from '@/utils/sound'
 import { stuckKey, useStuckPractice } from './stuckPractice'
 import './SubjectInsight.scss'
 
@@ -45,7 +46,7 @@ function SubjectInsight(): React.ReactElement {
   const subject = findSubject(subjectId)
   usePageMeta(
     `${subject?.name ?? '題庫'}｜題庫分析｜Practions`,
-    '這個題庫的學習概覽、強項與待加強的地方。',
+    '此題庫的學習概覽、強項與待加強項目。',
   )
   const history = useHistoryStore()
   const ready = useHistoryReady()
@@ -86,7 +87,7 @@ function SubjectInsight(): React.ReactElement {
           <p className="insight-empty">正在載入…</p>
         ) : !insight ? (
           <p className="insight-empty">
-            還沒有這個題庫的作答紀錄，做幾題之後再來看看。
+            尚無此題庫的作答紀錄，作答後即可查看分析。
           </p>
         ) : !insight.gate.unlocked || !shown ? (
           <GateCard gate={insight.gate} />
@@ -129,17 +130,17 @@ function SubjectInsight(): React.ReactElement {
                   </small>
                 </div>
                 <div className="insight-kpi">
-                  <span>{isVocabulary ? '練過' : '做過'}</span>
+                  <span>{isVocabulary ? '已練習' : '已作答'}</span>
                   <strong>
                     {insight.done}
                     <small> {insight.unit}</small>
                   </strong>
                   <small>
                     {insight.coverage
-                      ? `${insight.coverage.modes} 種都練過的有 ${insight.coverage.words} 字`
+                      ? `${insight.coverage.modes} 種皆練習過：${insight.coverage.words} 字`
                       : insight.bankSize > insight.done
-                        ? `剩 ${insight.bankSize - insight.done} 題沒做`
-                        : '全部做過了'}
+                        ? `尚有 ${insight.bankSize - insight.done} 題未作答`
+                        : '已全數作答'}
                   </small>
                 </div>
               </div>
@@ -149,12 +150,12 @@ function SubjectInsight(): React.ReactElement {
                   <SessionTrend rates={insight.sessions} />
                 )}
                 <div className="insight-card">
-                  <span>越練越熟</span>
+                  <span>已克服</span>
                   <strong>
                     {insight.improved}
                     <small> {insight.mastery.unit}</small>
                   </strong>
-                  <p>答錯過，現在記住了</p>
+                  <p>曾經答錯，現已掌握</p>
                 </div>
               </div>
             </div>
@@ -196,7 +197,7 @@ function SubjectInsight(): React.ReactElement {
           >
             <div className="insight-section-head">
               <h2 id="insight-stuck">
-                最常卡住的{isVocabulary ? '單字' : '題目'}
+                最常答錯的{isVocabulary ? '單字' : '題目'}
               </h2>
               {insight.stuck.length > STUCK_LIMIT && (
                 <SlideLink
@@ -231,9 +232,9 @@ function SubjectInsight(): React.ReactElement {
   )
 }
 
-const STATUS_NAMES = ['還沒做過', '還不熟', '快記住了', '記住了']
+const STATUS_NAMES = ['未作答', '待加強', '學習中', '已掌握']
 const NOT_PRACTICED: MapRecord = { status: 0, attempts: 0, correct: 0 }
-// 分類卡的順序：記住了在前
+// 分類卡的順序：已掌握在前
 const CARD_ORDER: MapStatus[] = [3, 2, 1, 0]
 const WEEKDAYS = '日一二三四五六'
 
@@ -251,8 +252,8 @@ const modeName = (mode: QuizModeId): string =>
 
 /**
  * 題目地圖：每題一格，顏色是目前的狀態。按住滑動可以換題（點錯格子直接滑過去），
- * 下方固定顯示選到的題目；點分類卡只看那一類。
- * PVQC 可以切換作答方式：「全部」看記住了幾種，選某一種就只看那一種。
+ * 地圖下方顯示選到的題目；點分類卡只看那一類。
+ * PVQC 可以切換作答方式：「全部」裡學習中的字，已掌握的作答方式越多顏色越深；選某一種就只看那一種。
  */
 function QuestionMap({
   cells,
@@ -268,7 +269,7 @@ function QuestionMap({
     view === 'all' ? c : (c.byMode[view] ?? NOT_PRACTICED)
   const statuses = cells.map((c) => recordOf(c).status)
   const statusName = (status: MapStatus): string =>
-    status === 0 && isVocabulary ? '還沒練過' : STATUS_NAMES[status]
+    status === 0 && isVocabulary ? '未練習' : STATUS_NAMES[status]
   // 一開始選第一題還不熟的，沒有的話選第一題做過的
   const [picked, setPicked] = useState(() => {
     const unsure = statuses.indexOf(1)
@@ -280,15 +281,19 @@ function QuestionMap({
 
   const visible = (index: number): boolean =>
     filter === null || statuses[index] === filter
-  const pick = (index: number): void => {
-    if (index !== picked && visible(index)) setPicked(index)
-  }
-  // 按住滑動時選取手指下的那一格
-  const scrub = (e: React.PointerEvent<HTMLDivElement>): void => {
-    const index = document
+  // 按住滑動時選取手指下的那一格；滑到新的一格時發出卡位聲（按下那一下由全站按鈕音效負責）
+  const scrub = (
+    e: React.PointerEvent<HTMLDivElement>,
+    sound: boolean,
+  ): void => {
+    const found = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLElement>('.insight-cell')?.dataset.index
-    if (index !== undefined) pick(Number(index))
+    if (found === undefined) return
+    const index = Number(found)
+    if (index === picked || !visible(index)) return
+    setPicked(index)
+    if (sound) playDetentSound(index / Math.max(1, cells.length - 1))
   }
   const toggleFilter = (status: MapStatus): void => {
     const next = filter === status ? null : status
@@ -309,116 +314,126 @@ function QuestionMap({
   const { question } = cell
   // 格子大小依題數調整，讓地圖高度差不多
   const size = cells.length > 600 ? 9 : cells.length > 300 ? 11 : 13
-  const things = isVocabulary ? '單字' : '題目'
+  // PVQC「全部」：學習中的字依已掌握的作答方式比例加深
+  const shade = (
+    c: MapCell,
+    status: MapStatus,
+  ): React.CSSProperties | undefined =>
+    isVocabulary && view === 'all' && status === 2
+      ? ({
+          '--mastered': c.masteredModes / modes.length,
+        } as React.CSSProperties)
+      : undefined
 
   return (
     <div className="insight-map">
-      {isVocabulary && (
-        <div className="insight-map-modes">
-          <span className="insight-map-modes-label" aria-hidden="true">
-            測驗階段
-          </span>
-          <SegmentedControl
-            size="lg"
-            label="切換測驗階段"
-            value={view}
-            onChange={changeView}
-            options={[
-              { value: 'all', label: '全部' },
-              ...modes.map((mode) => ({
-                value: mode,
-                label: modeNumber(mode),
-              })),
-            ]}
-          />
-          <p>
-            {view === 'all'
-              ? `${modes.length} 種作答方式都記住，才算記住了`
-              : `${modeName(view)}（${QUIZ_MODES[view].description}）`}
-          </p>
-        </div>
-      )}
-
-      <div
-        className={`insight-map-grid size-${size}`}
-        aria-label={`每一${isVocabulary ? '個單字' : '題'}的狀態，按住滑動可以切換`}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          scrub(e)
-        }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e)
-        }}
-      >
-        {cells.map((c, index) => (
-          <button
-            key={c.question.id}
-            type="button"
-            data-index={index}
-            className={`insight-cell s${statuses[index]}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}`}
-            aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(statuses[index])}`}
-            aria-current={index === picked || undefined}
-            tabIndex={index === picked ? 0 : -1}
-            onKeyDown={(e) => {
-              const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
-              if (!step) return
-              e.preventDefault()
-              let next = index + step
-              while (next >= 0 && next < cells.length && !visible(next))
-                next += step
-              if (next < 0 || next >= cells.length) return
-              setPicked(next)
-              e.currentTarget.parentElement
-                ?.querySelector<HTMLElement>(`[data-index="${next}"]`)
-                ?.focus()
-            }}
-          />
-        ))}
-      </div>
-
-      <div className="insight-cell-info" aria-live="polite">
-        <div className="insight-cell-head">
-          <strong>
-            {question.type === 'vocabulary'
-              ? question.english
-              : `第 ${question.id} 題 · ${QUESTION_TYPE_LABELS[question.type]}`}
-          </strong>
-          <span className={`insight-status s${record.status}`}>
-            {statusName(record.status)}
-          </span>
-        </div>
-        <p className="insight-cell-text">
-          {question.type === 'vocabulary'
-            ? question.chinese
-            : question.question}
-        </p>
+      <div className="insight-map-list">
         {isVocabulary && (
-          <ul className="insight-mode-dots" aria-label="各作答方式">
-            {modes.map((mode) => {
-              const status = cell.byMode[mode]?.status ?? 0
-              return (
-                <li
-                  key={mode}
-                  className={view === mode ? 'current' : undefined}
-                  aria-label={`${modeName(mode)}：${statusName(status)}`}
-                >
-                  <i
-                    className={`insight-swatch s${status}`}
-                    aria-hidden="true"
-                  />
-                  {modeNumber(mode)}
-                </li>
-              )
-            })}
-          </ul>
+          <div className="insight-map-modes">
+            <span className="insight-map-modes-label" aria-hidden="true">
+              測驗階段
+            </span>
+            <SegmentedControl
+              size="lg"
+              label="切換測驗階段"
+              value={view}
+              onChange={changeView}
+              options={[
+                { value: 'all', label: '全部' },
+                ...modes.map((mode) => ({
+                  value: mode,
+                  label: modeNumber(mode),
+                })),
+              ]}
+            />
+            {view !== 'all' && (
+              <p>{`${modeName(view)}（${QUIZ_MODES[view].description}）`}</p>
+            )}
+          </div>
         )}
-        <span className="insight-cell-record">
-          {record.last
-            ? `最後作答 ${formatDay(record.last)} · 作答 ${record.attempts} 次，答對 ${record.correct} 次`
-            : isVocabulary
-              ? '還沒練過'
-              : '還沒作答過'}
-        </span>
+
+        <div
+          className={`insight-map-grid size-${size}`}
+          aria-label={`每一${isVocabulary ? '個單字' : '題'}的狀態，按住滑動可以切換`}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            scrub(e, false)
+          }}
+          onPointerMove={(e) => {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e, true)
+          }}
+        >
+          {cells.map((c, index) => (
+            <button
+              key={c.question.id}
+              type="button"
+              data-index={index}
+              className={`insight-cell s${statuses[index]}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}`}
+              style={shade(c, statuses[index])}
+              aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(statuses[index])}`}
+              aria-current={index === picked || undefined}
+              tabIndex={index === picked ? 0 : -1}
+              onKeyDown={(e) => {
+                const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+                if (!step) return
+                e.preventDefault()
+                let next = index + step
+                while (next >= 0 && next < cells.length && !visible(next))
+                  next += step
+                if (next < 0 || next >= cells.length) return
+                setPicked(next)
+                e.currentTarget.parentElement
+                  ?.querySelector<HTMLElement>(`[data-index="${next}"]`)
+                  ?.focus()
+              }}
+            />
+          ))}
+        </div>
+
+        <div className="insight-cell-info" aria-live="polite">
+          <div className="insight-cell-head">
+            <strong>
+              {question.type === 'vocabulary'
+                ? question.english
+                : `第 ${question.id} 題 · ${QUESTION_TYPE_LABELS[question.type]}`}
+            </strong>
+            <span className={`insight-status s${record.status}`}>
+              {statusName(record.status)}
+            </span>
+          </div>
+          <p className="insight-cell-text">
+            {question.type === 'vocabulary'
+              ? question.chinese
+              : question.question}
+          </p>
+          {isVocabulary && (
+            <ul className="insight-mode-dots" aria-label="各作答方式">
+              {modes.map((mode) => {
+                const status = cell.byMode[mode]?.status ?? 0
+                return (
+                  <li
+                    key={mode}
+                    className={view === mode ? 'current' : undefined}
+                    aria-label={`${modeName(mode)}：${statusName(status)}`}
+                  >
+                    <i
+                      className={`insight-swatch s${status}`}
+                      aria-hidden="true"
+                    />
+                    {modeNumber(mode)}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <span className="insight-cell-record">
+            {record.last
+              ? `最後作答 ${formatDay(record.last)} · 作答 ${record.attempts} 次，答對 ${record.correct} 次`
+              : isVocabulary
+                ? '尚未練習'
+                : '尚未作答'}
+          </span>
+        </div>
       </div>
 
       <div className="insight-map-cards">
@@ -432,7 +447,10 @@ function QuestionMap({
             onClick={() => toggleFilter(status)}
           >
             <span>
-              <i className={`insight-swatch s${status}`} aria-hidden="true" />
+              <i
+                className={`insight-swatch s${status}${status === 2 && isVocabulary && view === 'all' ? ' graded' : ''}`}
+                aria-hidden="true"
+              />
               {statusName(status)}
             </span>
             <strong>
@@ -442,9 +460,6 @@ function QuestionMap({
           </button>
         ))}
       </div>
-      <p className="insight-map-hint">
-        按住方格滑動可以切換{things}；點分類只看那些{things}
-      </p>
     </div>
   )
 }
@@ -478,9 +493,40 @@ function SessionTrend({ rates }: { rates: number[] }): React.ReactElement {
   )
 }
 
+/**
+ * 標出跟另一個答案不同的字（去掉相同的開頭與結尾），
+ * 例如「庫存明細帳」對「庫存明細表」只標「帳」；完全不同時不標
+ */
+function Diff({
+  text,
+  other,
+}: {
+  text: string
+  other: string
+}): React.ReactElement {
+  let start = 0
+  while (start < text.length && text[start] === other[start]) start++
+  let end = 0
+  while (
+    end < text.length - start &&
+    end < other.length - start &&
+    text[text.length - 1 - end] === other[other.length - 1 - end]
+  )
+    end++
+  const middle = text.slice(start, text.length - end)
+  if ((!start && !end) || !middle) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, start)}
+      <mark className="insight-diff">{middle}</mark>
+      {text.slice(text.length - end)}
+    </>
+  )
+}
+
 /** 卡住的一題：題號、答錯幾次、題目、答錯的模式與正確答案 */
 export function StuckEntry({ item }: { item: StuckItem }): React.ReactElement {
-  const { question, mode, attempts, wrong, pattern, correct } = item
+  const { question, mode, attempts, wrong, pattern, answer, correct } = item
   return (
     <>
       <div className="insight-stuck-head">
@@ -498,9 +544,24 @@ export function StuckEntry({ item }: { item: StuckItem }): React.ReactElement {
           ? `${modeName(mode)} · ${question.chinese}`
           : question.question}
       </p>
-      <p className="insight-stuck-pattern">{pattern}</p>
+      <p className="insight-stuck-pattern">
+        {answer ? (
+          <>
+            {pattern.slice(0, pattern.indexOf(`「${answer}」`) + 1)}
+            <Diff text={answer} other={correct} />
+            {pattern.slice(
+              pattern.indexOf(`「${answer}」`) + answer.length + 1,
+            )}
+          </>
+        ) : (
+          pattern
+        )}
+      </p>
       <p className="insight-stuck-correct">
-        正確答案<strong>{correct}</strong>
+        正確答案
+        <strong>
+          {answer ? <Diff text={correct} other={answer} /> : correct}
+        </strong>
       </p>
     </>
   )
@@ -529,7 +590,7 @@ function StuckList({
       </ol>
       {count > 0 && (
         <button type="button" className="insight-action" onClick={practice}>
-          練這幾{isVocabulary ? '個字' : '題'}
+          練習這 {count} {isVocabulary ? '個' : '題'}
         </button>
       )}
     </div>
@@ -589,7 +650,7 @@ function SpellingOption({
     <label className="insight-option">
       <p>
         我有報考 Spelling 選考
-        <small>打開後，測驗一：寫 會算進這個題庫的掌握度與分析</small>
+        <small>開啟後，「測驗一：寫」將計入此題庫的掌握度與分析</small>
       </p>
       <Switch checked={on} onChange={(next) => setSpelling(subjectId, next)} />
     </label>
@@ -607,8 +668,8 @@ export function GateCard({ gate }: { gate: InsightGate }): React.ReactElement {
           bar_chart
         </span>
         {needAnswers > 0
-          ? `再作答 ${needAnswers} 題，就能看到這個題庫的分析`
-          : '明天再練一次，就能看到這個題庫的分析'}
+          ? `再作答 ${needAnswers} 題即可查看此題庫的分析`
+          : '於另一天再次練習即可查看此題庫的分析'}
       </p>
       {needAnswers > 0 && (
         <div
@@ -624,8 +685,8 @@ export function GateCard({ gate }: { gate: InsightGate }): React.ReactElement {
       )}
       <p className="insight-gate-note">
         {needAnswers > 0
-          ? `已作答 ${gate.answered} / ${MIN_ANSWERED} 題。多做幾題、分幾天練，分析才能看出你真正的強項和弱點。`
-          : `分 ${MIN_DAYS} 天以上練，分析才能看出哪些題目你真的記住了。`}
+          ? `已作答 ${gate.answered} / ${MIN_ANSWERED} 題。累積更多作答並分散於不同日子練習，分析結果將更準確。`
+          : `需於 ${MIN_DAYS} 天以上作答，才能判斷哪些題目已確實掌握。`}
       </p>
     </div>
   )

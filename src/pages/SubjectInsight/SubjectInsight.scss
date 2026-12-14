@@ -225,17 +225,21 @@
 }
 
 // ── 題目地圖 ──
-// 狀態顏色：還沒做過、還不熟、快記住了、記住了
+// 狀態顏色：未作答、待加強、學習中、已掌握
 .insight-page {
   --map-s0: var(--fill-color);
   --map-s1: var(--orange-400);
   --map-s2: var(--blue-200);
   --map-s3: var(--primary-color);
+  // PVQC「全部」學習中的漸層起點（還沒有任何作答方式掌握）
+  --map-s2-low: var(--map-s2);
 }
 
-// 深色模式：快記住了用深一點的藍，越熟越亮（同學習活躍度熱力圖）
+// 深色模式：學習中用深一點的藍，越熟越亮（同學習活躍度熱力圖）
 :root[data-theme='dark'] .insight-page {
   --map-s2: var(--blue-700);
+  // 深色模式的學習中跟已掌握很接近，漸層從更深的藍開始才分得出深淺
+  --map-s2-low: var(--blue-800);
 }
 
 .insight-map-section {
@@ -287,10 +291,21 @@
 .insight-map {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 14px; // 同個人中心區塊的內距
-  border: 2px solid var(--divider-color);
-  border-radius: 12px;
+  gap: 12px;
+  border-radius: 0;
+}
+
+// 作答方式、地圖與選到的題目放在同一個列表，每列用全寬的 2px 分隔線隔開
+.insight-map-list {
+  @include list-group.titled-list;
+
+  > * {
+    border-radius: 0;
+  }
+
+  > * + * {
+    border-top: 2px solid var(--divider-color);
+  }
 }
 
 .insight-map-grid {
@@ -299,7 +314,7 @@
   grid-template-columns: repeat(auto-fill, var(--cell));
   justify-content: center;
   gap: 3px;
-  border-radius: 0;
+  padding: 14px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -349,6 +364,25 @@
     box-shadow: none;
   }
 }
+
+// PVQC「全部」的學習中：已掌握的作答方式越多越接近已掌握的顏色（最深停在 80%，跟已掌握仍分得出來）
+$graded-max: 80%;
+.insight-cell.s2[style],
+.insight-cell.s2[style]:not(:disabled):hover {
+  background-color: color-mix(
+    in srgb,
+    var(--map-s3) calc(var(--mastered) * #{$graded-max}),
+    var(--map-s2-low)
+  );
+}
+.insight-swatch.s2.graded {
+  width: 18px;
+  background-image: linear-gradient(
+    90deg,
+    var(--map-s2-low),
+    color-mix(in srgb, var(--map-s3) $graded-max, var(--map-s2-low))
+  );
+}
 .insight-cell:not(:disabled):active {
   transform: none;
 }
@@ -359,9 +393,6 @@
   gap: 4px;
   min-height: 112px;
   padding: 12px 14px;
-  border-radius: 8px;
-  // 同全站：用 2px 外框，不填底色
-  border: 2px solid var(--divider-color);
 }
 
 .insight-cell-head {
@@ -419,7 +450,7 @@
   align-items: flex-start;
   gap: 2px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: 12px; // 在列表外，跟列表同一層
 
   > span {
     display: flex;
@@ -457,12 +488,6 @@
   border-radius: 3px;
 }
 
-.insight-map-hint {
-  font-size: 0.75rem;
-  text-align: center;
-  color: var(--text-muted-color);
-}
-
 // ── 報考 Spelling 選考（同練習頁「調整」的選項列） ──
 .insight-option {
   display: flex;
@@ -495,7 +520,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  border-radius: 0;
+  padding: 12px 14px;
 
   // 七個選項擠在一行：縮小左右內距，「全部」不換行
   > .segmented-control > button {
@@ -710,22 +735,24 @@
   border-radius: 0;
 }
 
-// 開始按鈕跟著畫面停在導覽列上方，清單很長也不用捲到底；
-// 底色一路延伸到導覽列，後面捲動的題目不會從按鈕下方露出來
-.insight-pick-footer {
+// 開始按鈕跟著畫面停在導覽列上方 12px（導覽列頂端在 96px），清單很長也不用捲到底；
+// 不加底色，後面捲動的題目照常露出
+.insight-pick-start {
   z-index: 5;
   position: sticky;
-  bottom: 96px;
-  margin-top: -12px; // 抵掉列表與按鈕之間原本的間距，捲到底時仍是 12px
-  padding: 12px 0;
-  background-color: var(--background-color);
-  border-radius: 0;
+  bottom: 108px;
+  min-height: 48px;
+  font-size: 1rem;
+}
 
-  > .insight-pick-start {
-    min-height: 48px;
-    font-size: 1rem;
-    border-radius: 12px;
-  }
+// 錯誤答案與正確答案不同的字：加底線，不加底色
+.insight-diff {
+  padding: 0;
+  font-weight: 800;
+  color: inherit;
+  background: none;
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
 }
 
 // ── 走勢與越練越熟：外框下排的兩格（只有一格時撐滿） ──

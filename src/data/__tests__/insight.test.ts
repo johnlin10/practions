@@ -180,6 +180,8 @@ describe('analyzeSubject', () => {
     expect(cell(some).status).toBe(2)
     expect(cell(some).byMode.pvqc_read?.status).toBe(3)
     expect(cell(some).byMode.pvqc_listen_english).toBeUndefined()
+    expect(cell(some).masteredModes).toBeGreaterThan(0)
+    expect(cell(all).masteredModes).toBe(modes.length)
     expect(cell(none).status).toBe(1)
     // 沒答錯過的字不會變成橘色
     expect(cell(once).status).toBe(2)
@@ -214,11 +216,12 @@ describe('analyzeSubject', () => {
     expect(stuck[0]).toMatchObject({
       wrong: 3,
       attempts: 3,
-      pattern: `3 次都選了「${q(same).options[wrongOf(same)]}」`,
+      pattern: `3 次皆誤選「${q(same).options[wrongOf(same)]}」`,
+      answer: q(same).options[wrongOf(same)],
       correct: q(same).options[q(same).correctIndex],
     })
     expect(stuck[1]).toMatchObject({
-      pattern: `選了「${q(once).options[wrongOf(once)]}」`,
+      pattern: `誤選「${q(once).options[wrongOf(once)]}」`,
       correct: q(once).options[q(once).correctIndex],
     })
   })

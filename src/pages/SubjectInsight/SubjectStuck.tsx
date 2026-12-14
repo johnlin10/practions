@@ -24,8 +24,8 @@ function SubjectStuck(): React.ReactElement {
   const unit = isVocabulary ? '個' : '題'
   const noun = isVocabulary ? '單字' : '題目'
   usePageMeta(
-    `${subject?.name ?? '題庫'}｜卡住的${noun}｜Practions`,
-    '一直答錯、還沒記住的題目，挑幾題集中練習。',
+    `${subject?.name ?? '題庫'}｜常錯${noun}｜Practions`,
+    '經常答錯且尚未掌握的題目，可選擇題目集中練習。',
   )
   const history = useHistoryStore()
   const ready = useHistoryReady()
@@ -63,7 +63,7 @@ function SubjectStuck(): React.ReactElement {
           >
             {subject.name} /
           </SlideLink>{' '}
-          卡住的{noun}
+          常錯{noun}
         </h1>
 
         {!ready ? (
@@ -71,11 +71,11 @@ function SubjectStuck(): React.ReactElement {
         ) : (
           <>
             <p className="insight-stuck-intro">
-              作答 2 次以上、答錯過、還沒記住的{noun}，答錯最多的在前。
+              列出作答 2 次以上、曾經答錯且尚未掌握的{noun}，依答錯次數排序。
               {items.length > DEFAULT_PICK
-                ? `先勾好最卡的 ${DEFAULT_PICK} ${unit}，`
+                ? `已預先勾選前 ${DEFAULT_PICK} ${unit}。`
                 : ''}
-              練到記住的就不會再出現在這裡。
+              掌握後將不再列於此處。
             </p>
 
             <div className="insight-stuck insight-stuck-pick">
@@ -125,16 +125,14 @@ function SubjectStuck(): React.ReactElement {
                   )
                 })}
               </ol>
-              <div className="insight-pick-footer">
-                <button
-                  type="button"
-                  className="insight-action insight-pick-start"
-                  disabled={!count}
-                  onClick={practice}
-                >
-                  {count ? `練這 ${count} ${unit}` : `先勾選要練的${noun}`}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="insight-action insight-pick-start"
+                disabled={!count}
+                onClick={practice}
+              >
+                {count ? `練習這 ${count} ${unit}` : `請勾選要練習的${noun}`}
+              </button>
             </div>
           </>
         )}
