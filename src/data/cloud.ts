@@ -52,6 +52,7 @@ import {
 } from './historyStore'
 import { NICKNAME_MAX_LENGTH, patchAuthState, setAuthState } from './authStore'
 import type { FeedbackInput, FeedbackStatus, Report } from './feedback'
+import { clearSpelling, receiveSpelling } from './spelling'
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -173,9 +174,16 @@ export function start(): void {
     unsubscribeProfile = onSnapshot(
       profileDoc(user.uid),
       (snapshot) => {
-        const raw = snapshot.exists() ? snapshot.data()?.nickname : undefined
+        const data = snapshot.exists() ? snapshot.data() : undefined
+        const raw = data?.nickname
         const nickname = typeof raw === 'string' ? raw.trim() : ''
         patchAuthState({ nickname })
+        // 報考 Spelling 的設定：合併寫入，不動到暱稱
+        receiveSpelling(data?.spelling, (spelling) => {
+          setDoc(profileDoc(user.uid), { spelling }, { merge: true }).catch(
+            (error) => console.warn('[cloud] 儲存 Spelling 設定失敗：', error),
+          )
+        })
       },
       (error) => {
         // 讀取失敗（例如規則尚未部署）時不影響測驗紀錄同步，維持 Google 顯示名稱
@@ -297,7 +305,8 @@ export async function updateNickname(rawNickname: string): Promise<void> {
     throw new Error(`暱稱最多 ${NICKNAME_MAX_LENGTH} 個字`)
   }
   try {
-    await setDoc(profileDoc(user.uid), { nickname })
+    // 合併寫入：同一份文件還存著報考 Spelling 的設定
+    await setDoc(profileDoc(user.uid), { nickname }, { merge: true })
     patchAuthState({ nickname })
   } catch (error) {
     console.error('[cloud] 更新暱稱失敗：', error)
@@ -429,6 +438,7 @@ export async function signOut(): Promise<void> {
   unsubscribeProfile?.()
   unsubscribeProfile = null
   await firebaseSignOut(auth)
+  clearSpelling()
   await resetAndReload()
 }
 
@@ -496,6 +506,7 @@ export async function deleteAccount(): Promise<boolean> {
   remove(STORAGE_KEYS.QUIZ_HISTORY)
   remove(STORAGE_KEYS.QUESTION_SNAPSHOTS)
   remove(STORAGE_KEYS.SIGNED_IN)
+  clearSpelling()
   await resetAndReload()
   return true
 }

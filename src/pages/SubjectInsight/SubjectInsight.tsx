@@ -17,7 +17,10 @@ import {
   type MapStatus,
 } from '@/data/insight'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
+import Switch from '@/components/Switch/Switch'
+import { countsSpelling, setSpelling, useSpellingPrefs } from '@/data/spelling'
 import {
+  answeredInOrder,
   buildReviewFlow,
   dayOf,
   dueToday,
@@ -40,8 +43,17 @@ function SubjectInsight(): React.ReactElement {
   )
   const history = useHistoryStore()
   const ready = useHistoryReady()
+  const spellingPrefs = useSpellingPrefs()
   const insight = useMemo(
-    () => analyzeSubject(history, subjectId),
+    () => analyzeSubject(history, subjectId, undefined, spellingPrefs),
+    [history, subjectId, spellingPrefs],
+  )
+  // 練過「寫」：沒手動切過時，報考 Spelling 的開關自動打開
+  const practicedWrite = useMemo(
+    () =>
+      [...answeredInOrder(history)].some(
+        (e) => e.subject.id === subjectId && e.mode === 'pvqc_write',
+      ),
     [history, subjectId],
   )
   // 同一天重開維持同一句，所以只在紀錄變動時重選
@@ -118,9 +130,11 @@ function SubjectInsight(): React.ReactElement {
                   <small> {insight.unit}</small>
                 </strong>
                 <small>
-                  {insight.bankSize > insight.done
-                    ? `剩 ${insight.bankSize - insight.done} ${insight.unit}${isVocabulary ? '沒練' : '沒做'}`
-                    : '全部做過了'}
+                  {insight.coverage
+                    ? `${insight.coverage.modes} 種都練過的有 ${insight.coverage.words} 字`
+                    : insight.bankSize > insight.done
+                      ? `剩 ${insight.bankSize - insight.done} 題沒做`
+                      : '全部做過了'}
                 </small>
               </div>
             </div>
@@ -149,6 +163,13 @@ function SubjectInsight(): React.ReactElement {
             <h2 id="insight-map">{isVocabulary ? '單字地圖' : '題目地圖'}</h2>
             <QuestionMap cells={insight.map} isVocabulary={isVocabulary} />
           </section>
+        )}
+
+        {ready && isVocabulary && (insight || practicedWrite) && (
+          <SpellingOption
+            subjectId={subjectId}
+            on={countsSpelling(subjectId, practicedWrite, spellingPrefs)}
+          />
         )}
       </div>
     </div>
@@ -350,6 +371,25 @@ function WeaknessRow({
         </button>
       )}
     </div>
+  )
+}
+
+/** 報考 Spelling 選考：決定「測驗一：寫」算不算進這個題庫的掌握度與分析 */
+function SpellingOption({
+  subjectId,
+  on,
+}: {
+  subjectId: string
+  on: boolean
+}): React.ReactElement {
+  return (
+    <label className="insight-option">
+      <p>
+        我有報考 Spelling 選考
+        <small>打開後，測驗一：寫 會算進這個題庫的掌握度與分析</small>
+      </p>
+      <Switch checked={on} onChange={(next) => setSpelling(subjectId, next)} />
+    </label>
   )
 }
 

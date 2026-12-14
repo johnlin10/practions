@@ -60,11 +60,11 @@ service cloud.firestore {
     // Domain Validators（資料結構驗證，create 與 update 共用）
     // ===============================================================
 
-    // 驗證使用者個人檔案（users/{uid}）
+    // 驗證使用者個人檔案（users/{uid}）：暱稱、報考 Spelling 選考的設定（JSON 字串），兩者都可省略
     function isValidUserProfile(data) {
-      return hasExactFields(data, ['nickname'])
-        && data.nickname is string
-        && data.nickname.size() <= 40;
+      return data.keys().hasOnly(['nickname', 'spelling'])
+        && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 40))
+        && (!('spelling' in data) || (data.spelling is string && data.spelling.size() <= 1000));
     }
 
     // 驗證測驗紀錄（users/{uid}/records/{recordId}）

@@ -419,3 +419,30 @@
   text-align: center;
   color: var(--text-muted-color);
 }
+
+// ── 報考 Spelling 選考（同練習頁「調整」的選項列） ──
+.insight-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+  cursor: pointer;
+
+  > p {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.95rem;
+    color: var(--foreground-800);
+
+    > small {
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: var(--text-muted-color);
+    }
+  }
+}

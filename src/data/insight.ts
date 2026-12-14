@@ -12,11 +12,12 @@ import { QUESTION_TYPE_LABELS, type Question } from '@/types/questions'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
 import { findSubject } from '@/data/subjects'
+import { getSpellingPrefs, type SpellingPrefs } from '@/data/spelling'
 import {
   collectMastery,
   masteredQuestions,
   masteryPercent,
-  modesOf,
+  countedModes,
 } from '@/data/mastery'
 import {
   REMOVE_AFTER,
@@ -68,6 +69,8 @@ export interface SubjectInsight {
   mastery: { percent: number; weekGain: number; unit: '題' | '項' }
   accuracy: { recent: number | null; previous: number | null }
   done: number
+  /** PVQC：算進掌握度的作答方式有幾種（沒報考 Spelling 選考是 5），每一種都練過的字有幾個 */
+  coverage?: { modes: number; words: number }
   bankSize: number
   /** 依優先順序排好的候選，畫面用 pickWithMemory 決定顯示哪一個 */
   headlines: InsightLine[]
@@ -187,6 +190,20 @@ export function useInsightGates(): Map<string, InsightGate> {
   return useSyncExternalStore(gates.subscribe, gates.get)
 }
 
+/** 每一種作答方式都練過的字數 */
+function fullyPracticed(
+  events: readonly AnsweredEvent[],
+  modeCount: number,
+): number {
+  const modes = new Map<string, Set<QuizModeId>>()
+  for (const e of events) {
+    const set = modes.get(e.questionId)
+    if (set) set.add(e.mode)
+    else modes.set(e.questionId, new Set([e.mode]))
+  }
+  return [...modes.values()].filter((set) => set.size === modeCount).length
+}
+
 /**
  * 算出單一題庫的洞察；沒作答過或題庫不存在時回傳 null。
  * 沒達到門檻時仍回傳 gate，畫面只顯示還差多少。
@@ -195,13 +212,23 @@ export function analyzeSubject(
   history: readonly HistoryRecord[],
   subjectId: string,
   now = new Date(),
+  prefs: SpellingPrefs = getSpellingPrefs(),
 ): SubjectInsight | null {
   const subject = findSubject(subjectId)
   if (!subject) return null
   const past = history.filter((r) => new Date(r.date) <= now)
-  const events = [...answeredInOrder(past)].filter(
+  const allEvents = [...answeredInOrder(past)].filter(
     (e) => e.subject.id === subjectId,
   )
+  // 沒報考 Spelling 選考的 PVQC 題庫，「寫」的作答不算進分析（門檻照樣算）
+  const modes = countedModes(
+    subject,
+    allEvents.some((e) => e.mode === 'pvqc_write'),
+    prefs,
+  )
+  const events = allEvents.filter((e) => modes.includes(e.mode))
+  // 一週前的掌握度用同一個設定算，避免這週才練「寫」讓本週變化失真
+  const fixedPrefs = { ...prefs, [subjectId]: modes.includes('pvqc_write') }
   if (!events.length) return null
 
   const today = dayOf(now)
@@ -217,10 +244,11 @@ export function analyzeSubject(
   const done = new Set(events.map((e) => e.questionId)).size
 
   // 掌握度與本週新記住（PVQC 一項 = 單字 × 作答方式）
-  const mastery = collectMastery(past).get(subjectId)
+  const mastery = collectMastery(past, fixedPrefs).get(subjectId)
   const weekAgo = new Date(now.getTime() - 7 * DAY_MS)
   const masteryWeekAgo = collectMastery(
     past.filter((r) => new Date(r.date) <= weekAgo),
+    fixedPrefs,
   ).get(subjectId)
   const masteredCount = mastery?.mastered ?? 0
   const percent = mastery ? masteryPercent(mastery) : 0
@@ -299,7 +327,7 @@ export function analyzeSubject(
   const groupGap =
     weakest && strongest ? strongest.accuracy - weakest.accuracy : 0
   const untriedModes = isVocabulary
-    ? modesOf(subject).filter((mode) => !events.some((e) => e.mode === mode))
+    ? modes.filter((mode) => !events.some((e) => e.mode === mode))
     : []
 
   // 這次和上次練習隔了 14 天以上，回來後 3 天內
@@ -511,6 +539,9 @@ export function analyzeSubject(
     },
     accuracy: { recent, previous },
     done,
+    coverage: isVocabulary
+      ? { modes: modes.length, words: fullyPracticed(events, modes.length) }
+      : undefined,
     bankSize,
     headlines,
     strengths,

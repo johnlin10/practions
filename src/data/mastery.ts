@@ -1,7 +1,8 @@
 /**
  * 掌握度：每個題庫已掌握的比例
  *
- * 一項 = 題目＋作答方式（PVQC 每個單字有六種作答方式，總數 = 字數 × 6）。
+ * 一項 = 題目＋作答方式（PVQC 每個單字有六種作答方式，總數 = 字數 × 6；
+ * 沒報考 Spelling 選考的題庫不算「測驗一：寫」，總數 = 字數 × 5，見 spelling.ts）。
  * 在 REMOVE_AFTER 個不同的日子答對才算掌握（同一天重複答對只算一次），
  * 之後再答錯就掉回來（同時回到錯題）。
  * 總數以目前題庫為準；沒作答過的題庫不列出。
@@ -11,6 +12,12 @@ import type { HistoryRecord } from '@/types'
 import type { SubjectConfig } from '@/types/quiz-flows'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
+import {
+  countsSpelling,
+  getSpellingPrefs,
+  subscribeSpelling,
+  type SpellingPrefs,
+} from '@/data/spelling'
 import {
   REMOVE_AFTER,
   answeredInOrder,
@@ -26,6 +33,18 @@ const PVQC_MODES = (Object.keys(QUIZ_MODES) as QuizModeId[]).filter(
 /** 題庫的作答方式：單字題庫是 PVQC 六種，其他只有標準。 */
 export const modesOf = (subject: SubjectConfig): QuizModeId[] =>
   subject.baseQuestionType === 'vocabulary' ? PVQC_MODES : ['standard']
+
+/** 算進掌握度的作答方式：沒報考 Spelling 選考的 PVQC 題庫不算「寫」。 */
+export const countedModes = (
+  subject: SubjectConfig,
+  practicedWrite: boolean,
+  prefs: SpellingPrefs = getSpellingPrefs(),
+): QuizModeId[] =>
+  modesOf(subject).filter(
+    (mode) =>
+      mode !== 'pvqc_write' ||
+      countsSpelling(subject.id, practicedWrite, prefs),
+  )
 
 export interface ModeMastery {
   mode: QuizModeId
@@ -90,23 +109,27 @@ export function masteredQuestions(
 /** 各題庫的掌握度，key 為科目 ID；沒作答過的題庫不在裡面。 */
 export function collectMastery(
   history: readonly HistoryRecord[],
+  prefs: SpellingPrefs = getSpellingPrefs(),
 ): Map<string, SubjectMastery> {
   const { streaks, subjects } = collectStreaks(history)
   const result = new Map<string, SubjectMastery>()
   for (const subject of subjects.values()) {
     const ids = subject.questions.map((q) => q.id)
-    const modes = modesOf(subject).map((mode): ModeMastery => {
-      const questions = streaks.get(`${subject.id}/${mode}`)
-      return {
-        mode,
-        // 題庫已刪除的題目不算
-        mastered: ids.filter(
-          (id) => (questions?.get(id)?.count ?? 0) >= REMOVE_AFTER,
-        ).length,
-        total: ids.length,
-        practiced: !!questions,
-      }
-    })
+    const practicedWrite = streaks.has(`${subject.id}/pvqc_write`)
+    const modes = countedModes(subject, practicedWrite, prefs).map(
+      (mode): ModeMastery => {
+        const questions = streaks.get(`${subject.id}/${mode}`)
+        return {
+          mode,
+          // 題庫已刪除的題目不算
+          mastered: ids.filter(
+            (id) => (questions?.get(id)?.count ?? 0) >= REMOVE_AFTER,
+          ).length,
+          total: ids.length,
+          practiced: !!questions,
+        }
+      },
+    )
     result.set(subject.id, {
       mastered: modes.reduce((sum, m) => sum + m.mastered, 0),
       total: modes.reduce((sum, m) => sum + m.total, 0),
@@ -116,10 +139,23 @@ export function collectMastery(
   return result
 }
 
-// 紀錄變動後在空閒時重算，不擋換頁（deriveFromHistory）
-const mastery = deriveFromHistory(collectMastery)
+// 紀錄或報考 Spelling 的設定變動後在空閒時重算，不擋換頁（deriveFromHistory）
+const mastery = deriveFromHistory(
+  (history) => collectMastery(history),
+  () => JSON.stringify(getSpellingPrefs()),
+)
 
-/** 目前的掌握度（紀錄變動時自動重新計算）。 */
+// 設定變動時通知畫面重新讀取（讀取時發現過期就排到空閒時重算）
+const subscribeMastery = (listener: () => void): (() => void) => {
+  const offMastery = mastery.subscribe(listener)
+  const offSpelling = subscribeSpelling(listener)
+  return () => {
+    offMastery()
+    offSpelling()
+  }
+}
+
+/** 目前的掌握度（紀錄或報考 Spelling 的設定變動時自動重新計算）。 */
 export function useMastery(): Map<string, SubjectMastery> {
-  return useSyncExternalStore(mastery.subscribe, mastery.get)
+  return useSyncExternalStore(subscribeMastery, mastery.get)
 }

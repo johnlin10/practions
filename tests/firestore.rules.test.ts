@@ -263,3 +263,32 @@ describe('既有資料不受影響', () => {
     await assertFails(getDoc(doc(db(BOB), 'users', ALICE)))
   })
 })
+
+describe('個人檔案', () => {
+  const alice = () => doc(db(ALICE), 'users', ALICE)
+
+  it('可以只存 Spelling 設定，之後合併寫入暱稱不會清掉', async () => {
+    await assertSucceeds(
+      setDoc(alice(), { spelling: '{"pvqc_ai":true}' }, { merge: true }),
+    )
+    await assertSucceeds(setDoc(alice(), { nickname: '小愛' }, { merge: true }))
+    const snapshot = await getDoc(alice())
+    expect(snapshot.data()).toEqual({
+      nickname: '小愛',
+      spelling: '{"pvqc_ai":true}',
+    })
+  })
+
+  it('不能存其他欄位、非字串或太長的 Spelling 設定', async () => {
+    await assertFails(setDoc(alice(), { nickname: '小愛', admin: true }))
+    await assertFails(setDoc(alice(), { spelling: { pvqc_ai: true } }))
+    await assertFails(setDoc(alice(), { spelling: 'x'.repeat(1001) }))
+    await assertFails(setDoc(alice(), { nickname: 'x'.repeat(41) }))
+  })
+
+  it('其他人不能寫別人的個人檔案', async () => {
+    await assertFails(
+      setDoc(doc(db(BOB), 'users', ALICE), { spelling: '{}' }, { merge: true }),
+    )
+  })
+})

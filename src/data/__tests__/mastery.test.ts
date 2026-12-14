@@ -80,7 +80,9 @@ describe('collectMastery', () => {
       standard('accounting', '2026-10-01T20:30', [{ id: q1, correct: true }]),
     ]
     expect(collectMastery(history).get('accounting')!.mastered).toBe(0)
-    history.push(standard('accounting', '2026-10-02T12:00', [{ id: q1, correct: true }]))
+    history.push(
+      standard('accounting', '2026-10-02T12:00', [{ id: q1, correct: true }]),
+    )
     expect(collectMastery(history).get('accounting')!.mastered).toBe(1)
   })
 
@@ -114,13 +116,35 @@ describe('collectMastery', () => {
       }),
       pvqc('2026-10-02', { pvqc_write: [{ id: w1, correct: true }] }),
     ]
-    const m = collectMastery(history).get('pvqc_ai')!
+    // 練過「寫」、沒手動設定：自動算進去
+    const m = collectMastery(history, {}).get('pvqc_ai')!
     expect(m.total).toBe(words.length * 6)
     expect(m.mastered).toBe(1)
     const byMode = Object.fromEntries(m.modes.map((x) => [x.mode, x]))
     expect(byMode.pvqc_write).toMatchObject({ mastered: 1, practiced: true })
     expect(byMode.pvqc_read).toMatchObject({ mastered: 0, practiced: true })
     expect(byMode.pvqc_listen_english.practiced).toBe(false)
+  })
+
+  it('沒練過「寫」也沒報考 Spelling：總數是字數 × 5；手動設定優先', () => {
+    const [w1] = words
+    const read = [
+      pvqc('2026-10-01', { pvqc_read: [{ id: w1, correct: true }] }),
+    ]
+    const noWrite = collectMastery(read, {}).get('pvqc_ai')!
+    expect(noWrite.total).toBe(words.length * 5)
+    expect(noWrite.modes.map((m) => m.mode)).not.toContain('pvqc_write')
+    // 手動打開：沒練過也算 6 種
+    expect(collectMastery(read, { pvqc_ai: true }).get('pvqc_ai')!.total).toBe(
+      words.length * 6,
+    )
+    // 練過「寫」但手動關掉：照手動的，不算
+    const wrote = [
+      pvqc('2026-10-01', { pvqc_write: [{ id: w1, correct: true }] }),
+      pvqc('2026-10-02', { pvqc_write: [{ id: w1, correct: true }] }),
+    ]
+    const off = collectMastery(wrote, { pvqc_ai: false }).get('pvqc_ai')!
+    expect(off).toMatchObject({ total: words.length * 5, mastered: 0 })
   })
 
   it('百分比無條件捨去，0–1% 與 99–100% 取到小數一位', () => {
