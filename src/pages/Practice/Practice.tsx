@@ -244,7 +244,7 @@ function Practice(): React.ReactElement {
               <span className="material-symbols-rounded fill">
                 check_circle
               </span>
-              {wrongGroups.length > 0 ? '今天的複習完成了' : '目前沒有錯題'}
+              {wrongGroups.length > 0 ? '今日錯題複習已完成' : '目前沒有錯題'}
             </p>
           )}
           <Modal

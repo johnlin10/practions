@@ -70,7 +70,7 @@ function MyReports(): React.ReactElement {
           <p className="my-reports-empty">正在載入…</p>
         ) : reports.length === 0 ? (
           <p className="my-reports-empty">
-            還沒有回報。遇到問題或有想法，都歡迎告訴我們。
+            尚無回報紀錄。如有問題或建議，歡迎回報。
           </p>
         ) : (
           <ul className="my-reports-list">

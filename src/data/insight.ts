@@ -532,33 +532,33 @@ export function analyzeSubject(
   if (percent >= 100)
     headlines.push({
       kind: 'all-mastered',
-      title: v(['已掌握整個題庫', '此題庫已全數掌握']),
+      title: v(['整個題庫都掌握了！', '這個題庫已經全部掌握']),
       detail:
-        '已掌握的題目之後仍會不定期出現以確認記憶；若答錯，將重新加入錯題複習。',
+        '掌握的題目之後偶爾還會出現，幫你確認沒有忘記；答錯的話會回到錯題複習。',
     })
   if (returned)
     headlines.push({
       kind: 'returned',
       title: v([
-        `距上次練習已隔 ${gapDays} 天`,
-        `相隔 ${gapDays} 天後恢復練習`,
+        `歡迎回來，距離上次練習 ${gapDays} 天`,
+        `隔了 ${gapDays} 天，再次開始練習`,
       ]),
-      detail: '建議先複習答錯過的題目，以盡快恢復熟練度。',
+      detail: '先從答錯過的題目開始，很快就能找回熟悉感。',
     })
   if (delta >= 10)
     headlines.push({
       kind: 'improving',
-      title: v(['近期正確率明顯提升', '近期作答更加準確']),
-      detail: `測驗與隨手練的正確率由 ${previous}% 提升至 ${recent}%。`,
+      title: v(['最近越答越準了', '正確率明顯進步了']),
+      detail: `測驗與隨手練的正確率，從 ${previous}% 進步到 ${recent}%。`,
     })
   if (weekGain >= 5)
     headlines.push({
       kind: 'week-gain',
       title: v([
-        `本週新掌握 ${weekGain} ${isVocabulary ? '項' : '題'}`,
-        `本週新增掌握 ${weekGain} ${isVocabulary ? '項' : '題'}`,
+        `這週多掌握了 ${weekGain} ${isVocabulary ? '項' : '題'}`,
+        `這週又掌握了 ${weekGain} ${isVocabulary ? '項' : '題'}`,
       ]),
-      detail: `目前掌握度 ${percent}%。`,
+      detail: `目前掌握度 ${percent}%，繼續保持。`,
     })
   if (percent >= 80 && percent < 100) {
     const remain = (mastery?.total ?? 0) - masteredCount
@@ -566,52 +566,55 @@ export function analyzeSubject(
     headlines.push({
       kind: 'almost-done',
       title: v([
-        `尚差 ${remain} ${remainUnit}即全數掌握`,
-        `剩餘 ${remain} ${remainUnit}，即將全數掌握`,
+        `只差 ${remain} ${remainUnit}就全部掌握了`,
+        `剩下 ${remain} ${remainUnit}，就快完成了`,
       ]),
-      detail: '隨手練會優先出現尚未掌握的題目，持續練習即可補齊。',
+      detail: '隨手練會優先出還沒掌握的題目，再練幾次就能補齊。',
     })
   }
   if (recent !== null && recent >= 90 && percent < 80)
     headlines.push({
       kind: 'accurate',
-      title: v([`近期正確率 ${recent}%，基礎穩固`, '近期作答幾乎全對']),
-      detail: `持續練習數日，這些${isVocabulary ? '單字' : '題目'}將逐步達到掌握。`,
+      title: v([`最近答對 ${recent}%，基礎很穩`, '最近幾乎都答對']),
+      detail: `再多練幾天，這些${isVocabulary ? '單字' : '題目'}就會一一掌握。`,
     })
   if (delta <= -10)
     headlines.push(
       newShare >= 0.5
         ? {
             kind: 'new-questions',
-            title: `近期作答了較多新${isVocabulary ? '單字' : '題目'}`,
-            detail: '初次作答的題目較多，正確率暫時下降屬正常現象。',
+            title: `最近練了不少新${isVocabulary ? '單字' : '題目'}`,
+            detail: '第一次作答的題目比較多，正確率暫時低一點很正常。',
           }
         : {
             kind: 'dropping',
-            title: v(['部分已作答的題目出現遺忘', '近期有數題再次答錯']),
-            detail: `正確率由 ${previous}% 降至 ${recent}%，建議先複習答錯過的題目。`,
+            title: v(['有些做過的題目又忘了', '最近有幾題又答錯了']),
+            detail: `正確率從 ${previous}% 降到 ${recent}%，先複習答錯過的題目，很快就能追回來。`,
           },
     )
   if (isWeakGroup)
     headlines.push({
       kind: 'weak-group',
-      title: v([`${weakest.name}為主要失分來源`, `${weakest.name}仍需加強`]),
+      title: v([
+        `${weakest.name}是最常失分的地方`,
+        `${weakest.name}還可以再加強`,
+      ]),
       detail: `${weakest.name}正確率 ${weakest.accuracy}%，${strongest!.name} ${strongest!.accuracy}%。`,
     })
   if (stuck >= 3)
     headlines.push({
       kind: 'stuck',
       title: v([
-        `有 ${stuck} ${unit}反覆答錯`,
+        `有 ${stuck} ${unit}一直答錯`,
         `有 ${stuck} ${unit}特別容易答錯`,
       ]),
-      detail: '錯題複習會持續出現這些題目，直到於不同日子皆答對為止。',
+      detail: '錯題複習會反覆出這些題目，直到你在不同天都答對。',
     })
   if (done / bankSize < 0.5)
     headlines.push({
       kind: 'not-covered',
-      title: v([`尚有 ${left} ${unit}未作答`, '此題庫仍有過半題目未作答']),
-      detail: '隨手練會優先出現尚未掌握的題目，包含未作答的題目。',
+      title: v([`還有 ${left} ${unit}等你挑戰`, '這個題庫還有一大半沒練過']),
+      detail: '隨手練會優先出還沒掌握的題目，沒作答過的也包含在內。',
     })
   const summary = `正確率 ${recent ?? accuracyOf(events)}%，已作答 ${done} ${unit}。`
   headlines.push(
@@ -619,16 +622,16 @@ export function analyzeSubject(
       ? {
           kind: 'fallback-start',
           title: v([
-            `已掌握 ${masteredCount} ${isVocabulary ? '項' : '題'}，良好的開始`,
-            `已開始累積，目前掌握 ${masteredCount} ${isVocabulary ? '項' : '題'}`,
+            `已經掌握 ${masteredCount} ${isVocabulary ? '項' : '題'}，好的開始`,
+            `起步了，已經掌握 ${masteredCount} ${isVocabulary ? '項' : '題'}`,
           ]),
           detail: summary,
         }
       : {
           kind: 'fallback-progress',
           title: v([
-            `已掌握 ${Math.floor(percent / 10)} 成`,
-            `掌握度已超過 ${Math.floor(percent / 10)} 成`,
+            `已經掌握 ${Math.floor(percent / 10)} 成了`,
+            `掌握度超過 ${Math.floor(percent / 10)} 成了`,
           ]),
           detail: summary,
         },

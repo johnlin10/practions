@@ -79,7 +79,7 @@ export function MasteryModes({
               {m.practiced ? (
                 <MasteryPercent percent={masteryPercent(m)} />
               ) : (
-                '還沒練習'
+                '未作答'
               )}
             </strong>
           </div>

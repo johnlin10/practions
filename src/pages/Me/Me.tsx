@@ -565,9 +565,9 @@ function Me(): React.ReactElement {
                   >
                     quiz
                   </span>
-                  <h2>還沒有學習紀錄</h2>
+                  <h2>尚無學習紀錄</h2>
                   <p>
-                    完成第一次測驗或練習後，這裡就會顯示你的學習統計與熱力圖。
+                    完成首次測驗或練習後，將於此顯示學習統計與熱力圖。
                   </p>
                   <div className="stats-empty-actions">
                     <button
@@ -736,7 +736,7 @@ function Me(): React.ReactElement {
                                       aria-label={`${formatShortDay(cell.date)}：${
                                         cell.answered > 0
                                           ? `${cell.answered} 題，${cell.sessions} 次作答`
-                                          : '沒有作答'
+                                          : '未作答'
                                       }`}
                                       onClick={() => setSelectedCell(cell)}
                                     />
@@ -765,7 +765,7 @@ function Me(): React.ReactElement {
                                 <strong>
                                   {formatShortDay(selectedCell.date)}
                                 </strong>
-                                {' · 沒有作答紀錄'}
+                                {' · 無作答紀錄'}
                               </>
                             )
                           ) : (
@@ -818,7 +818,7 @@ function Me(): React.ReactElement {
                           <div className="stats-mode-empty">
                             <p>尚未完成正式測驗</p>
                             <span>
-                              完成測驗後，這裡會顯示成績摘要與近期走勢。
+                              完成測驗後，將於此顯示成績摘要與近期走勢。
                             </span>
                           </div>
                         ) : (
@@ -873,7 +873,7 @@ function Me(): React.ReactElement {
                         <div className="stats-mode-empty">
                           <p>尚未進行練習</p>
                           <span>
-                            使用隨手練或錯題複習後，這裡會顯示練習組成與待複習狀態。
+                            使用隨手練或錯題複習後，將於此顯示練習組成與待複習狀態。
                           </span>
                         </div>
                       ) : (
