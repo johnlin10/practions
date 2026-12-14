@@ -14,9 +14,12 @@ import {
   type InsightGate,
   type InsightLine,
   type MapCell,
+  type MapRecord,
   type MapStatus,
 } from '@/data/insight'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
+import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
+import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import Switch from '@/components/Switch/Switch'
 import { countsSpelling, setSpelling, useSpellingPrefs } from '@/data/spelling'
 import {
@@ -161,7 +164,11 @@ function SubjectInsight(): React.ReactElement {
             aria-labelledby="insight-map"
           >
             <h2 id="insight-map">{isVocabulary ? '單字地圖' : '題目地圖'}</h2>
-            <QuestionMap cells={insight.map} isVocabulary={isVocabulary} />
+            <QuestionMap
+              cells={insight.map}
+              modes={insight.modes}
+              isVocabulary={isVocabulary}
+            />
           </section>
         )}
 
@@ -177,6 +184,7 @@ function SubjectInsight(): React.ReactElement {
 }
 
 const STATUS_NAMES = ['還沒做過', '還不熟', '快記住了', '記住了']
+const NOT_PRACTICED: MapRecord = { status: 0, attempts: 0, correct: 0 }
 // 分類卡的順序：記住了在前
 const CARD_ORDER: MapStatus[] = [3, 2, 1, 0]
 const WEEKDAYS = '日一二三四五六'
@@ -187,35 +195,43 @@ function formatDay(date: Date): string {
   return `${day.getMonth() + 1}/${day.getDate()}（${WEEKDAYS[day.getDay()]}）`
 }
 
+// PVQC 作答方式的短名稱：「測驗一：寫」→「一」
+const modeNumber = (mode: QuizModeId): string =>
+  QUIZ_MODES[mode].name.replace('PVQC 測驗', '').split('：')[0]
+const modeName = (mode: QuizModeId): string =>
+  QUIZ_MODES[mode].name.replace('PVQC ', '')
+
 /**
  * 題目地圖：每題一格，顏色是目前的狀態。按住滑動可以換題（點錯格子直接滑過去），
  * 下方固定顯示選到的題目；點分類卡只看那一類。
+ * PVQC 可以切換作答方式：「全部」看記住了幾種，選某一種就只看那一種。
  */
 function QuestionMap({
   cells,
+  modes,
   isVocabulary,
 }: {
   cells: MapCell[]
+  modes: QuizModeId[]
   isVocabulary: boolean
 }): React.ReactElement {
+  const [view, setView] = useState<QuizModeId | 'all'>('all')
+  const recordOf = (c: MapCell): MapRecord =>
+    view === 'all' ? c : (c.byMode[view] ?? NOT_PRACTICED)
+  const statuses = cells.map((c) => recordOf(c).status)
   const statusName = (status: MapStatus): string =>
     status === 0 && isVocabulary ? '還沒練過' : STATUS_NAMES[status]
   // 一開始選第一題還不熟的，沒有的話選第一題做過的
   const [picked, setPicked] = useState(() => {
-    const unsure = cells.findIndex((c) => c.status === 1)
-    return unsure >= 0
-      ? unsure
-      : Math.max(
-          0,
-          cells.findIndex((c) => c.status),
-        )
+    const unsure = statuses.indexOf(1)
+    return unsure >= 0 ? unsure : Math.max(0, statuses.findIndex(Boolean))
   })
   const [filter, setFilter] = useState<MapStatus | null>(null)
   const counts = [0, 0, 0, 0]
-  for (const cell of cells) counts[cell.status]++
+  for (const status of statuses) counts[status]++
 
   const visible = (index: number): boolean =>
-    filter === null || cells[index]?.status === filter
+    filter === null || statuses[index] === filter
   const pick = (index: number): void => {
     if (index !== picked && visible(index)) setPicked(index)
   }
@@ -229,19 +245,49 @@ function QuestionMap({
   const toggleFilter = (status: MapStatus): void => {
     const next = filter === status ? null : status
     setFilter(next)
-    if (next !== null && cells[picked].status !== next) {
-      const first = cells.findIndex((c) => c.status === next)
+    if (next !== null && statuses[picked] !== next) {
+      const first = statuses.indexOf(next)
       if (first >= 0) setPicked(first)
     }
   }
+  // 換作答方式時清掉分類篩選，選到的字不變
+  const changeView = (next: QuizModeId | 'all'): void => {
+    setView(next)
+    setFilter(null)
+  }
 
   const cell = cells[picked]
+  const record = recordOf(cell)
   const { question } = cell
   // 格子大小依題數調整，讓地圖高度差不多
   const size = cells.length > 600 ? 9 : cells.length > 300 ? 11 : 13
+  const things = isVocabulary ? '單字' : '題目'
 
   return (
     <div className="insight-map">
+      {isVocabulary && (
+        <div className="insight-map-modes">
+          <SegmentedControl
+            size="lg"
+            label="切換作答方式"
+            value={view}
+            onChange={changeView}
+            options={[
+              { value: 'all', label: '全部' },
+              ...modes.map((mode) => ({
+                value: mode,
+                label: modeNumber(mode),
+              })),
+            ]}
+          />
+          <p>
+            {view === 'all'
+              ? `${modes.length} 種作答方式都記住，才算記住了`
+              : `${modeName(view)}（${QUIZ_MODES[view].description}）`}
+          </p>
+        </div>
+      )}
+
       <div
         className={`insight-map-grid size-${size}`}
         aria-label={`每一${isVocabulary ? '個單字' : '題'}的狀態，按住滑動可以切換`}
@@ -258,8 +304,8 @@ function QuestionMap({
             key={c.question.id}
             type="button"
             data-index={index}
-            className={`insight-cell s${c.status}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}`}
-            aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(c.status)}`}
+            className={`insight-cell s${statuses[index]}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}`}
+            aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(statuses[index])}`}
             aria-current={index === picked || undefined}
             tabIndex={index === picked ? 0 : -1}
             onKeyDown={(e) => {
@@ -286,8 +332,8 @@ function QuestionMap({
               ? question.english
               : `第 ${question.id} 題 · ${QUESTION_TYPE_LABELS[question.type]}`}
           </strong>
-          <span className={`insight-status s${cell.status}`}>
-            {statusName(cell.status)}
+          <span className={`insight-status s${record.status}`}>
+            {statusName(record.status)}
           </span>
         </div>
         <p className="insight-cell-text">
@@ -295,9 +341,29 @@ function QuestionMap({
             ? question.chinese
             : question.question}
         </p>
+        {isVocabulary && (
+          <ul className="insight-mode-dots" aria-label="各作答方式">
+            {modes.map((mode) => {
+              const status = cell.byMode[mode]?.status ?? 0
+              return (
+                <li
+                  key={mode}
+                  className={view === mode ? 'current' : undefined}
+                  aria-label={`${modeName(mode)}：${statusName(status)}`}
+                >
+                  <i
+                    className={`insight-swatch s${status}`}
+                    aria-hidden="true"
+                  />
+                  {modeNumber(mode)}
+                </li>
+              )
+            })}
+          </ul>
+        )}
         <span className="insight-cell-record">
-          {cell.last
-            ? `最後作答 ${formatDay(cell.last)} · 作答 ${cell.attempts} 次，答對 ${cell.correct} 次`
+          {record.last
+            ? `最後作答 ${formatDay(record.last)} · 作答 ${record.attempts} 次，答對 ${record.correct} 次`
             : isVocabulary
               ? '還沒練過'
               : '還沒作答過'}
@@ -326,8 +392,7 @@ function QuestionMap({
         ))}
       </div>
       <p className="insight-map-hint">
-        按住方格滑動可以切換{isVocabulary ? '單字' : '題目'}；點分類只看那些
-        {isVocabulary ? '單字' : '題目'}
+        按住方格滑動可以切換{things}；點分類只看那些{things}
       </p>
     </div>
   )

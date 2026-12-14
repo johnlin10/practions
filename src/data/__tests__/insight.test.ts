@@ -123,6 +123,69 @@ describe('analyzeSubject', () => {
     expect(map).toHaveLength(subjects.accounting.questions.length)
   })
 
+  it('PVQC 單字地圖的「全部」：都記住才算記住了，有一種最近答錯算還不熟（沒報考 Spelling 是 5 種）', () => {
+    const words = subjects.pvqc_ai.questions.map((q) => q.id)
+    const modes = [
+      'pvqc_read',
+      'pvqc_listen_chinese',
+      'pvqc_listen_english',
+      'pvqc_pronunciation',
+      'pvqc_read_listen',
+    ]
+    const pvqc = (date: string, answers: [string, string, boolean][]) =>
+      ({
+        id: `pvqc-${date}`,
+        subject: {
+          id: 'pvqc_ai',
+          name: 'PVQC AI',
+          baseQuestionType: 'vocabulary',
+        },
+        recordType: 'pvqc',
+        flowMode: 'practice',
+        date: new Date(date),
+        duration: 0,
+        results: {
+          stageResults: modes.map((mode) => ({
+            stageId: mode,
+            mode,
+            questionResults: answers
+              .filter(([m]) => m === mode)
+              .map(([, id, correct]) => ({
+                questionId: id,
+                userAnswer: 0,
+                correctAnswer: 0,
+                isCorrect: correct,
+                isUnanswered: false,
+              })),
+          })),
+        },
+      }) as unknown as HistoryRecord
+    const [all, some, none, once] = words
+    // all：5 種都在兩天答對；some：只有讀記住了；none：讀最近答錯；once：只答對過一次
+    const day = (date: string) =>
+      pvqc(date, [
+        ...modes.map((m): [string, string, boolean] => [m, all, true]),
+        ['pvqc_read', some, true],
+        ['pvqc_read', none, false],
+      ])
+    const history = [
+      day('2026-12-01T10:00'),
+      day('2026-12-02T10:00'),
+      pvqc('2026-12-03T10:00', [['pvqc_listen_english', once, true]]),
+    ]
+    const insight = analyzeSubject(history, 'pvqc_ai', now, {})!
+    expect(insight.modes).toEqual(modes)
+    const cell = (id: string) => insight.map.find((m) => m.question.id === id)!
+    expect(cell(all)).toMatchObject({ status: 3, attempts: 10 })
+    expect(cell(some).status).toBe(2)
+    expect(cell(some).byMode.pvqc_read?.status).toBe(3)
+    expect(cell(some).byMode.pvqc_listen_english).toBeUndefined()
+    expect(cell(none).status).toBe(1)
+    // 沒答錯過的字不會變成橘色
+    expect(cell(once).status).toBe(2)
+    expect(cell(words[4]).status).toBe(0)
+  })
+
   it('沒作答過的題庫回傳 null', () => {
     expect(analyzeSubject([], 'accounting', now)).toBeNull()
   })

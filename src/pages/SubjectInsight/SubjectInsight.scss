@@ -446,3 +446,55 @@
     }
   }
 }
+
+// ── PVQC：切換作答方式、各作答方式的小點 ──
+.insight-map-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 0;
+
+  // 七個選項擠在一行：縮小左右內距，「全部」不換行
+  > .segmented-control > button {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+  > .segmented-control > button:first-child {
+    flex: 1.6;
+  }
+
+  > p {
+    font-size: 0.8rem;
+    text-align: center;
+    color: var(--text-muted-color);
+  }
+}
+
+.insight-mode-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 0.72rem;
+    color: var(--text-muted-color);
+
+    // 目前地圖看的作答方式
+    &.current {
+      font-weight: 700;
+      color: var(--foreground-900);
+    }
+  }
+}
+
+// 單字資訊的底色跟「還沒練過」同色，小點改成空心框才看得到
+.insight-mode-dots .insight-swatch.s0 {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--border-hover-color);
+}

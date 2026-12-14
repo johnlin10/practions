@@ -78,13 +78,15 @@ export interface SubjectInsight {
   weaknesses: InsightLine[]
   /** 題目地圖：題庫順序的每一題 */
   map: MapCell[]
+  /** 算進掌握度的作答方式（一般題庫只有 standard；PVQC 依有沒有報考 Spelling 是 5 或 6 種） */
+  modes: QuizModeId[]
 }
 
 /** 0 還沒做過、1 還不熟、2 快記住了（某天答對過）、3 記住了（不同的日子答對 2 次） */
 export type MapStatus = 0 | 1 | 2 | 3
 
-export interface MapCell {
-  question: Question
+/** 一題（PVQC 為一個字的一種作答方式）的狀態與作答紀錄 */
+export interface MapRecord {
   status: MapStatus
   attempts: number
   correct: number
@@ -92,47 +94,69 @@ export interface MapCell {
   last?: Date
 }
 
+export interface MapCell extends MapRecord {
+  question: Question
+  /** 各作答方式分開的狀態與紀錄（一般題庫只有 standard）；沒練過的作答方式不在裡面 */
+  byMode: Partial<Record<QuizModeId, MapRecord>>
+}
+
 const statusOf = (streak: Streak): MapStatus =>
   streak.count >= REMOVE_AFTER ? 3 : streak.count === 1 ? 2 : 1
 
 /**
- * 每一題的狀態與作答紀錄。PVQC 一個字有多種作答方式，取練過的作答方式裡最弱的狀態，
- * 作答次數則全部加起來。
+ * 每一題的狀態與作答紀錄，依題庫順序。
+ * 一般題庫只有一種作答方式，狀態就是那一種的。PVQC 的「全部」：算進掌握度的作答方式都記住了才算記住了
+ *（跟掌握度同一套標準）；有任何一種最近答錯算還不熟（橘色在每個檢視都是「最近答錯」）；
+ * 其餘練過的算快記住了。作答次數是全部作答方式加起來。
  */
 function buildMap(
   subject: SubjectConfig,
   events: readonly AnsweredEvent[],
+  modes: readonly QuizModeId[],
 ): MapCell[] {
-  const streaks = new Map<string, Map<QuizModeId, Streak>>()
-  const totals = new Map<
+  const records = new Map<
     string,
-    { attempts: number; correct: number; last: Date }
+    Map<QuizModeId, MapRecord & { streak: Streak }>
   >()
   for (const e of events) {
-    let modes = streaks.get(e.questionId)
-    if (!modes) streaks.set(e.questionId, (modes = new Map()))
-    modes.set(e.mode, nextStreak(modes.get(e.mode), e.isCorrect, e.date))
-    const total = totals.get(e.questionId)
-    if (total) {
-      total.attempts++
-      if (e.isCorrect) total.correct++
-      total.last = e.date
-    } else
-      totals.set(e.questionId, {
-        attempts: 1,
-        correct: e.isCorrect ? 1 : 0,
-        last: e.date,
-      })
+    let byMode = records.get(e.questionId)
+    if (!byMode) records.set(e.questionId, (byMode = new Map()))
+    const prev = byMode.get(e.mode)
+    const streak = nextStreak(prev?.streak, e.isCorrect, e.date)
+    byMode.set(e.mode, {
+      streak,
+      status: statusOf(streak),
+      attempts: (prev?.attempts ?? 0) + 1,
+      correct: (prev?.correct ?? 0) + (e.isCorrect ? 1 : 0),
+      last: e.date,
+    })
   }
   return subject.questions.map((question) => {
-    const modes = streaks.get(question.id)
-    const status = modes
-      ? (Math.min(...[...modes.values()].map(statusOf)) as MapStatus)
-      : 0
+    const byMode = records.get(question.id)
+    const list = byMode ? [...byMode.values()] : []
+    const mastered = list.filter((r) => r.status === 3).length
+    const status: MapStatus = !list.length
+      ? 0
+      : modes.length === 1
+        ? list[0].status
+        : mastered === modes.length
+          ? 3
+          : list.some((r) => r.status === 1)
+            ? 1
+            : 2
+    const last = list.reduce<Date | undefined>(
+      (latest, r) => (!latest || (r.last && r.last > latest) ? r.last : latest),
+      undefined,
+    )
     return {
       question,
       status,
-      ...(totals.get(question.id) ?? { attempts: 0, correct: 0 }),
+      attempts: list.reduce((sum, r) => sum + r.attempts, 0),
+      correct: list.reduce((sum, r) => sum + r.correct, 0),
+      last,
+      byMode: Object.fromEntries(
+        [...(byMode ?? [])].map(([mode, { streak: _, ...r }]) => [mode, r]),
+      ),
     }
   })
 }
@@ -546,7 +570,8 @@ export function analyzeSubject(
     headlines,
     strengths,
     weaknesses,
-    map: buildMap(subject, events),
+    map: buildMap(subject, events, modes),
+    modes,
   }
 }
 
