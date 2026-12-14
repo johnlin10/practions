@@ -5,6 +5,7 @@ import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
 import { ADMIN_UID } from '@/data/feedback'
+import { playDetentSound } from '@/utils/sound'
 import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
@@ -268,14 +269,21 @@ function Me(): React.ReactElement {
     [heatmapWeeks, stats.dailyActivity, stats.heatmap],
   )
 
-  // 按住熱力圖滑動時選取手指下的那一天，點錯格子可以直接滑過去微調
-  const scrubHeatmap = (e: React.PointerEvent<HTMLDivElement>): void => {
+  // 按住熱力圖滑動時選取手指下的那一天，點錯格子可以直接滑過去微調；
+  // 滑到新的一天時發出卡位聲（按下那一下由全站按鈕音效負責），同題庫分析的題目地圖
+  const scrubHeatmap = (
+    e: React.PointerEvent<HTMLDivElement>,
+    sound: boolean,
+  ): void => {
     const date = document
       .elementFromPoint(e.clientX, e.clientY)
       ?.closest<HTMLElement>('.heatmap-cell')?.dataset.date
     if (!date || date === selectedCell?.date) return
-    const cell = heatmap.weeks.flat().find((c) => c.date === date)
-    if (cell) setSelectedCell(cell)
+    const cells = heatmap.weeks.flat()
+    const index = cells.findIndex((c) => c.date === date)
+    if (index < 0) return
+    setSelectedCell(cells[index])
+    if (sound) playDetentSound(index / Math.max(1, cells.length - 1))
   }
 
   // 開啟修改暱稱彈窗後聚焦輸入框
@@ -566,9 +574,7 @@ function Me(): React.ReactElement {
                     quiz
                   </span>
                   <h2>尚無學習紀錄</h2>
-                  <p>
-                    完成首次測驗或練習後，將於此顯示學習統計與熱力圖。
-                  </p>
+                  <p>完成首次測驗或練習後，將於此顯示學習統計與熱力圖。</p>
                   <div className="stats-empty-actions">
                     <button
                       type="button"
@@ -698,14 +704,14 @@ function Me(): React.ReactElement {
                             onPointerDown={(e) => {
                               // 由格線接手這次按壓，手指滑到別格也持續收到移動
                               e.currentTarget.setPointerCapture(e.pointerId)
-                              scrubHeatmap(e)
+                              scrubHeatmap(e, false)
                             }}
                             onPointerMove={(e) => {
                               // 只在按住時跟著換日，滑鼠單純移過不算
                               if (
                                 e.currentTarget.hasPointerCapture(e.pointerId)
                               )
-                                scrubHeatmap(e)
+                                scrubHeatmap(e, true)
                             }}
                           >
                             {heatmap.weeks.map((week, wIdx) => (

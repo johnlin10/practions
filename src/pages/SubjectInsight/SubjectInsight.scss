@@ -367,8 +367,8 @@
 
 // PVQC「全部」的學習中：已掌握的作答方式越多越接近已掌握的顏色（最深停在 80%，跟已掌握仍分得出來）
 $graded-max: 80%;
-.insight-cell.s2[style],
-.insight-cell.s2[style]:not(:disabled):hover {
+.insight-cell.s2.graded,
+.insight-cell.s2.graded:not(:disabled):hover {
   background-color: color-mix(
     in srgb,
     var(--map-s3) calc(var(--mastered) * #{$graded-max}),

@@ -315,15 +315,8 @@ function QuestionMap({
   // 格子大小依題數調整，讓地圖高度差不多
   const size = cells.length > 600 ? 9 : cells.length > 300 ? 11 : 13
   // PVQC「全部」：學習中的字依已掌握的作答方式比例加深
-  const shade = (
-    c: MapCell,
-    status: MapStatus,
-  ): React.CSSProperties | undefined =>
-    isVocabulary && view === 'all' && status === 2
-      ? ({
-          '--mastered': c.masteredModes / modes.length,
-        } as React.CSSProperties)
-      : undefined
+  // 用 graded class 判斷要不要上漸層：React 拿掉 style 後會留下空的 style=""，不能靠屬性選擇器
+  const graded = isVocabulary && view === 'all'
 
   return (
     <div className="insight-map">
@@ -368,8 +361,14 @@ function QuestionMap({
               key={c.question.id}
               type="button"
               data-index={index}
-              className={`insight-cell s${statuses[index]}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}`}
-              style={shade(c, statuses[index])}
+              className={`insight-cell s${statuses[index]}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}${graded && statuses[index] === 2 ? ' graded' : ''}`}
+              style={
+                graded
+                  ? ({
+                      '--mastered': c.masteredModes / modes.length,
+                    } as React.CSSProperties)
+                  : undefined
+              }
               aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(statuses[index])}`}
               aria-current={index === picked || undefined}
               tabIndex={index === picked ? 0 : -1}
@@ -448,7 +447,7 @@ function QuestionMap({
           >
             <span>
               <i
-                className={`insight-swatch s${status}${status === 2 && isVocabulary && view === 'all' ? ' graded' : ''}`}
+                className={`insight-swatch s${status}${status === 2 && graded ? ' graded' : ''}`}
                 aria-hidden="true"
               />
               {statusName(status)}
