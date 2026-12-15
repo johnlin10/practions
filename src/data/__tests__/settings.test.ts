@@ -93,3 +93,25 @@ describe('appSettingsSchema fontSize', () => {
     }
   })
 })
+
+describe('appSettingsSchema speechRate', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('舊版設定沒有朗讀語速時預設 1 倍', () => {
+    expect(appSettingsSchema.parse({ pvqc }).speechRate).toBe(1)
+  })
+
+  it('不在五個檔位裡的語速退回 1 倍', () => {
+    for (const speechRate of [0.5, 2, '1.25', null, 1.1]) {
+      expect(appSettingsSchema.parse({ pvqc, speechRate }).speechRate).toBe(1)
+    }
+  })
+
+  it('保留選擇的語速', () => {
+    for (const speechRate of [0.75, 0.85, 1, 1.25, 1.5]) {
+      expect(appSettingsSchema.parse({ pvqc, speechRate }).speechRate).toBe(
+        speechRate,
+      )
+    }
+  })
+})

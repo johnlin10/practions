@@ -10,6 +10,7 @@
  */
 
 import { useSyncExternalStore } from 'react'
+import { getSettings } from '@/data/settingsStore'
 
 export interface AudioPackManifestEntry {
   file: string
@@ -510,6 +511,10 @@ export async function playQuestionFromAudioPack(
   activeObjectUrl = url
   audio.volume = 1
   audio.src = url
+  // 設定的朗讀語速（換 src 會重新載入並把 playbackRate 重設成 defaultPlaybackRate，兩個都要設）
+  const speechRate = getSettings().speechRate
+  audio.defaultPlaybackRate = speechRate
+  audio.playbackRate = speechRate
 
   const finish = (kind: 'end' | 'error') => {
     if (token !== activePlayToken) return

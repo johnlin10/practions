@@ -13,6 +13,8 @@ import {
   FONT_SIZES,
   PRACTICE_LIMITS,
   REVIEW_LIMITS,
+  SPEECH_RATES,
+  type SpeechRate,
 } from '@/types/settings'
 
 export const pvqcSettingsSchema = z.object({
@@ -48,6 +50,10 @@ export const appSettingsSchema = z.object({
   fontSize: z.enum(FONT_SIZES).catch(DEFAULT_SETTINGS.fontSize),
   readAloud: z.boolean().catch(DEFAULT_SETTINGS.readAloud),
   autoReadAloud: z.boolean().catch(DEFAULT_SETTINGS.autoReadAloud),
+  speechRate: z
+    .number()
+    .refine((v): v is SpeechRate => SPEECH_RATES.includes(v as SpeechRate))
+    .catch(DEFAULT_SETTINGS.speechRate),
   bankMask: z.enum(BANK_MASKS).catch(DEFAULT_SETTINGS.bankMask),
   bankSort: z.enum(BANK_SORTS).catch(DEFAULT_SETTINGS.bankSort),
   bankGroup: z.enum(BANK_GROUPS).catch(DEFAULT_SETTINGS.bankGroup),

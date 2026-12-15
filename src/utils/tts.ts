@@ -10,6 +10,7 @@
  */
 
 import type { Question } from '@/types/questions'
+import { getSettings } from '@/data/settingsStore'
 
 let cachedVoices: SpeechSynthesisVoice[] = []
 let cachedPickedVoice: SpeechSynthesisVoice | null = null
@@ -198,7 +199,8 @@ function speakUtterance(text: string, opts: InternalSpeakOptions): void {
   const localOnly = opts.localOnly || !navigator.onLine
   const voice = resolveVoice(opts.lang, localOnly)
   const defaultRate = opts.lang === 'zh' ? 1 : 0.9
-  const rate = opts.rate ?? defaultRate
+  // 各處原本的語速再乘上設定的朗讀語速倍率
+  const rate = (opts.rate ?? defaultRate) * getSettings().speechRate
 
   utterance.lang = voice?.lang || (opts.lang === 'zh' ? 'zh-TW' : 'en-US')
   utterance.rate = rate

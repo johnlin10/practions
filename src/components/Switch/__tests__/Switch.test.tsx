@@ -85,7 +85,7 @@ describe('Switch', () => {
       <Switch checked={false} onChange={onChange} aria-label="朗讀題目" />,
     )
     const control = container.querySelector('.switch-control')!
-    // width=48 -> travelWidth = 48 - 26 = 22
+    // width=48 -> travelWidth = 48 - 28 = 20
     mockRect(control, 48, 0)
 
     fireEvent.pointerDown(control, {

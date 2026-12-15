@@ -19,8 +19,10 @@ export interface SwitchProps {
 
 // 水平位移超過此門檻視為拖動，否則視為點擊切換
 const DRAG_THRESHOLD_PX = 4
-// 軌道左右外框（各 2px）加上左右內距與圓鈕寬度（2 + 18 + 2）
-const TRACK_NON_TRAVEL_PX = 26
+// 撥桿寬度（Switch.scss 的 $thumb-width）
+const THUMB_WIDTH_PX = 20
+// 軌道左右外框與內距（各 2 + 2px）加上撥桿寬度
+const TRACK_NON_TRAVEL_PX = 8 + THUMB_WIDTH_PX
 
 interface DragState {
   pointerId: number

@@ -1,12 +1,17 @@
 @use '../../styles/pill-control' as pill;
 
+// 撥桿比高度（18px）稍寬，看起來不會太瘦長；寬度要跟 Switch.tsx 的 THUMB_WIDTH_PX 一致
+$thumb-width: 20px;
+
 // 可拖動的撥桿開關（設定頁、隨手練 Spelling）
 .switch-control {
   @include pill.pill-track;
   width: 48px;
   vertical-align: middle;
 
-  &.is-checked {
+  // 深色主題的軌道覆寫（_pill-control.scss）權重較高，開啟狀態也要一起寫
+  &.is-checked,
+  :root[data-theme='dark'] &.is-checked {
     border-color: var(--primary-dark-color);
     background-color: var(--primary-color);
   }
@@ -26,15 +31,15 @@
     @include pill.pill-thumb-rail;
 
     > .switch-thumb-carrier {
-      @include pill.pill-thumb-carrier;
+      @include pill.pill-thumb-carrier($thumb-width);
 
       > .switch-thumb {
-        @include pill.pill-thumb;
+        @include pill.pill-thumb($thumb-width);
       }
     }
   }
 
-  // 按下／拖動中：圓鈕放大呈半透明，位移即時跟隨手指
+  // 按住／拖動中：撥桿凸起，位移即時跟隨手指
   &.is-dragging {
     cursor: grabbing;
 
@@ -42,15 +47,9 @@
       transition: none;
 
       > .switch-thumb {
-        @include pill.pill-thumb-pressed;
+        @include pill.pill-thumb-raised;
       }
     }
-  }
-}
-
-:root[data-theme='dark'] .switch-control.is-dragging {
-  > .switch-thumb-rail > .switch-thumb-carrier > .switch-thumb {
-    @include pill.pill-thumb-pressed-dark;
   }
 }
 

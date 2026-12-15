@@ -128,7 +128,7 @@ describe('Slider', () => {
       />,
     )
     const track = screen.getByRole('slider', { name: '字體大小' })
-    // width=166 -> center inset=13 -> travelWidth = 140，中間檔位中心在 x = 13 + 70 = 83
+    // width=166 -> center inset=18 -> travelWidth = 130，中間檔位中心在 x = 18 + 65 = 83
     mockTrackRect(track, 166, 0)
 
     // 抓住中間圓鈕（x=83）
@@ -137,14 +137,16 @@ describe('Slider', () => {
       pointerType: 'touch',
       clientX: 83,
     })
-    expect(track.classList.contains('is-dragging')).toBe(true)
+    // 觸控要等手指往橫向移動才開始拖動（直向交給頁面捲動）
+    expect(track.classList.contains('is-dragging')).toBe(false)
 
-    // 往右拖動 56px（原始進度 = 0.5 + 56/140 = 0.9，跨入「較大」檔位）
+    // 往右拖動 56px（原始進度 = 0.5 + 56/130 ≈ 0.93，跨入「較大」檔位）
     fireEvent.pointerMove(track, {
       pointerId: 1,
       pointerType: 'touch',
       clientX: 139,
     })
+    expect(track.classList.contains('is-dragging')).toBe(true)
     expect(track.getAttribute('aria-valuetext')).toBe('較大')
     expect(playDetentSound).toHaveBeenCalledTimes(1)
     expect(onChange).not.toHaveBeenCalled()
@@ -157,6 +159,52 @@ describe('Slider', () => {
     })
     expect(track.classList.contains('is-dragging')).toBe(false)
     expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith('large')
+  })
+
+  it('觸控直向滑動不改值，交給頁面捲動', () => {
+    const onChange = vi.fn()
+    render(
+      <Slider
+        label="字體大小"
+        options={FONT_STOPS}
+        value="default"
+        onChange={onChange}
+      />,
+    )
+    const track = screen.getByRole('slider', { name: '字體大小' })
+    mockTrackRect(track, 166, 0)
+
+    // 按在「較大」那一側，往上滑
+    fireEvent.pointerDown(track, {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 150,
+      clientY: 100,
+    })
+    fireEvent.pointerMove(track, {
+      pointerId: 1,
+      pointerType: 'touch',
+      clientX: 152,
+      clientY: 60,
+    })
+    fireEvent.pointerCancel(track, { pointerId: 1, pointerType: 'touch' })
+    expect(track.classList.contains('is-dragging')).toBe(false)
+    expect(onChange).not.toHaveBeenCalled()
+
+    // 點一下沒有移動：切到該處的檔位
+    fireEvent.pointerDown(track, {
+      pointerId: 2,
+      pointerType: 'touch',
+      clientX: 150,
+      clientY: 100,
+    })
+    fireEvent.pointerUp(track, {
+      pointerId: 2,
+      pointerType: 'touch',
+      clientX: 150,
+      clientY: 100,
+    })
     expect(onChange).toHaveBeenCalledWith('large')
   })
 
@@ -221,28 +269,23 @@ describe('Slider', () => {
   it('未設定檔位時支援連續自由拖動', () => {
     const onChange = vi.fn()
     render(
-      <Slider
-        label="音量"
-        min={0}
-        max={100}
-        value={50}
-        onChange={onChange}
-      />,
+      <Slider label="音量" min={0} max={100} value={50} onChange={onChange} />,
     )
     const track = screen.getByRole('slider', { name: '音量' })
-    mockTrackRect(track, 166, 0)
+    // width=176 -> center inset=18 -> travelWidth = 140
+    mockTrackRect(track, 176, 0)
 
-    // 抓住 50% 的圓鈕（x=83）往右拉 28px（+20%）
+    // 抓住 50% 的滑塊（x=88）往右拉 28px（+20%）
     fireEvent.pointerDown(track, {
       pointerId: 3,
       pointerType: 'mouse',
       button: 0,
-      clientX: 83,
+      clientX: 88,
     })
     fireEvent.pointerMove(track, {
       pointerId: 3,
       pointerType: 'mouse',
-      clientX: 111,
+      clientX: 116,
     })
     expect(onChange).toHaveBeenLastCalledWith(70)
   })

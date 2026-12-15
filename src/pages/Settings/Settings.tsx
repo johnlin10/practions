@@ -25,7 +25,11 @@ import { MY_REPORTS_PATH } from '@/data/feedback'
 import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import Switch from '@/components/Switch/Switch'
 import Slider from '@/components/Slider/Slider'
-import type { FontSizeSetting } from '@/types/settings'
+import {
+  SPEECH_RATES,
+  type FontSizeSetting,
+  type SpeechRate,
+} from '@/types/settings'
 import { findSubject } from '@/data/subjects'
 import {
   deleteAllAudioPacks,
@@ -44,6 +48,9 @@ const FONT_SIZE_OPTIONS: { value: FontSizeSetting; label: string }[] = [
   { value: 'default', label: '預設' },
   { value: 'large', label: '較大' },
 ]
+
+const SPEECH_RATE_OPTIONS: { value: SpeechRate; label: string }[] =
+  SPEECH_RATES.map((value) => ({ value, label: `${value}×` }))
 
 /**
  * Settings component
@@ -258,6 +265,9 @@ function Settings(): React.ReactElement {
                 showFill={false}
               />
             </div>
+          </div>
+          {/* 同屬輔助功能：不另加標題，跟上方字體大小只隔一小段 */}
+          <div className="settings-list-group continued">
             <label className="settings-list-group-item action">
               <p>朗讀題目</p>
               <Switch
@@ -276,6 +286,16 @@ function Settings(): React.ReactElement {
                 />
               </label>
             )}
+            <div className="settings-list-group-item font-size-item">
+              <p>朗讀語速</p>
+              <Slider
+                label="朗讀語速"
+                value={appSettings.speechRate}
+                onChange={(speechRate) => updateSettings({ speechRate })}
+                options={SPEECH_RATE_OPTIONS}
+                showFill={false}
+              />
+            </div>
             {(appSettings.readAloud || downloadedPacks.length > 0) && (
               <button
                 type="button"
@@ -304,7 +324,8 @@ function Settings(): React.ReactElement {
             )}
           </div>
           <p className="settings-list-note">
-            作答單選、多選與是非題時，顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載，關閉功能不會刪除已下載的語音包。
+            朗讀語速會套用到 PVQC
+            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載，關閉功能不會刪除已下載的語音包。
           </p>
 
           <div className="settings-list-group has-title">
@@ -568,6 +589,9 @@ function Settings(): React.ReactElement {
                 chevron_right
               </span>
             </button>
+          </div>
+          {/* 同屬開發資訊：不另加標題，跟上方版本與更新紀錄只隔一小段 */}
+          <div className="settings-list-group continued">
             <button
               type="button"
               className="settings-list-group-item action"

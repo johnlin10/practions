@@ -18,6 +18,11 @@ export type ThemeSetting = 'system' | 'light' | 'dark'
 export const FONT_SIZES = ['small', 'default', 'large'] as const
 export type FontSizeSetting = (typeof FONT_SIZES)[number]
 
+// 朗讀語速（倍率，1 為原本的語速）：PVQC 聽力、單字發音、朗讀題目與語音包共用
+// 不再更慢：原本已經偏慢，再慢音質會變差
+export const SPEECH_RATES = [0.75, 0.85, 1, 1.25, 1.5] as const
+export type SpeechRate = (typeof SPEECH_RATES)[number]
+
 // 題庫單字列表的檢視方式：遮住哪一邊、排序、分組
 export const BANK_MASKS = ['none', 'chinese', 'english'] as const
 export const BANK_SORTS = ['none', 'short', 'alphabet', 'random'] as const
@@ -50,6 +55,8 @@ export interface AppSettings {
   readAloud: boolean
   // 輔助功能：開啟朗讀題目時，換題自動開始朗讀
   autoReadAloud: boolean
+  // 朗讀語速倍率
+  speechRate: SpeechRate
   // 題庫單字列表的檢視方式（所有單字題庫共用）
   bankMask: BankMask
   bankSort: BankSort
@@ -88,6 +95,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 'default',
   readAloud: false,
   autoReadAloud: false,
+  speechRate: 1,
   bankMask: 'none',
   bankSort: 'none',
   bankGroup: 'none',

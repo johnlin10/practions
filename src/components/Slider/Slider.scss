@@ -1,11 +1,15 @@
 @use '../../styles/pill-control' as pill;
 
+// 滑塊是橫向的長方塊（比開關撥桿長一點），寬度要跟 Slider.tsx 的 THUMB_HALF_PX 一致
+$thumb-width: 28px;
+
 // 膠囊拉桿（設定頁字體大小等；支援自由拖動或多檔位磁吸）
 .slider-control {
   display: inline-flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 164px;
+  // 朗讀語速有五個檔位（0.75×～1.5×），每格要約 52px 標籤才不會擠在一起；字體大小也用同一寬度，上下對齊
+  width: 208px;
   max-width: 100%;
   border-radius: 0;
 
@@ -24,6 +28,8 @@
   > .slider-track {
     @include pill.pill-track;
     width: 100%;
+    // 上下滑交給頁面捲動（Slider.tsx 只在橫向拖動時接手），不會卡在拉桿上
+    touch-action: pan-y;
 
     &:focus {
       outline: none;
@@ -86,15 +92,32 @@
       @include pill.pill-thumb-rail;
 
       > .slider-thumb-carrier {
-        @include pill.pill-thumb-carrier;
+        @include pill.pill-thumb-carrier($thumb-width);
 
         > .slider-thumb {
-          @include pill.pill-thumb;
+          @include pill.pill-thumb($thumb-width);
+          // 頂面中間的縱向凹痕（止滑紋路）：4 條 1px 細線
+          background-image: repeating-linear-gradient(
+            90deg,
+            rgba(0, 0, 0, 0.18) 0 1px,
+            transparent 1px 4px
+          );
+          background-size: 13px 8px;
+          background-position: center;
+          background-repeat: no-repeat;
         }
       }
     }
 
-    // 按下／拖動中：圓鈕放大並呈半透明，位移即時跟隨手指與磁吸曲線
+    // 按住（觸控還沒判斷方向）或拖動中：滑塊凸起
+    &.is-pressed,
+    &.is-dragging {
+      > .slider-thumb-rail > .slider-thumb-carrier > .slider-thumb {
+        @include pill.pill-thumb-raised;
+      }
+    }
+
+    // 拖動中：位移即時跟隨手指與磁吸曲線
     &.is-dragging {
       cursor: grabbing;
 
@@ -108,19 +131,8 @@
       &.is-jumping {
         > .slider-track-bg > .slider-fill,
         > .slider-thumb-rail > .slider-thumb-carrier {
-          transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+          transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         }
-      }
-
-      > .slider-thumb-rail > .slider-thumb-carrier > .slider-thumb {
-        @include pill.pill-thumb-pressed;
-      }
-
-      &.is-translucent-thumb
-        > .slider-thumb-rail
-        > .slider-thumb-carrier
-        > .slider-thumb {
-        @include pill.pill-thumb-pressed-translucent;
       }
     }
   }
@@ -184,19 +196,6 @@
         font-weight: 600;
       }
     }
-  }
-}
-
-:root[data-theme='dark'] .slider-control > .slider-track.is-dragging {
-  > .slider-thumb-rail > .slider-thumb-carrier > .slider-thumb {
-    @include pill.pill-thumb-pressed-dark;
-  }
-
-  &.is-translucent-thumb
-    > .slider-thumb-rail
-    > .slider-thumb-carrier
-    > .slider-thumb {
-    @include pill.pill-thumb-pressed-translucent-dark;
   }
 }
 

@@ -25,8 +25,6 @@ interface BaseSliderProps {
   magneticStrength?: number
   /** 是否顯示左側主色填滿軌道（預設 true；字體大小等中性檔位可設為 false） */
   showFill?: boolean
-  /** 拖動時圓鈕是否改為半透明，方便看清底層數值／刻度（預設 false，維持不透明實色） */
-  translucentThumb?: boolean
   /** 是否只在放開時提交 onChange（字體大小等會改變整頁排版的設定建議設為 true） */
   commitOnRelease?: boolean
   /** 是否播放檔位切換音效 */
@@ -65,12 +63,16 @@ export type SliderProps<T extends string | number = string> =
   | SteppedSliderProps<T>
   | ContinuousSliderProps
 
-// 軌道左右外框（各 2px）加上圓鈕半徑與內距（2 + 9 = 11px）
-const TRACK_CENTER_INSET_PX = 13
+// 滑塊寬度的一半（Slider.scss 的 $thumb-width: 28px）
+const THUMB_HALF_PX = 14
+// 軌道外框 2px ＋ 內距 2px ＋ 滑塊半寬：滑塊中心離軌道外緣的距離
+const TRACK_CENTER_INSET_PX = 4 + THUMB_HALF_PX
 // 點擊在圓鈕中心 ±18px 內視為抓住圓鈕（不跳位）
 const THUMB_GRAB_RADIUS_PX = 18
 // 跳轉後開始拖動的移動門檻
 const JUMP_TO_DRAG_PX = 3
+// 觸控：手指先動超過這個距離才判斷方向，橫向才開始拖動、直向交給頁面捲動（避免捲動設定頁時誤改）
+const TOUCH_SLOP_PX = 6
 
 interface DragSession {
   pointerId: number
@@ -85,7 +87,7 @@ interface DragSession {
 
 /**
  * [component] Slider component
- * 與開關同系列的膠囊拉桿：按下時圓鈕放大呈半透明並進入拖動狀態；
+ * 與開關同系列的膠囊拉桿：凸起的滑塊，按下時往下壓並進入拖動狀態；
  * 未設檔位時可完全自由拖動，設有檔位時拖動會自然吸附在各檔位上。
  */
 function Slider<T extends string | number>(
@@ -101,7 +103,6 @@ function Slider<T extends string | number = string>(
     className,
     magneticStrength = DEFAULT_MAGNETIC_STRENGTH,
     showFill = true,
-    translucentThumb = false,
     commitOnRelease = false,
     sound = true,
   } = props
@@ -128,8 +129,16 @@ function Slider<T extends string | number = string>(
   const containerRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragSession | null>(null)
+  // 觸控按下後還沒判斷方向（還沒開始拖動、也還沒改值）
+  const pendingTouchRef = useRef<{
+    pointerId: number
+    x: number
+    y: number
+  } | null>(null)
 
   const [dragging, setDragging] = useState(false)
+  // 觸控按住但還沒判斷方向：滑塊先凸起，讓手指知道按到了
+  const [pressed, setPressed] = useState(false)
   const [jumping, setJumping] = useState(false)
   const [dragVisualProgress, setDragVisualProgress] =
     useState(controlledProgress)
@@ -162,6 +171,25 @@ function Slider<T extends string | number = string>(
     if (disabled) return
     if (e.pointerType !== 'touch' && e.button !== 0) return
 
+    // 觸控先記下位置，等手指移動方向（或放開）再決定是拖動、點選還是捲動頁面
+    if (e.pointerType === 'touch') {
+      pendingTouchRef.current = {
+        pointerId: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+      }
+      setPressed(true)
+      return
+    }
+    beginDrag(e.pointerId, e.clientX, true)
+  }
+
+  /** 開始拖動：判斷抓住圓鈕或點在軌道上（點軌道直接跳到該處／最近檔位）。 */
+  const beginDrag = (
+    pointerId: number,
+    clientX: number,
+    capture: boolean,
+  ): void => {
     const track = trackRef.current
     if (!track) return
 
@@ -170,10 +198,10 @@ function Slider<T extends string | number = string>(
     const thumbCenterX =
       rect.left + TRACK_CENTER_INSET_PX + controlledProgress * travelWidth
     const isGrabbingThumb =
-      Math.abs(e.clientX - thumbCenterX) <= THUMB_GRAB_RADIUS_PX
+      Math.abs(clientX - thumbCenterX) <= THUMB_GRAB_RADIUS_PX
 
     const rawFromPointer = clamp01(
-      (e.clientX - (rect.left + TRACK_CENTER_INSET_PX)) / travelWidth,
+      (clientX - (rect.left + TRACK_CENTER_INSET_PX)) / travelWidth,
     )
     const startRawProgress = isGrabbingThumb
       ? controlledProgress
@@ -184,8 +212,8 @@ function Slider<T extends string | number = string>(
       : -1
 
     dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
+      pointerId,
+      startX: clientX,
       startRawProgress,
       trackLeft: rect.left,
       travelWidth,
@@ -194,7 +222,7 @@ function Slider<T extends string | number = string>(
       lastEmittedValue: props.value,
     }
 
-    track.setPointerCapture?.(e.pointerId)
+    if (capture) track.setPointerCapture?.(pointerId)
     setDragging(true)
     setJumping(!isGrabbingThumb)
 
@@ -225,6 +253,18 @@ function Slider<T extends string | number = string>(
   }
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const pending = pendingTouchRef.current
+    if (pending && pending.pointerId === e.pointerId) {
+      const dx = e.clientX - pending.x
+      const dy = e.clientY - pending.y
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < TOUCH_SLOP_PX) return
+      pendingTouchRef.current = null
+      setPressed(false)
+      // 直向：交給頁面捲動（瀏覽器接手後會送 pointercancel）
+      if (Math.abs(dy) >= Math.abs(dx)) return
+      beginDrag(e.pointerId, pending.x, true)
+    }
+
     const drag = dragRef.current
     if (!drag || drag.pointerId !== e.pointerId) return
 
@@ -371,8 +411,8 @@ function Slider<T extends string | number = string>(
   const trackClasses = [
     'slider-track',
     dragging ? 'is-dragging' : '',
+    pressed ? 'is-pressed' : '',
     jumping ? 'is-jumping' : '',
-    translucentThumb ? 'is-translucent-thumb' : '',
   ]
     .filter(Boolean)
     .join(' ')
@@ -398,8 +438,21 @@ function Slider<T extends string | number = string>(
         style={{ '--pill-progress': visualProgress } as React.CSSProperties}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
-        onPointerUp={(e) => finishDrag(e, false)}
-        onPointerCancel={(e) => finishDrag(e, true)}
+        onPointerUp={(e) => {
+          // 觸控點一下沒有移動：當成點選該處（同滑鼠點擊軌道）
+          const pending = pendingTouchRef.current
+          if (pending && pending.pointerId === e.pointerId) {
+            pendingTouchRef.current = null
+            setPressed(false)
+            beginDrag(e.pointerId, pending.x, false)
+          }
+          finishDrag(e, false)
+        }}
+        onPointerCancel={(e) => {
+          pendingTouchRef.current = null
+          setPressed(false)
+          finishDrag(e, true)
+        }}
         onKeyDown={handleKeyDown}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -425,7 +478,7 @@ function Slider<T extends string | number = string>(
                     isActive ? ' is-active' : ''
                   }`}
                   style={{
-                    left: `calc(11px + (100% - 22px) * ${p})`,
+                    left: `calc(${2 + THUMB_HALF_PX}px + (100% - ${2 * (2 + THUMB_HALF_PX)}px) * ${p})`,
                   }}
                 />
               )
@@ -463,7 +516,9 @@ function Slider<T extends string | number = string>(
                 }`}
                 style={
                   posClass === 'is-middle'
-                    ? { left: `calc(13px + (100% - 26px) * ${p})` }
+                    ? {
+                        left: `calc(${TRACK_CENTER_INSET_PX}px + (100% - ${2 * TRACK_CENTER_INSET_PX}px) * ${p})`,
+                      }
                     : undefined
                 }
                 onClick={() => selectStop(index)}
