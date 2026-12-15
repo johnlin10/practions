@@ -97,6 +97,15 @@ function createMockAudioContext(initialState: AudioContextState = 'running') {
     createGain: vi.fn(() => ({
       ...makeNode(),
       gain: makeParam(),
+      context: instance,
+    })),
+    createDynamicsCompressor: vi.fn(() => ({
+      ...makeNode(),
+      threshold: makeParam(),
+      knee: makeParam(),
+      ratio: makeParam(),
+      attack: makeParam(),
+      release: makeParam(),
     })),
   }
 

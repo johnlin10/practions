@@ -105,6 +105,10 @@ button {
 input[type='text'] {
   height: 48px;
   outline: none;
+  // 沒設時用瀏覽器預設底色：Chrome 深色是灰（接近邊框色）、iPhone Safari 是純黑，兩邊不一致
+  // 同意見回饋、暱稱輸入框，底色同頁面、只靠 2px 外框區隔
+  color: var(--foreground-900);
+  background-color: var(--background-color);
   border-radius: 12px;
   -webkit-border-radius: 12px;
   -moz-border-radius: 12px;

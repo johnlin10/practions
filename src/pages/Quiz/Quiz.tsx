@@ -580,6 +580,8 @@ function Quiz(): React.ReactElement {
     )
       return
     soundedKey.current = currentKey
+    // 聽力或朗讀還沒播完就作答時先停掉：iPhone 播系統語音期間會把其他聲音壓小，答對／答錯音效會聽不清楚
+    cancelSpeech()
     playFeedbackSound(currentFeedback, streak)
   }, [subject, preparing, currentKey, currentFeedback, streak])
 
@@ -734,7 +736,8 @@ function Quiz(): React.ReactElement {
 
   // 進入下一階段
   const handleNextStage = (): void => {
-    const nextStage = quizState.flowConfig.stages[quizState.currentStageIndex + 1]
+    const nextStage =
+      quizState.flowConfig.stages[quizState.currentStageIndex + 1]
     const autoSpeech = isAutoSpeechMode(nextStage?.mode)
     if (autoSpeech) {
       primeSpeech()

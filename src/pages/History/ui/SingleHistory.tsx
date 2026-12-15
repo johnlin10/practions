@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import './SingleHistory.scss'
 
 // components
@@ -73,6 +74,8 @@ function SingleHistory(): React.ReactElement {
   // 導航
   const navigate = useNavigate()
   const slideTo = useSlideNavigate()
+  // 整頁，往下拉關閉時跟著手指移動
+  const pageRef = useRef<HTMLDivElement>(null)
   // 回到所在的紀錄列表（測驗頁或練習頁）
   const base = useLocation().pathname.startsWith('/practice/')
     ? '/practice/history'
@@ -144,6 +147,9 @@ function SingleHistory(): React.ReactElement {
     // 往下滑出（App.scss）
     slideTo(base, 'down')
   }
+
+  // 同題庫頁：由底部滑入，所以在最上面往下拉也能關閉
+  useSwipeToClose(pageRef, handleClose)
 
   /**
    * [function] analyzedQuestions
@@ -760,7 +766,7 @@ function SingleHistory(): React.ReactElement {
 
   // 渲染單一歷史記錄頁面
   return (
-    <div className="single-history">
+    <div className="single-history" ref={pageRef}>
       <div className="single-history-container">
         <button
           type="button"
@@ -891,11 +897,12 @@ function SingleHistory(): React.ReactElement {
 
         <div className="questions-list">
           {questionGroups.map((group, groupIndex) => (
-            // PVQC 各階段可收合、預設收合；標準測驗的題型分組維持固定展開
+            // PVQC 各階段可收合、預設全部展開；標準測驗的題型分組維持固定展開
             <CollapsibleSection
               key={`group-${groupIndex}`}
               className="question-group"
               collapsible={!!group.stageId}
+              defaultOpen
               title={group.title}
               extra={
                 typeof group.correctCount === 'number' &&

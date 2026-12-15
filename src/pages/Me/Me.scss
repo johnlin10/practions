@@ -843,12 +843,10 @@ h1.me-header {
   color: var(--text-muted-color);
 }
 
+// 全站不用色塊標籤：只用橘字標示
 .subject-due-badge {
-  padding: 2px 7px;
-  border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  background-color: var(--review-background-color);
   color: var(--review-text-color);
   white-space: nowrap;
 }

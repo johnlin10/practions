@@ -5,6 +5,8 @@
 .single-history {
   min-height: 100dvh;
   background-color: var(--background-color);
+  // 標題的遮擋延伸到 100vw，裁掉橫向溢出（clip 不產生捲動容器，sticky 不受影響）
+  overflow-x: clip;
 
   // 資訊層級只有三層：主要（藍色大字）、狀態（綠 / 紅）、次要（灰色小字）
   // 不使用外框標籤，對錯一律以同一組圖示（check / close / remove）表示
@@ -28,19 +30,35 @@
       padding-top: 12px;
       top: 0;
       width: 100%;
-      background-color: var(--background-color);
       border-radius: 0;
 
-      // 底部白色漸層，內容往上滾動時逐漸淡出，而不是被邊緣切斷
+      // 同一般頁面標題（App.scss .page-container > h1）：實色遮擋與漸層延伸到螢幕左右邊緣，
+      // 捲動後遮擋底部浮現 2px 分隔邊框，下方再接淡淡的漸層做層級
+      &::before,
       &::after {
         content: '';
+        z-index: -1;
         position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        height: 24px;
-        background: fade.fade-gradient(var(--background-color));
+        left: 50%;
+        width: 100vw;
+        transform: translateX(-50%);
         pointer-events: none;
+      }
+
+      &::before {
+        top: 0;
+        bottom: -10px;
+        background-color: var(--background-color);
+        border-bottom: 2px solid transparent;
+        transition: border-color 0.22s ease;
+      }
+
+      &::after {
+        top: calc(100% + 10px);
+        height: 20px;
+        background: fade.fade-gradient(var(--background-color));
+        opacity: 0;
+        transition: opacity 0.22s ease;
       }
 
       > .meta {
@@ -175,6 +193,8 @@
       > .filter-switch {
         gap: 3px;
         padding: 6px 9px;
+        // 同上方成績卡的圓角（全域按鈕預設 6px）
+        border-radius: 12px;
         font-size: 0.8rem;
         color: var(--text-muted-color);
         background-color: var(--background-color);
@@ -278,29 +298,30 @@
                 margin-left: -6px;
               }
 
-              //* 對錯標籤（答對 / 答錯 / 未作答）
+              //* 對錯標示（答對 / 答錯 / 未作答）：全站不用色塊標籤，只用彩色圖示加文字
               > .answer-status {
                 display: flex;
                 flex-direction: row;
                 align-items: center;
-                gap: 6px;
-                padding: 2px 6px 2px 2px;
-                font-size: 1rem;
+                gap: 3px;
+                font-size: 0.95rem;
                 font-weight: bold;
-                color: var(--text-white);
-                border-radius: 6px;
+
+                > .material-symbols-rounded {
+                  font-size: 1.15rem;
+                }
 
                 &.correct {
-                  background: var(--correct-text-color);
+                  color: var(--correct-text-color);
                 }
                 &.wrong {
-                  background: var(--wrong-text-color);
+                  color: var(--wrong-text-color);
                 }
                 &.unanswered {
-                  background: var(--text-muted-color);
+                  color: var(--text-muted-color);
                 }
                 &.retry {
-                  background: var(--review-color);
+                  color: var(--review-text-color);
                 }
               }
             }
@@ -442,5 +463,19 @@
         }
       }
     }
+  }
+}
+
+// 捲動後標題底下浮現邊框與層級漸層（data-scrolled 由 App.tsx 標記）
+html[data-scrolled='true']
+  .single-history
+  .single-history-container
+  > .single-history-header {
+  &::before {
+    border-bottom-color: var(--divider-color);
+  }
+
+  &::after {
+    opacity: 0.55;
   }
 }

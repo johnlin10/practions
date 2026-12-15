@@ -246,7 +246,10 @@ span.lock-time {
       top: 0;
       color: var(--text-color);
       // 左右留出固定在角落的按鈕（12px + 40px），較長的標題換行，不會壓到按鈕
-      padding: 18px 48px;
+      // 上方 12px＋固定行高 1.45（中英文標題同高）：吸附時第一行中心約 29px，
+      // 對齊左右固定在 top 9px、高 40px 的圓環與關閉按鈕
+      padding: 12px 48px 18px;
+      line-height: 1.45;
       text-align: center;
       background-color: var(--background-color);
 
@@ -346,6 +349,10 @@ span.lock-time {
           right: 0;
           height: 36px;
           background: fade.fade-gradient(var(--background-color));
+          // 小型篩選器（右側有空白）的層級：比照一般頁面標題（App.scss .page-container > h1::after），
+          // 整段只用淡出曲線，起始透明度 0.55、捲動後才浮現（大型切換鈕的做法見 PVQCSetup.scss）
+          opacity: 0;
+          transition: opacity 0.22s ease;
           pointer-events: none;
         }
       }
@@ -675,4 +682,13 @@ span.lock-time {
   > .mastery-modes {
     margin-top: 8px;
   }
+}
+
+// 捲動後搜尋區下方浮現層級漸層（data-scrolled 由 App.tsx 標記，透明度同一般頁面標題）
+html[data-scrolled='true']
+  .single-bank
+  div.single-bank-container
+  .search-section
+  .search-box::after {
+  opacity: 0.55;
 }

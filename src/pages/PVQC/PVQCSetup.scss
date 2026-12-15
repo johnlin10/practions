@@ -1,3 +1,4 @@
+@use '../../styles/fade';
 // 本頁組件的圓角，同 SegmentedControl 大型尺寸的外側圓角
 $radius: 12px;
 
@@ -184,9 +185,36 @@ $radius: 12px;
 .setup-mode-switch {
   z-index: 10;
   position: sticky;
-  // 跟著上方 sticky 標題（rem）一起縮放，放大字體時不壓到標題底部
-  top: calc(12px + 3rem);
+  // 停在 sticky 標題的分隔線下方再留 12px：標題 top 12px + 標題高 + 遮擋延伸 10px + 12px
+  // 標題高跟字體（rem）一起縮放：桌機 1.75rem、手機 1.5rem，行高 1.45（App.scss .page-container > h1）
+  top: calc(34px + 2.5375rem);
   margin: 12px 0 8px 0;
+
+  @media (max-width: 480px) {
+    top: calc(34px + 2.175rem);
+  }
+
+  // 大型（撐滿全寬）切換鈕的層級：整層 0.55 透明度、捲動後才浮現；從標題分隔線（往上 12px）
+  // 平塗蓋住空隙與切換鈕，只在切換鈕底下 20px 用 _fade.scss 的曲線淡出
+  // （小型、右側有空白的篩選器改用整段曲線，見 Bank.scss 搜尋區）
+  &::before {
+    content: '';
+    z-index: -1;
+    position: absolute;
+    top: -12px;
+    bottom: -20px;
+    // 同標題延伸到螢幕左右邊緣（.page 已裁掉橫向溢出）
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background:
+      linear-gradient(var(--background-color), var(--background-color)) top /
+        100% calc(100% - 20px) no-repeat,
+      fade.fade-gradient(var(--background-color)) bottom / 100% 20px no-repeat;
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    pointer-events: none;
+  }
 }
 
 // 官方模式說明
@@ -277,4 +305,9 @@ $radius: 12px;
       }
     }
   }
+}
+
+// 捲動後才浮現（同一般頁面標題，data-scrolled 由 App.tsx 標記）
+html[data-scrolled='true'] .setup-mode-switch::before {
+  opacity: 0.55;
 }

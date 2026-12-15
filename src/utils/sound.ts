@@ -19,6 +19,10 @@ import { getSettings } from '@/data/settingsStore'
 
 let ctx: AudioContext | null = null
 let noiseBuffer: AudioBuffer | null = null
+// 所有音效的總音量：各音效原本的音量偏小，跟系統語音（PVQC 聽力、朗讀題目）放在一起時小了一截；
+// 整體放大後經過限制器，多個音疊在一起時才不會爆音
+const MASTER_GAIN = 2
+let master: GainNode | null = null
 
 // 連對循環音階（大調五聲音階＋高八度：Do Re Mi Sol La Do↑，達最高後下一題從最低循環重來）
 const COMBO_SEMITONES = [0, 2, 4, 7, 9, 12]
@@ -33,8 +37,26 @@ function getAudioContext(): AudioContext | null {
   if (!ctx) {
     ctx = new AudioContext()
     noiseBuffer = null
+    master = null
   }
   return ctx
+}
+
+/** 音效的輸出端：總音量 → 限制器 → 喇叭（每個 AudioContext 建一次）。 */
+function output(c: AudioContext): AudioNode {
+  if (!master || master.context !== c) {
+    const limiter = c.createDynamicsCompressor()
+    limiter.threshold.value = -1
+    limiter.knee.value = 0
+    limiter.ratio.value = 20
+    limiter.attack.value = 0.002
+    limiter.release.value = 0.1
+    limiter.connect(c.destination)
+    master = c.createGain()
+    master.gain.value = MASTER_GAIN
+    master.connect(limiter)
+  }
+  return master
 }
 
 function getNoiseBuffer(c: AudioContext): AudioBuffer {
@@ -76,6 +98,7 @@ if (typeof document !== 'undefined') {
     void ctx.close()
     ctx = null
     noiseBuffer = null
+    master = null
   })
 }
 
@@ -113,7 +136,7 @@ function noiseBurst(
   gain.gain.setValueAtTime(0.0001, t)
   gain.gain.linearRampToValueAtTime(volume, t + 0.0015)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-  src.connect(filter).connect(gain).connect(c.destination)
+  src.connect(filter).connect(gain).connect(output(c))
   src.start(t)
   src.stop(t + duration + 0.01)
 }
@@ -141,7 +164,7 @@ function bodyTone(
   gain.gain.setValueAtTime(0.0001, t)
   gain.gain.linearRampToValueAtTime(volume, t + 0.002)
   gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-  osc.connect(filter).connect(gain).connect(c.destination)
+  osc.connect(filter).connect(gain).connect(output(c))
   osc.start(t)
   osc.stop(t + duration + 0.015)
 }
@@ -178,7 +201,7 @@ function marimbaNote(
   bodyGain.gain.linearRampToValueAtTime(volume, t + 0.004)
   bodyGain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
 
-  body.connect(bodyFilter).connect(bodyGain).connect(c.destination)
+  body.connect(bodyFilter).connect(bodyGain).connect(output(c))
   body.start(t)
   body.stop(t + duration + 0.03)
 
@@ -190,7 +213,7 @@ function marimbaNote(
   overGain.gain.setValueAtTime(0.0001, t)
   overGain.gain.linearRampToValueAtTime(volume * 0.16 * brightness, t + 0.002)
   overGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.035)
-  overtone.connect(overGain).connect(c.destination)
+  overtone.connect(overGain).connect(output(c))
   overtone.start(t)
   overtone.stop(t + 0.05)
 
@@ -213,7 +236,7 @@ function glassNote(
   g1.gain.setValueAtTime(0.0001, t)
   g1.gain.linearRampToValueAtTime(volume, t + 0.005)
   g1.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-  osc1.connect(g1).connect(c.destination)
+  osc1.connect(g1).connect(output(c))
   osc1.start(t)
   osc1.stop(t + duration + 0.03)
 
@@ -224,7 +247,7 @@ function glassNote(
   g2.gain.setValueAtTime(0.0001, t)
   g2.gain.linearRampToValueAtTime(volume * 0.18, t + 0.004)
   g2.gain.exponentialRampToValueAtTime(0.0001, t + duration * 0.45)
-  osc2.connect(g2).connect(c.destination)
+  osc2.connect(g2).connect(output(c))
   osc2.start(t)
   osc2.stop(t + duration * 0.5 + 0.02)
 }
@@ -330,7 +353,7 @@ export function playFoldSound(opening = true): void {
     gain.gain.setValueAtTime(0.0001, t)
     gain.gain.linearRampToValueAtTime(0.026, t + 0.008)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.045)
-    src.connect(filter).connect(gain).connect(c.destination)
+    src.connect(filter).connect(gain).connect(output(c))
     src.start(t)
     src.stop(t + 0.055)
   })

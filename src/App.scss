@@ -62,6 +62,9 @@
     // 原本以 .page（上方 padding 48px）為捲動容器時的 -36px，改為整頁捲動後補回 48px
     top: 12px;
     font-size: 1.75rem;
+    // 固定行高：中英文標題的 normal 行高不同（PVQC 29px、加入主畫面 35px），
+    // 固定後各頁標題列與分隔線高度一致，下方 sticky 元素（.setup-mode-switch）才能算準位置
+    line-height: 1.45;
     background-color: var(--background-color);
 
     // 手機上縮小一點，「設定 / Practions 如何幫你記住」這類較長的標題在 375px 寬也能一行放下
@@ -178,8 +181,9 @@ html[data-nav='down']::view-transition-old(root) {
   animation: $sheet-out;
 }
 
-// 題庫頁在最上面往下拉會關閉（useSwipeToClose），關掉 Safari 的下拉重新整理與回彈，才不會同時觸發
-html:has(.single-bank) {
+// 題庫頁、測驗紀錄在最上面往下拉會關閉（useSwipeToClose），關掉 Safari 的下拉重新整理與回彈，才不會同時觸發
+html:has(.single-bank),
+html:has(.single-history) {
   overscroll-behavior-y: none;
 }
 
@@ -190,7 +194,8 @@ html.sheet-swipe-closing::view-transition-old(root) {
 
 // 往下拉的時候，頁面上緣加一條邊線，看得出整頁被拉下來
 // 用 outline 才有完整的圓角邊線，左右兩邊在畫面外，看到的只有上緣
-.single-bank.swiping {
+.single-bank.swiping,
+.single-history.swiping {
   outline: 2px solid var(--border-color);
 }
 
