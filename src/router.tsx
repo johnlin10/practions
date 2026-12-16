@@ -16,6 +16,8 @@ import SubjectInsight from './pages/SubjectInsight/SubjectInsight'
 import SubjectStuck from './pages/SubjectInsight/SubjectStuck'
 import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
+import Onboarding from './pages/Onboarding/Onboarding'
+import MySubjects from './pages/MySubjects/MySubjects'
 import Guide from './pages/Guide/Guide'
 import Install from './pages/Install/Install'
 import Learning from './pages/Learning/Learning'
@@ -54,6 +56,8 @@ export const router = createBrowserRouter(
       errorElement: <RouteErrorBoundary />,
       children: [
         { path: '/', element: <Home /> },
+        { path: '/onboarding', element: <Onboarding /> },
+        { path: '/subjects', element: <MySubjects /> },
         { path: '/quiz', element: <Quiz /> },
         { path: '/quiz/:subjectId', element: <Quiz /> },
         ...legacyRedirects('/quiz'),

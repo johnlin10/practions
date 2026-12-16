@@ -53,6 +53,12 @@ import {
 import { NICKNAME_MAX_LENGTH, patchAuthState, setAuthState } from './authStore'
 import type { FeedbackInput, FeedbackStatus, Report } from './feedback'
 import { clearSpelling, receiveSpelling } from './spelling'
+import {
+  attachEnrollmentCloud,
+  clearEnrollment,
+  detachEnrollmentCloud,
+  receiveEnrollment,
+} from './enrollmentStore'
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -156,6 +162,7 @@ export function start(): void {
     if (!user) {
       if (!redirecting) remove(STORAGE_KEYS.SIGNED_IN)
       detachCloud()
+      detachEnrollmentCloud()
       setAuthState({ status: 'guest' })
       return
     }
@@ -170,6 +177,7 @@ export function start(): void {
       sync: navigator.onLine ? 'syncing' : 'offline',
     })
     attachCloud(sinkFor(user.uid))
+    attachEnrollmentCloud()
 
     unsubscribeProfile = onSnapshot(
       profileDoc(user.uid),
@@ -184,10 +192,17 @@ export function start(): void {
             (error) => console.warn('[cloud] 儲存 Spelling 設定失敗：', error),
           )
         })
+        // 已加入的題庫與當前題庫：合併寫入，不動到暱稱與 Spelling
+        receiveEnrollment(data?.enrollment, (enrollment) => {
+          setDoc(profileDoc(user.uid), { enrollment }, { merge: true }).catch(
+            (error) => console.warn('[cloud] 儲存題庫清單失敗：', error),
+          )
+        })
       },
       (error) => {
         // 讀取失敗（例如規則尚未部署）時不影響測驗紀錄同步，維持 Google 顯示名稱
         console.warn('[cloud] 讀取個人資料失敗：', error)
+        detachEnrollmentCloud()
       },
     )
 
@@ -439,6 +454,7 @@ export async function signOut(): Promise<void> {
   unsubscribeProfile = null
   await firebaseSignOut(auth)
   clearSpelling()
+  clearEnrollment()
   await resetAndReload()
 }
 
@@ -507,6 +523,7 @@ export async function deleteAccount(): Promise<boolean> {
   remove(STORAGE_KEYS.QUESTION_SNAPSHOTS)
   remove(STORAGE_KEYS.SIGNED_IN)
   clearSpelling()
+  clearEnrollment()
   await resetAndReload()
   return true
 }

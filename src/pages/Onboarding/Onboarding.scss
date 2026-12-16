@@ -1,0 +1,813 @@
+@use '../../styles/fade';
+@use '../../styles/list-group';
+
+// 整頁固定一個螢幕高：上方的上一步、標題與下方的按鈕不動，只有中間的內容（.onboarding-scroll）捲動
+.onboarding-page {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  // 上緣沿用 .page 的 48px，沒有底部導覽列，下緣只留 36px
+  padding-bottom: calc(36px + env(safe-area-inset-bottom)) !important;
+}
+
+.onboarding-container {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.onboarding-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+// 上一步／略過：比照頁首的返回連結（App.scss .page-container > a.pre-path），淡色文字、左緣內縮 9px
+.onboarding-text-btn {
+  gap: 4px;
+  padding: 0 9px;
+  line-height: 1.2;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  translate: none;
+  color: var(--text-faint-color);
+  font-size: 1rem;
+  font-weight: 600;
+
+  &:not(:disabled):hover {
+    color: var(--text-muted-color);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  &:not(:disabled):active {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .material-symbols-rounded {
+    font-size: 1.15rem;
+  }
+}
+
+.onboarding-step {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+// 捲動區外框：不捲動，負責上下緣的分隔線與陰影（同 App.scss sticky 標題：2px 分隔線＋0.55 透明度的漸層陰影）
+.onboarding-scroll-frame {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: 0;
+
+  &::before,
+  &::after {
+    content: '';
+    z-index: 1;
+    position: absolute;
+    left: 50%;
+    width: 100vw;
+    height: 20px;
+    border-radius: 0;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.22s ease;
+    pointer-events: none;
+  }
+
+  // 上方：分隔線在捲動區頂端，陰影往下
+  &::before {
+    top: 0;
+    border-top: 2px solid var(--divider-color);
+    background: fade.fade-gradient(
+      color-mix(in srgb, var(--background-color) 55%, transparent)
+    );
+  }
+
+  // 下方：分隔線在捲動區底端，陰影往上
+  &::after {
+    bottom: 0;
+    border-bottom: 2px solid var(--divider-color);
+    background: fade.fade-gradient(
+      color-mix(in srgb, var(--background-color) 55%, transparent),
+      to top
+    );
+  }
+
+  &[data-top]::before,
+  &[data-bottom]::after {
+    opacity: 1;
+  }
+}
+
+// 捲動區：左右延伸到螢幕邊緣，捲動條才會貼邊；上下各留 12px，沒捲動時內容不貼著分隔線
+.onboarding-scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 -18px;
+  padding: 12px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0;
+
+  @media (min-width: 800px) {
+    margin: 0 -24px;
+    padding: 12px 24px;
+  }
+}
+
+.onboarding-header {
+  margin-bottom: 12px;
+  padding: 0 9px;
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 1.75rem;
+    color: var(--foreground-900);
+
+    @media (max-width: 480px) {
+      font-size: 1.5rem;
+    }
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-muted-color);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
+.onboarding-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+// 比照 Settings / Bank 的分組列表（不可設 overflow: hidden，否則會裁掉框外的 h5）
+.onboarding-group {
+  @include list-group.titled-list;
+  width: 100%;
+}
+
+.onboarding-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: none;
+  border-radius: 0;
+  background-color: var(--background-color);
+  color: var(--foreground-900);
+  text-align: left;
+  box-shadow: none;
+  translate: none;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:first-child,
+  h5 + & {
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+  }
+
+  &:last-child {
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+  }
+
+  &:not(:last-child) {
+    border-bottom: 2px solid var(--divider-color);
+  }
+
+  &:not(:disabled):hover {
+    background-color: var(--fill-color);
+    border: none;
+    box-shadow: none;
+
+    &:not(:last-child) {
+      border-bottom: 2px solid var(--divider-color);
+    }
+  }
+
+  &:not(:disabled):active {
+    transform: none;
+    box-shadow: none;
+  }
+
+  // 選取只把勾選框換成主題色，不填整列底色（列表不用色塊）
+  &.selected {
+    transform: none;
+    box-shadow: none !important;
+
+    .onboarding-checkbox {
+      color: var(--primary-color);
+    }
+  }
+
+  .onboarding-checkbox {
+    font-size: 22px;
+    color: var(--text-faint-color);
+    flex-shrink: 0;
+  }
+
+  .onboarding-card-main {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .onboarding-card-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: var(--foreground-900);
+  }
+
+  // 比照個人中心 .stats-sync-pill：2px 外框、不填色
+  .onboarding-archived-tag {
+    padding: 0 8px;
+    border: 2px solid var(--divider-color);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted-color);
+  }
+
+  .onboarding-card-meta {
+    font-size: 0.8rem;
+    color: var(--foreground-600);
+  }
+}
+
+// 介紹與登入：不加外框，直接置中在畫面上（內容比畫面高時從上方開始捲）
+.onboarding-intro-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto 0;
+  padding: 0 9px;
+  text-align: center;
+  gap: 12px;
+
+  // 示意畫面下方多留一點，再接頁碼與標題
+  > .intro-demo {
+    margin-bottom: 12px;
+  }
+
+  .onboarding-intro-eyebrow {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary-text-color);
+    letter-spacing: 0.04em;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    color: var(--foreground-900);
+  }
+
+  p {
+    margin: 0;
+    color: var(--foreground-600);
+    font-size: 0.94rem;
+    line-height: 1.65;
+    max-width: 36ch;
+  }
+}
+
+// 練習介紹：隨手練與錯題複習各一列，圖示方塊與名稱用各自的主題色（同練習頁 .practice-icon）
+.onboarding-features {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 300px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+
+  > li {
+    --tone: var(--primary-color);
+    --tone-text: var(--practice-section-text-color);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+
+    &.review {
+      --tone: var(--review-color);
+      --tone-text: var(--review-section-text-color);
+    }
+
+    > .material-symbols-rounded {
+      display: flex;
+      flex-shrink: 0;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      font-size: 20px;
+      color: var(--text-white);
+      background: var(--tone);
+      border-radius: 5px;
+    }
+
+    > p {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-width: none;
+      font-size: 0.9rem;
+      line-height: 1.55;
+
+      > strong {
+        font-size: 1rem;
+        color: var(--tone-text);
+      }
+    }
+  }
+}
+
+.onboarding-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 6px;
+
+  .onboarding-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--divider-color);
+    transition:
+      width 0.25s cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 0.25s ease;
+
+    &.active {
+      width: 24px;
+      background-color: var(--primary-color);
+    }
+  }
+}
+
+.onboarding-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+.onboarding-primary-btn {
+  width: 100%;
+  padding: 12px 18px;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-white);
+  background-color: var(--primary-color);
+  border: 2px solid var(--primary-dark-color);
+  box-shadow: 0 3px 0 var(--primary-dark-color);
+  cursor: pointer;
+
+  &:not(:disabled):hover {
+    background-color: var(--primary-dark-color);
+    border-color: var(--primary-darker-color);
+    box-shadow: 0 3px 0 var(--primary-darker-color);
+  }
+
+  &:not(:disabled):active {
+    box-shadow: 0 0 0 var(--primary-darker-color);
+  }
+}
+
+// 不登入直接使用：不用外框的灰色文字按鈕，主要按鈕只有登入一顆
+.onboarding-secondary-btn {
+  width: 100%;
+  padding: 8px 18px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  translate: none;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-muted-color);
+
+  &:not(:disabled):hover {
+    color: var(--foreground-800);
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  &:not(:disabled):active {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+.onboarding-link-btn {
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  translate: none;
+  color: var(--text-muted-color);
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:not(:disabled):hover {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: var(--foreground-800);
+  }
+
+  &:not(:disabled):active {
+    transform: none;
+    box-shadow: none;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+}
+
+// 登入同意條款：小字置中，連結同個人中心 .me-guest-terms（淡色、底線），點了在目前畫面彈出條款
+.onboarding-terms {
+  margin: -2px 0 2px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-faint-color);
+
+  > button {
+    display: inline;
+    padding: 0;
+    font-size: inherit;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    translate: none;
+    cursor: pointer;
+
+    &:not(:disabled):hover {
+      color: var(--text-muted-color);
+      background: none;
+      border: none;
+      box-shadow: none;
+    }
+
+    &:not(:disabled):active {
+      transform: none;
+    }
+  }
+}
+
+.onboarding-offline-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted-color);
+}
+
+// 彈窗內容：比照 Modal.scss 上下留出 12px 漸變空間
+.onboarding-local-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  overflow-y: auto;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--foreground-800);
+
+  p {
+    margin: 0;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .onboarding-local-tip {
+    color: var(--text-muted-color);
+    font-size: 0.84rem;
+  }
+}
+
+.onboarding-confirm-local-btn {
+  color: var(--text-white) !important;
+  background-color: var(--primary-color) !important;
+  border-color: var(--primary-dark-color) !important;
+  box-shadow: 0 3px 0 var(--primary-dark-color) !important;
+
+  &:not(:disabled):hover {
+    background-color: var(--primary-dark-color) !important;
+    border-color: var(--primary-darker-color) !important;
+    box-shadow: 0 3px 0 var(--primary-darker-color) !important;
+  }
+
+  &:not(:disabled):active {
+    box-shadow: 0 0 0 var(--primary-darker-color) !important;
+  }
+}
+
+// 功能介紹的示意畫面：縮小版的 App 介面（2px 外框、16px 圓角，同練習與測驗頁的卡片），顏色跟著主題
+.intro-demo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 300px;
+  padding: 14px;
+  border: 2px solid var(--divider-color);
+  border-radius: 16px;
+  text-align: left;
+  font-size: 0.82rem;
+  color: var(--foreground-800);
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .material-symbols-rounded {
+    font-size: 1.1em;
+  }
+}
+
+.intro-demo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--foreground-600);
+  font-variant-numeric: tabular-nums;
+}
+
+.intro-demo-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px;
+  border: 2px solid var(--divider-color);
+  border-radius: 999px;
+  color: var(--primary-text-color);
+}
+
+.intro-demo-progress {
+  height: 5px;
+  background: var(--fill-color);
+  border-radius: 999px;
+
+  > span {
+    display: block;
+    height: 100%;
+    background: var(--primary-color);
+    border-radius: 999px;
+    transition: width 0.4s ease;
+  }
+}
+
+.intro-demo-question {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--foreground-900);
+}
+
+// 選項：照抄作答畫面（quiz-global.scss 的 div.options button），選取為主題色，練習放開後直接標對錯
+.intro-demo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: intro-demo-in 0.35s ease;
+}
+
+@keyframes intro-demo-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.intro-demo-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  // 示意用，不能點
+  pointer-events: none;
+
+  > button {
+    justify-content: flex-start;
+    gap: 6px;
+    width: 100%;
+    padding: 7px 10px;
+    font-size: inherit;
+    text-align: start;
+    border-radius: 12px;
+
+    > .option-letter {
+      font-weight: 600;
+    }
+
+    // 按下：同真的按鈕，陰影收起、往下 3px
+    &.pressed,
+    &.selected {
+      border-color: var(--primary-color);
+      color: var(--primary-text-color);
+      background-color: var(--primary-background-color);
+      box-shadow: 0 3px 0 var(--primary-color);
+    }
+
+    &.pressed {
+      box-shadow: 0 0 0 var(--primary-color);
+      transform: translateY(3px);
+    }
+
+    &.correct {
+      color: var(--correct-text-color);
+      border-color: var(--correct-border-color);
+      background-color: var(--correct-background-color);
+      box-shadow: 0 3px 0 var(--correct-border-color);
+    }
+
+    &.wrong {
+      color: var(--wrong-text-color);
+      border-color: var(--wrong-border-color);
+      background-color: var(--wrong-background-color);
+      box-shadow: 0 3px 0 var(--wrong-border-color);
+    }
+  }
+}
+
+.intro-demo-feedback {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--wrong-text-color);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+
+  &.correct {
+    color: var(--correct-text-color);
+  }
+
+  &.show {
+    opacity: 1;
+  }
+}
+
+.intro-demo-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px solid var(--divider-color);
+  border-radius: 8px;
+  color: var(--text-faint-color);
+}
+
+// 題庫列表：貼邊 2px 分隔（同題庫頁）
+.intro-demo-bank {
+  border: 2px solid var(--divider-color);
+  border-radius: 8px;
+
+  > li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+
+    &:not(:last-child) {
+      border-bottom: 2px solid var(--divider-color);
+    }
+
+    > strong {
+      color: var(--foreground-900);
+    }
+
+    > span:last-child {
+      color: var(--correct-text-color);
+    }
+  }
+
+  // 單字：喇叭、英文、中文排成一列
+  &.vocabulary > li {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+
+    > .material-symbols-rounded {
+      color: var(--text-faint-color);
+    }
+
+    > strong {
+      width: 6.5em;
+    }
+
+    > span:last-child {
+      color: var(--foreground-700);
+    }
+  }
+}
+
+// 登入示意：同步狀態膠囊（同個人中心 .stats-sync-pill）
+.intro-demo-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 8px 0 6px;
+  border: 2px solid var(--divider-color);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--text-muted-color);
+
+  > .material-symbols-outlined {
+    font-size: 0.95rem;
+  }
+}
+
+// 帳號裡的資料：列表貼邊 2px 分隔（同題庫示意），右側雲朵表示已備份
+.intro-demo-account > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--foreground-800);
+
+  > .material-symbols-rounded {
+    font-size: 1.35rem;
+    color: var(--primary-color);
+  }
+}
+
+.intro-demo-records {
+  border: 2px solid var(--divider-color);
+  border-radius: 8px;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+
+    &:not(:last-child) {
+      border-bottom: 2px solid var(--divider-color);
+    }
+
+    > .material-symbols-rounded:first-child {
+      color: var(--text-faint-color);
+    }
+
+    > strong {
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      color: var(--foreground-900);
+    }
+  }
+
+  .intro-demo-cloud {
+    color: var(--primary-color);
+    transition: color 0.25s ease;
+
+    &.busy {
+      color: var(--text-faint-color);
+    }
+  }
+}

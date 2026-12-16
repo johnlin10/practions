@@ -11,6 +11,8 @@ import { useAuth } from '@/data/authStore'
 import { showConfirm } from '@/utils/dialog'
 import { isPracticeRecord } from './meta'
 import SlideLink from '@/components/SlideLink/SlideLink'
+import { useActiveSubject } from '@/data/enrollmentStore'
+import { findSubject } from '@/data/subjects'
 
 /**
  * [page] History page
@@ -31,14 +33,19 @@ function History({
   const ready = useHistoryReady()
   // 開啟單筆紀錄時只顯示詳情頁（整頁捲動，不疊在列表上）
   const outlet = useOutlet()
+  const activeSubject = useActiveSubject()
   // 練習頁的篩選：隨手練 / 錯題複習（同練習頁的順序），一開始是隨手練
   const [filter, setFilter] = useState<'review' | 'practice'>('practice')
   const history = rawHistory
-    .filter((record) =>
-      practice
+    .filter((record) => {
+      if (activeSubject) {
+        const canonical = findSubject(record.subject?.id ?? '')?.id
+        if (canonical !== activeSubject.id) return false
+      }
+      return practice
         ? record.flowMode === filter
-        : !isPracticeRecord(record.flowMode),
-    )
+        : !isPracticeRecord(record.flowMode)
+    })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
   // 依日期分組，同一天的紀錄放在同一個列表
@@ -131,6 +138,11 @@ function History({
               />
             )}
           </h1>
+          {activeSubject && (
+            <p>
+              僅顯示「{activeSubject.name}」的紀錄
+            </p>
+          )}
           <div className="history-list">
             {days.length > 0 ? (
               days.map(({ date, records }) => (

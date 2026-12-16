@@ -1384,3 +1384,74 @@ h1.quiz-to-history {
     opacity: 1;
   }
 }
+
+// 單一題庫測驗主頁：區塊外觀與數值比照練習頁 .practice-section（16px 圓角、14px 內距、12px 間距），
+// 但不用淡色底；掌握度與開始按鈕直接照抄隨手練
+.single-quiz-home {
+  margin-top: 24px;
+}
+
+.single-quiz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 2px solid var(--divider-color);
+
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--foreground-900);
+  }
+
+  // 說明文字：不用灰底色塊，左緣對齊標題
+  .single-quiz-meta,
+  .single-quiz-composition,
+  .single-quiz-locked {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--foreground-600);
+  }
+
+  .single-quiz-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // 同 Practice.scss .practice-start-btn
+  .single-quiz-start-btn {
+    gap: 6px;
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-white);
+    background-color: var(--primary-color);
+    border-color: var(--primary-dark-color);
+    box-shadow: 0 3px 0 var(--primary-dark-color);
+
+    &:not(:disabled):hover {
+      background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 3px 0 var(--primary-darker-color);
+    }
+
+    &:not(:disabled):active {
+      box-shadow: 0 0 0 var(--primary-darker-color);
+    }
+
+    .material-symbols-rounded {
+      font-size: 20px;
+    }
+  }
+}

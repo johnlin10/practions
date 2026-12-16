@@ -815,3 +815,34 @@ $graded-max: 80%;
     color: var(--text-muted-color);
   }
 }
+
+.insight-unarchive-wrap {
+  margin-top: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.insight-unarchive-btn {
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 2px solid var(--divider-color);
+  background: transparent;
+  box-shadow: none;
+  translate: none;
+  color: var(--text-muted-color);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:not(:disabled):hover {
+    background-color: var(--fill-color);
+    border-color: var(--border-hover-color);
+    color: var(--foreground-800);
+    box-shadow: none;
+  }
+
+  &:not(:disabled):active {
+    transform: scale(0.97);
+    box-shadow: none;
+  }
+}

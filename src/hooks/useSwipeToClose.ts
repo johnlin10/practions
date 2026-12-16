@@ -17,6 +17,7 @@ const SPRING_BACK = 'transform 0.35s cubic-bezier(0.23, 1, 0.32, 1)'
 export function useSwipeToClose(
   ref: RefObject<HTMLElement | null>,
   onClose: () => void,
+  enabled = true,
 ): void {
   // 每次 render 的 onClose 都是新的函式，放在 ref 裡，手勢監聽不用重新綁定
   const onCloseRef = useRef(onClose)
@@ -25,6 +26,7 @@ export function useSwipeToClose(
   })
 
   useEffect(() => {
+    if (!enabled) return
     let startX = 0
     let startY = 0
     let startTime = 0
@@ -115,5 +117,5 @@ export function useSwipeToClose(
       window.removeEventListener('touchend', onEnd)
       window.removeEventListener('touchcancel', onEnd)
     }
-  }, [ref])
+  }, [ref, enabled])
 }

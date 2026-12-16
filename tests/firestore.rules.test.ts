@@ -279,16 +279,40 @@ describe('個人檔案', () => {
     })
   })
 
-  it('不能存其他欄位、非字串或太長的 Spelling 設定', async () => {
+  it('可以只存 enrollment 設定，並與 nickname、spelling 合併寫入', async () => {
+    await assertSucceeds(
+      setDoc(alice(), { enrollment: '{"subjects":["ail"]}' }, { merge: true }),
+    )
+    await assertSucceeds(
+      setDoc(alice(), { nickname: '小愛', spelling: '{"pvqc_ai":true}' }, { merge: true }),
+    )
+    await assertSucceeds(
+      setDoc(alice(), { enrollment: 'x'.repeat(4000) }, { merge: true }),
+    )
+    const snapshot = await getDoc(alice())
+    expect(snapshot.data()).toEqual({
+      nickname: '小愛',
+      spelling: '{"pvqc_ai":true}',
+      enrollment: 'x'.repeat(4000),
+    })
+  })
+
+  it('不能存其他欄位、非字串或太長的設定', async () => {
     await assertFails(setDoc(alice(), { nickname: '小愛', admin: true }))
     await assertFails(setDoc(alice(), { spelling: { pvqc_ai: true } }))
     await assertFails(setDoc(alice(), { spelling: 'x'.repeat(1001) }))
     await assertFails(setDoc(alice(), { nickname: 'x'.repeat(41) }))
+    await assertFails(setDoc(alice(), { enrollment: { subjects: ['ail'] } }))
+    await assertFails(setDoc(alice(), { enrollment: 123 }))
+    await assertFails(setDoc(alice(), { enrollment: 'x'.repeat(4001) }))
   })
 
   it('其他人不能寫別人的個人檔案', async () => {
     await assertFails(
       setDoc(doc(db(BOB), 'users', ALICE), { spelling: '{}' }, { merge: true }),
+    )
+    await assertFails(
+      setDoc(doc(db(BOB), 'users', ALICE), { enrollment: '{}' }, { merge: true }),
     )
   })
 })

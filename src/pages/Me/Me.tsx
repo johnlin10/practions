@@ -28,6 +28,7 @@ import {
 } from '@/data/stats'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { dueToday, useWrongQuestions } from '@/data/wrongQuestions'
+import { useEnrollment } from '@/data/enrollmentStore'
 import { useNewVersion } from '@/utils/serviceWorker'
 import { showAlert } from '@/utils/dialog'
 
@@ -263,6 +264,11 @@ function Me(): React.ReactElement {
   const stats = useLearningStats()
   const mastery = useMastery()
   const dueGroups = dueToday(useWrongQuestions())
+  const enrollment = useEnrollment()
+  const enrolledSet = useMemo(
+    () => new Set(enrollment.enrolled),
+    [enrollment.enrolled],
+  )
 
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [selectedCell, setSelectedCell] = useState<HeatmapCell | null>(null)
@@ -377,13 +383,21 @@ function Me(): React.ReactElement {
   let totalMastered = 0
   for (const m of mastery.values()) totalMastered += m.mastered
 
-  // 各科目今日待複習錯題數與全站合計
+  // 各科目今日待複習錯題數與全站合計（只計進行中題庫，已封存題庫不催複習）
   const dueBySubject = new Map<string, number>()
   let totalDue = 0
   for (const g of dueGroups) {
+    if (!enrolledSet.has(g.subject.id)) continue
     dueBySubject.set(g.subject.id, g.items.length)
     totalDue += g.items.length
   }
+
+  const activeSubjectStats = stats.subjectStats.filter((item) =>
+    enrolledSet.has(item.subjectId),
+  )
+  const archivedSubjectStats = stats.subjectStats.filter(
+    (item) => !enrolledSet.has(item.subjectId),
+  )
 
   // 練習（隨手練 + 錯題複習）彙總與組成分布
   const practiceSessions =
@@ -1021,11 +1035,11 @@ function Me(): React.ReactElement {
                     </section>
                   </div>
 
-                  {/* 各題庫表現明細（固定放最底部，測驗與練習分開標示） */}
-                  {stats.subjectStats.length > 0 && (
+                  {/* 各題庫表現明細（區分「進行中」與「已封存」） */}
+                  {activeSubjectStats.length > 0 && (
                     <section className="settings-list-group has-title stats-section">
-                      <h5>各題庫表現</h5>
-                      {stats.subjectStats.map((item) => {
+                      <h5>進行中題庫</h5>
+                      {activeSubjectStats.map((item) => {
                         const subjectMastery = mastery.get(item.subjectId)
                         const dueCount = dueBySubject.get(item.subjectId) ?? 0
 
@@ -1044,6 +1058,92 @@ function Me(): React.ReactElement {
                                   {dueCount} 題待複習
                                 </span>
                               )}
+                              <span
+                                className="material-symbols-rounded subject-stat-chevron"
+                                aria-hidden="true"
+                              >
+                                chevron_right
+                              </span>
+                            </div>
+
+                            {subjectMastery && (
+                              <div className="subject-stat-mastery">
+                                <span>掌握度</span>
+                                <MasteryBar
+                                  percent={masteryPercent(subjectMastery)}
+                                />
+                                <strong>
+                                  <MasteryPercent
+                                    percent={masteryPercent(subjectMastery)}
+                                  />
+                                </strong>
+                              </div>
+                            )}
+
+                            {(item.quizCount > 0 || item.practiceCount > 0) && (
+                              <div className="subject-stat-lines">
+                                {item.quizCount > 0 && (
+                                  <div className="subject-stat-line">
+                                    <span className="subject-stat-tag quiz">
+                                      測驗
+                                    </span>
+                                    <span className="subject-stat-detail">
+                                      {item.averageScore !== null && (
+                                        <>
+                                          平均{' '}
+                                          <strong>{item.averageScore}%</strong>
+                                          {' · '}
+                                        </>
+                                      )}
+                                      {item.bestScore !== null && (
+                                        <>
+                                          最高{' '}
+                                          <strong>{item.bestScore}%</strong>
+                                          {' · '}
+                                        </>
+                                      )}
+                                      {item.quizCount} 次
+                                      {item.officialAttemptCount > 0 &&
+                                        ` · 官方通過 ${item.officialPassedCount}/${item.officialAttemptCount}`}
+                                    </span>
+                                  </div>
+                                )}
+                                {item.practiceCount > 0 && (
+                                  <div className="subject-stat-line">
+                                    <span className="subject-stat-tag practice">
+                                      練習
+                                    </span>
+                                    <span className="subject-stat-detail">
+                                      {item.practiceCount} 次 ·{' '}
+                                      {item.practiceAnswered.toLocaleString()}{' '}
+                                      題
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </SlideLink>
+                        )
+                      })}
+                    </section>
+                  )}
+
+                  {archivedSubjectStats.length > 0 && (
+                    <section className="settings-list-group has-title stats-section">
+                      <h5>已封存題庫</h5>
+                      {archivedSubjectStats.map((item) => {
+                        const subjectMastery = mastery.get(item.subjectId)
+
+                        return (
+                          <SlideLink
+                            key={item.subjectId}
+                            to={`/me/subject/${item.subjectId}`}
+                            className="subject-stat-item archived no-style"
+                          >
+                            <div className="subject-stat-head">
+                              <span className="subject-stat-name">
+                                {item.subjectName}
+                              </span>
                               <span
                                 className="material-symbols-rounded subject-stat-chevron"
                                 aria-hidden="true"

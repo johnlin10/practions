@@ -4,11 +4,13 @@ import '../Bank.scss'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
 import Modal from '@/components/Modal/Modal'
+import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
 import MasteryBar, {
   MasteryModes,
   MasteryPercent,
   MasteryRing,
 } from '@/components/MasteryBar/MasteryBar'
+import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
 
 // utils
 import {
@@ -65,9 +67,14 @@ const vocabularyOf = (subjectId?: string): VocabularyQuestion[] =>
  * [page] SingleBank page
  * 單一科目的題庫詳細頁面，顯示該科目的所有題目
  */
-const SingleBank: React.FC = () => {
-  // 取得科目 ID
-  const { subjectId } = useParams<SingleBankParams>()
+const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
+  embeddedSubjectId,
+}) => {
+  // 取得科目 ID（內嵌於 /bank 分頁時優先使用當前題庫）
+  const { subjectId: paramSubjectId } = useParams<SingleBankParams>()
+  const embedded = Boolean(embeddedSubjectId)
+  const subjectId = embeddedSubjectId ?? paramSubjectId
+  const enrollment = useEnrollment()
   // 導航
   const navigate = useNavigate()
   const slideTo = useSlideNavigate()
@@ -482,12 +489,13 @@ const SingleBank: React.FC = () => {
    * @returns {void}
    */
   const handleClose = (): void => {
-    // 往下滑出（App.scss）
-    slideTo('/bank', 'down')
+    if (embedded) return
+    if (enrollment.enrolled.length > 0) slideTo('/bank', 'down')
+    else slideTo('/', 'down')
   }
 
-  // 由底部滑入，所以在最上面往下拉也能關閉
-  useSwipeToClose(pageRef, handleClose)
+  // 直連第二層頁才啟用下拉關閉；內嵌 /bank 分頁保留 BottomNav、不下收
+  useSwipeToClose(pageRef, handleClose, !embedded)
 
   // 如果科目 ID 不存在，則顯示錯誤訊息
   if (!subjectId) {
@@ -527,30 +535,49 @@ const SingleBank: React.FC = () => {
   const viewChanged =
     bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
 
+  const isEnrolled = enrollment.enrolled.includes(subject.id)
+  const isArchived = Boolean(enrollment.archivedAt[subject.id])
+
+  const handleJoinFromDirect = (): void => {
+    if (!enrollment.onboardingCompleted) {
+      slideTo(`/onboarding?preselect=${subject.id}`, 'jump')
+      return
+    }
+    enrollSubject(subject.id, { activate: true })
+    slideTo('/bank', 'jump', { replace: true })
+  }
+
   // 渲染單一題庫頁面
   return (
-    <div className="single-bank" ref={pageRef}>
-      <button
-        type="button"
-        className="close-btn"
-        aria-label="關閉"
-        onClick={handleClose}
-      >
-        <span className="material-symbols-rounded" aria-hidden="true">
-          close
-        </span>
-      </button>
-      {/* 掌握度：題庫列表已經看得到，這裡做成左上角的按鈕，不跟題目混在一起 */}
+    <div
+      className={embedded ? 'page single-bank embedded' : 'single-bank'}
+      ref={pageRef}
+    >
+      {!embedded && (
+        <button
+          type="button"
+          className="close-btn"
+          aria-label="關閉"
+          onClick={handleClose}
+        >
+          <span className="material-symbols-rounded" aria-hidden="true">
+            close
+          </span>
+        </button>
+      )}
+      {/* 掌握度：直連時放左上角；內嵌 /bank 時放標題右側 */}
       {mastery && !isLocked && (
         <>
-          <button
-            className="mastery-btn"
-            onClick={() => setMasteryOpen(true)}
-            aria-label="查看掌握度"
-          >
-            <MasteryRing percent={masteryPercent(mastery)} />
-            <MasteryPercent percent={masteryPercent(mastery)} />
-          </button>
+          {!embedded && (
+            <button
+              className="mastery-btn"
+              onClick={() => setMasteryOpen(true)}
+              aria-label="查看掌握度"
+            >
+              <MasteryRing percent={masteryPercent(mastery)} />
+              <MasteryPercent percent={masteryPercent(mastery)} />
+            </button>
+          )}
           <Modal
             open={masteryOpen}
             onClose={() => setMasteryOpen(false)}
@@ -564,7 +591,6 @@ const SingleBank: React.FC = () => {
                 <strong>
                   <MasteryPercent percent={masteryPercent(mastery)} />
                 </strong>
-                {/* 單字題庫一個字有六種作答方式，總數不好理解，改看下方各作答方式 */}
                 {mastery.modes.length === 1 &&
                   `已掌握 ${mastery.mastered} / ${mastery.total} 題`}
               </p>
@@ -576,26 +602,66 @@ const SingleBank: React.FC = () => {
           </Modal>
         </>
       )}
-      <div className="single-bank-container">
-        <h2>
-          {subject.name}
-          {subject.lockTime && (
-            <>
-              {(() => {
-                const status = getLockStatus(subject, currentTime)
-                const locked = isSubjectLocked(subject)
-                if (status.status !== 'none' && status.time) {
-                  return (
-                    <span className={`lock-time ${locked ? 'locked' : ''}`}>
-                      {status.text} {formatLockTime(status.time)}{' '}
-                    </span>
-                  )
-                }
-                return null
-              })()}
-            </>
-          )}
-        </h2>
+      <div
+        className={
+          embedded
+            ? 'page-container single-bank-container'
+            : 'single-bank-container'
+        }
+      >
+        {embedded ? (
+          <>
+            <SubjectSwitcher />
+            <h1 className="bank-embedded-title">
+              題庫
+              {mastery && !isLocked && (
+                <button
+                  type="button"
+                  className="bank-inline-mastery"
+                  onClick={() => setMasteryOpen(true)}
+                  aria-label="查看掌握度"
+                >
+                  <MasteryRing percent={masteryPercent(mastery)} />
+                  <MasteryPercent percent={masteryPercent(mastery)} />
+                </button>
+              )}
+            </h1>
+          </>
+        ) : (
+          <h2>
+            {subject.name}
+            {subject.lockTime && (
+              <>
+                {(() => {
+                  const status = getLockStatus(subject, currentTime)
+                  const locked = isSubjectLocked(subject)
+                  if (status.status !== 'none' && status.time) {
+                    return (
+                      <span className={`lock-time ${locked ? 'locked' : ''}`}>
+                        {status.text} {formatLockTime(status.time)}{' '}
+                      </span>
+                    )
+                  }
+                  return null
+                })()}
+              </>
+            )}
+          </h2>
+        )}
+
+        {/* 直連未加入的題庫：標題下方提示並可加入 */}
+        {!embedded && !isEnrolled && (
+          <div className="bank-preview-banner">
+            <span>{isArchived ? '這個題庫已封存' : '尚未加入我的題庫'}</span>
+            <button
+              type="button"
+              className="bank-preview-join-btn"
+              onClick={handleJoinFromDirect}
+            >
+              {isArchived ? '解除封存並加入' : '加入我的題庫'}
+            </button>
+          </div>
+        )}
 
         {/* 如果被鎖定，顯示鎖定訊息 */}
         {isLocked ? (

@@ -14,6 +14,12 @@ import FeedbackModal from './components/FeedbackModal/FeedbackModal'
 
 // data
 import { runMigrations } from '@/data/migrations'
+import { useHistoryStore } from '@/data/historyStore'
+import {
+  reconcileEnrollmentWithHistory,
+  useEnrollment,
+  useEnrollmentReady,
+} from '@/data/enrollmentStore'
 import { showLegalNoticeOnce } from '@/pages/Legal/notice'
 import { useUpdatePrompt } from '@/utils/serviceWorker'
 import { enableUiSound } from '@/utils/sound'
@@ -33,6 +39,9 @@ const scrollKey = (location: Location): string =>
  */
 function App(): React.ReactElement {
   const { pathname } = useLocation()
+  const enrollmentReady = useEnrollmentReady()
+  const enrollment = useEnrollment()
+  const history = useHistoryStore()
   useUpdatePrompt()
 
   useEffect(() => {
@@ -41,6 +50,12 @@ function App(): React.ReactElement {
     // 執行跨版本資料遷移（集中於 data/migrations）
     runMigrations()
   }, [])
+
+  // 既有老用戶或剛登入但雲端尚未建立 enrollment 的帳號：等資料就緒後自動協調，不讓訪客本機清單覆蓋老帳號
+  useEffect(() => {
+    if (!enrollmentReady) return
+    reconcileEnrollmentWithHistory(history)
+  }, [enrollmentReady, enrollment.onboardingCompleted, enrollment.enrolled.length, history])
 
   // 全站 6 類物理造型互動音效（按下即響，觸控自動防滑動誤觸，放開不重複）
   useEffect(() => enableUiSound(), [])

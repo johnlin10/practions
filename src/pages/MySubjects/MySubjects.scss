@@ -1,0 +1,204 @@
+@use '../../styles/list-group';
+
+.my-subjects-page {
+  .my-subjects-switch {
+    margin-top: 24px;
+  }
+
+  .my-subjects-section {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin-top: 20px;
+  }
+
+  .my-subjects-hint {
+    margin: 0;
+    padding: 0 9px;
+    font-size: 0.88rem;
+    color: var(--text-muted-color);
+    line-height: 1.55;
+  }
+
+  // 比照 Settings / Bank 的分組列表外框與框外左上角標題（不可設 overflow: hidden，否則會裁掉框外的 h5）
+  .my-subjects-group {
+    @include list-group.titled-list;
+    width: 100%;
+  }
+
+  .my-subject-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 0; // 覆蓋全域 div 圓角，避免分隔線兩端彎曲
+    background-color: var(--background-color);
+    transition: background-color 0.2s ease;
+
+    &:first-child,
+    h5 + & {
+      border-top-left-radius: 10px;
+      border-top-right-radius: 10px;
+    }
+
+    &:last-child {
+      border-bottom-left-radius: 10px;
+      border-bottom-right-radius: 10px;
+    }
+
+    &:not(:last-child) {
+      border-bottom: 2px solid var(--divider-color);
+    }
+
+    &:hover {
+      background-color: var(--fill-color);
+    }
+  }
+
+  .my-subject-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+
+    &.clickable {
+      align-items: stretch;
+      justify-content: flex-start;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      translate: none;
+      padding: 0;
+      color: inherit;
+      cursor: pointer;
+
+      &:not(:disabled):hover,
+      &:not(:disabled):active {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        transform: none;
+      }
+    }
+  }
+
+  .my-subject-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+
+    strong {
+      font-size: 0.96rem;
+      font-weight: 600;
+      color: var(--foreground-900);
+    }
+  }
+
+  // 狀態標籤：比照個人中心 .stats-sync-pill，只用 2px 外框不填色；使用中用主題色文字強調
+  .subject-badge {
+    padding: 0 8px;
+    border: 2px solid var(--divider-color);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-muted-color);
+
+    &.active {
+      color: var(--primary-text-color);
+    }
+  }
+
+  .my-subject-meta {
+    font-size: 0.8rem;
+    color: var(--foreground-600);
+  }
+
+  .my-subject-mastery {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground-600);
+
+    // 百分比固定寬度靠右，每列的進度條才會一樣長
+    > :last-child {
+      min-width: 3.25em;
+      text-align: right;
+    }
+
+    > .mastery-bar {
+      flex: 1 1 auto;
+      height: 5px;
+    }
+  }
+
+  .my-subject-actions {
+    flex-shrink: 0;
+  }
+
+  .my-subject-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &.primary {
+      color: var(--text-white);
+      background-color: var(--primary-color);
+      border-color: var(--primary-dark-color);
+      box-shadow: 0 3px 0 var(--primary-dark-color);
+
+      &:not(:disabled):hover {
+        background-color: var(--primary-dark-color);
+        border-color: var(--primary-darker-color);
+        box-shadow: 0 3px 0 var(--primary-darker-color);
+      }
+
+      &:not(:disabled):active {
+        box-shadow: 0 0 0 var(--primary-darker-color);
+      }
+    }
+
+    &.subtle {
+      color: var(--text-muted-color);
+      background-color: var(--background-color);
+      border-color: var(--divider-color);
+      box-shadow: none;
+      translate: none;
+
+      &:not(:disabled):hover {
+        background-color: var(--fill-strong-color);
+        border-color: var(--border-hover-color);
+        color: var(--foreground-800);
+        box-shadow: none;
+      }
+
+      &:not(:disabled):active {
+        transform: scale(0.97);
+        box-shadow: none;
+      }
+    }
+  }
+
+  .my-subjects-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 36px 20px;
+    border-radius: 12px;
+    border: 2px solid var(--divider-color);
+    color: var(--text-muted-color);
+
+    p {
+      margin: 0;
+    }
+  }
+}

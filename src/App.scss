@@ -132,6 +132,14 @@
     }
   }
 
+  // 當前題庫切換膠囊：位於測驗／練習／題庫標題上方，捲動時跟著離開，標題遮擋只延伸到螢幕頂端不蓋住膠囊
+  > .subject-switcher-bar {
+    + h1::before,
+    ~ h1::before {
+      top: -12px;
+    }
+  }
+
   > p {
     margin-top: 12px;
     padding: 0 9px;
@@ -276,6 +284,55 @@ html:is([data-nav='tab-forward'], [data-nav='tab-back'])::view-transition-new(
 @keyframes nav-in {
   from {
     transform: translateX(var(--nav-shift));
+  }
+}
+
+// 測驗、練習、題庫頂部的題庫切換鈕：三頁之間切換時單獨擷取、留在原地不動，看起來是同一個，只有下面的頁面推過去。
+// 只在切換分頁時命名，進出第二層（push／pop、up／down）時跟著整頁移動
+html:is([data-nav='tab-forward'], [data-nav='tab-back']) .subject-switcher-bar {
+  view-transition-name: subject-switcher;
+}
+
+// 兩頁都有：不做位置過渡與交叉淡化，直接停在新畫面的位置
+::view-transition-group(subject-switcher) {
+  animation: none;
+}
+
+::view-transition-old(subject-switcher) {
+  display: none;
+}
+
+::view-transition-new(subject-switcher) {
+  animation: none;
+}
+
+// 只有一邊有（例如首頁 → 測驗、題庫 → 個人中心）：跟著頁面一起推，位移用視窗寬度（自己的 100% 只有按鈕寬）
+html[data-nav='tab-forward'] {
+  --nav-shift-vw: 100vw;
+}
+
+html[data-nav='tab-back'] {
+  --nav-shift-vw: -100vw;
+}
+
+::view-transition-old(subject-switcher):only-child {
+  display: block;
+  animation: switcher-out 0.45s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+}
+
+::view-transition-new(subject-switcher):only-child {
+  animation: switcher-in 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes switcher-out {
+  to {
+    transform: translateX(calc(var(--nav-shift-vw) * -1));
+  }
+}
+
+@keyframes switcher-in {
+  from {
+    transform: translateX(var(--nav-shift-vw));
   }
 }
 

@@ -279,6 +279,46 @@ export function deleteHistoryRecord(id: string): void {
   emit()
 }
 
+/**
+ * 刪除指定題庫的所有紀錄（含 LEGACY_SUBJECTS 舊科目 ID），並同步刪除雲端紀錄。
+ * 回傳實際刪除的筆數。
+ */
+export function deleteSubjectHistory(subjectId: string): number {
+  const canonical = findSubject(subjectId)?.id ?? subjectId
+  const matchesTarget = (recordSubjectId?: string): boolean => {
+    if (!recordSubjectId) return false
+    return (findSubject(recordSubjectId)?.id ?? recordSubjectId) === canonical
+  }
+
+  const current = getSnapshot()
+  const removeIds = new Set<string>()
+  for (const record of current) {
+    if (matchesTarget(record.subject?.id)) {
+      removeIds.add(record.id)
+    }
+  }
+  if (removeIds.size === 0) return 0
+
+  const ids = [...removeIds]
+  cache = current.filter((record) => !removeIds.has(record.id))
+  raw = raw.filter((item) => {
+    const id = idOf(item)
+    return typeof id !== 'string' || !removeIds.has(id)
+  })
+  if (cloud) {
+    cloud.remove(ids).catch((error) => {
+      console.error('[historyStore] 雲端刪除單一題庫紀錄失敗：', error)
+    })
+    dropLocal(ids)
+  } else {
+    snapshots = Object.assign({}, ...raw.map(usedSnapshots))
+    write(STORAGE_KEYS.QUESTION_SNAPSHOTS, snapshots)
+    write(STORAGE_KEYS.QUIZ_HISTORY, raw)
+  }
+  emit()
+  return ids.length
+}
+
 const BACKUP_APP = 'practions'
 const BACKUP_VERSION = 1
 

@@ -6,6 +6,7 @@ import { LEARNING_PATH, LEARNING_TITLE } from '@/pages/Learning/meta'
 import packageJson from '../../../package.json'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import Logo from '@/components/Logo/Logo'
+import { useEnrollment } from '@/data/enrollmentStore'
 
 // 合作聯絡信箱（與設定頁相同）
 const CONTACT_EMAIL = 'contact@practions.app'
@@ -63,6 +64,11 @@ const conveniences = [
  * 首頁頁面
  */
 function Home(): React.ReactElement {
+  const enrollment = useEnrollment()
+  const hasEnrolled = enrollment.enrolled.length > 0
+  const onboardingTarget = enrollment.onboardingCompleted
+    ? '/onboarding?mode=pick'
+    : '/onboarding'
   //* 背景矩形動畫效果
   useEffect(() => {
     // 選取所有背景矩形元素
@@ -146,7 +152,7 @@ function Home(): React.ReactElement {
             <SlideLink
               className="intro-feature no-style"
               key={item.title}
-              to={item.to}
+              to={hasEnrolled ? item.to : onboardingTarget}
               // 從首頁跳到其他獨立的頁面
               direction="jump"
             >

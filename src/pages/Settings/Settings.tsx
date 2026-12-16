@@ -31,6 +31,13 @@ import {
   type SpeechRate,
 } from '@/types/settings'
 import { findSubject } from '@/data/subjects'
+import { deleteSubjectHistory } from '@/data/historyStore'
+import { clearSubjectSpelling } from '@/data/spelling'
+import {
+  clearAllArchivedSubjects,
+  clearArchivedSubject,
+  useEnrollment,
+} from '@/data/enrollmentStore'
 import {
   deleteAllAudioPacks,
   deleteAudioPack,
@@ -71,6 +78,50 @@ function Settings(): React.ReactElement {
   // 已下載的語音包（關閉朗讀功能不刪除，一律可在此管理）
   const downloadedPacks = useDownloadedAudioPacks()
   const [audioPacksOpen, setAudioPacksOpen] = useState(false)
+  // 清除單一題庫紀錄的彈窗
+  const [subjectDeleteOpen, setSubjectDeleteOpen] = useState(false)
+  const enrollment = useEnrollment()
+
+  const subjectRecordCounts = (() => {
+    const counts = new Map<string, { id: string; name: string; count: number }>()
+    for (const record of history) {
+      const resolved = findSubject(record.subject?.id ?? '')
+      const id = resolved?.id ?? record.subject?.id
+      if (!id) continue
+      const existing = counts.get(id)
+      if (existing) existing.count += 1
+      else {
+        counts.set(id, {
+          id,
+          name: resolved?.name ?? record.subject?.name ?? id,
+          count: 1,
+        })
+      }
+    }
+    return [...counts.values()]
+  })()
+
+  const handleDeleteSubjectRecords = async (
+    id: string,
+    name: string,
+    count: number,
+  ): Promise<void> => {
+    const ok = await showConfirm(
+      signedIn
+        ? `將永久刪除「${name}」在雲端與所有裝置上的 ${count} 筆紀錄與掌握度，且無法復原。`
+        : `將永久刪除「${name}」的 ${count} 筆紀錄與掌握度，清除後無法復原。`,
+      {
+        title: `確定要清除「${name}」的紀錄嗎？`,
+        confirmText: '永久清除',
+        danger: true,
+      },
+    )
+    if (!ok) return
+    deleteSubjectHistory(id)
+    clearSubjectSpelling(id)
+    clearArchivedSubject(id)
+    if (subjectRecordCounts.length <= 1) setSubjectDeleteOpen(false)
+  }
   // 回報有上次看過之後的新回覆或進度
   const { reports: myReports } = useMyReports()
   const totalAudioBytes = downloadedPacks.reduce((sum, p) => sum + p.bytes, 0)
@@ -152,7 +203,10 @@ function Settings(): React.ReactElement {
         danger: true,
       },
     )
-    if (ok) clearAllHistory()
+    if (ok) {
+      clearAllHistory()
+      clearAllArchivedSubjects()
+    }
   }
 
   const handleClearHistoryClick = (): void => {
@@ -330,6 +384,32 @@ function Settings(): React.ReactElement {
 
           <div className="settings-list-group has-title">
             <h5>資料</h5>
+            <button
+              type="button"
+              className="settings-list-group-item action"
+              onClick={() => slideTo('/subjects')}
+            >
+              <p>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  library_books
+                </span>
+                我的題庫
+              </p>
+              <p className="info">
+                {enrollment.enrolled.length > 0
+                  ? `${enrollment.enrolled.length} 個進行中`
+                  : '尚未加入'}
+                <span
+                  className="material-symbols-rounded icon"
+                  aria-hidden="true"
+                >
+                  chevron_right
+                </span>
+              </p>
+            </button>
             <input
               ref={importInputRef}
               type="file"
@@ -393,7 +473,70 @@ function Settings(): React.ReactElement {
                 <p className="info">{history.length} 筆紀錄</p>
               )}
             </button>
+            {subjectRecordCounts.length > 0 && (
+              <button
+                type="button"
+                className="settings-list-group-item action"
+                onClick={() => setSubjectDeleteOpen(true)}
+              >
+                <p>
+                  <span
+                    className="material-symbols-outlined icon"
+                    aria-hidden="true"
+                  >
+                    folder_delete
+                  </span>
+                  清除單一題庫紀錄
+                </p>
+                <p className="info">{subjectRecordCounts.length} 個題庫</p>
+              </button>
+            )}
           </div>
+
+          <Modal
+            open={subjectDeleteOpen}
+            onClose={() => setSubjectDeleteOpen(false)}
+            title="清除單一題庫紀錄"
+            actions={
+              <button
+                type="button"
+                onClick={() => setSubjectDeleteOpen(false)}
+              >
+                完成
+              </button>
+            }
+          >
+            <div className="settings-subject-delete-list">
+              <p className="settings-subject-delete-hint">
+                此處會永久刪除該題庫的所有測驗與練習紀錄（不同於「封存」只移出清單）。
+              </p>
+              <div className="settings-subject-delete-group">
+              {subjectRecordCounts.map(({ id, name, count }) => {
+                const isArchived = !enrollment.enrolled.includes(id)
+                return (
+                  <div key={id} className="settings-subject-delete-row">
+                    <div className="settings-subject-delete-info">
+                      <strong>
+                        {name}
+                        {isArchived ? '（已封存）' : ''}
+                      </strong>
+                      <span>{count} 筆紀錄</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="settings-subject-delete-btn"
+                      onClick={() =>
+                        void handleDeleteSubjectRecords(id, name, count)
+                      }
+                    >
+                      清除
+                    </button>
+                  </div>
+                )
+              })}
+              </div>
+            </div>
+          </Modal>
 
           <div className="settings-list-group has-title">
             <h5>

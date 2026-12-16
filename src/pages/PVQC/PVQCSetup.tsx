@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import './PVQCSetup.scss'
@@ -26,6 +27,13 @@ import { subjects } from '../../data/subjects'
 import { masteryPercent, useMastery } from '../../data/mastery'
 import { showAlert, showConfirm } from '../../utils/dialog'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
+import {
+  setActiveSubject,
+  useActiveSubject,
+  useEnrollment,
+  useEnrollmentReady,
+} from '@/data/enrollmentStore'
+import { isSubjectLocked } from '../Bank/utils/bankHelpers'
 
 // 可用於 PVQC 的題庫：所有單字題庫
 const PVQC_SUBJECTS = Object.values(subjects).filter(
@@ -47,30 +55,80 @@ const PVQC_MODES = [
 
 /**
  * [page] PVQCSetup component
- * PVQC 測驗設定頁面
+ * PVQC 測驗設定：
+ * - embeddedSubjectId 有值時，內嵌於 /quiz 頁（當前題庫即為 PVQC）
+ * - 獨立造訪舊網址 /pvqc 時，自動導向 /quiz 或探索題庫
  */
-function PVQCSetup(): React.ReactElement {
-  // 導航：開始作答是跳到另一個獨立的頁面
+function PVQCSetup({
+  embeddedSubjectId,
+}: {
+  embeddedSubjectId?: string
+}): React.ReactElement {
   const slideTo = useSlideNavigate()
-  // PVQC 設定：自訂測驗的題數與時間直接存成偏好，下次進來沿用
+  const enrollmentReady = useEnrollmentReady()
+  const enrollment = useEnrollment()
+  const activeSubject = useActiveSubject()
+
+  // 舊網址 /pvqc 相容導向：若已加入 PVQC 題庫則切過去並導至 /quiz
+  useEffect(() => {
+    if (embeddedSubjectId || !enrollmentReady) return
+    if (activeSubject?.baseQuestionType === 'vocabulary') {
+      slideTo('/quiz', 'jump', { replace: true })
+      return
+    }
+    const enrolledPvqc = enrollment.enrolled.find(
+      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+    )
+    if (enrolledPvqc) {
+      setActiveSubject(enrolledPvqc)
+      slideTo('/quiz', 'jump', { replace: true })
+    }
+  }, [
+    embeddedSubjectId,
+    enrollmentReady,
+    activeSubject,
+    enrollment.enrolled,
+    slideTo,
+  ])
+
   const { pvqcSettings, updatePVQCSettings } = usePVQCSettings()
   const questionCount = pvqcSettings.defaultQuestionCount
   const timePerStage = pvqcSettings.defaultTimePerStage
   const isDefault =
     questionCount === DEFAULT_SETTINGS.pvqc.defaultQuestionCount &&
     timePerStage === DEFAULT_SETTINGS.pvqc.defaultTimePerStage
-  // 設定模式：官方模擬 / 自訂測驗
   const [setupMode, setSetupMode] = useState<SetupMode>('official')
-  // 選擇的科目題庫
-  const [subjectId, setSubjectId] = useState<string>(PVQC_SUBJECTS[0]?.id ?? '')
-  // 選題庫的彈窗清單
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
+    embeddedSubjectId ?? PVQC_SUBJECTS[0]?.id ?? '',
+  )
+  const subjectId = embeddedSubjectId ?? selectedSubjectId
   const [pickerOpen, setPickerOpen] = useState(false)
-  // 目前科目的掌握度（沒做過的題庫沒有）
   const mastery = useMastery().get(subjectId)
-  // 官方模式：是否包含 Spelling 選考
   const [includeSpelling, setIncludeSpelling] = useState<boolean>(false)
-  // 選擇的測驗模式
   const [selectedModes, setSelectedModes] = useState<string[]>([])
+
+  if (!embeddedSubjectId) {
+    if (!enrollmentReady) return <div className="page" />
+    if (enrollment.enrolled.length === 0) {
+      return (
+        <Navigate
+          to={
+            enrollment.onboardingCompleted
+              ? '/onboarding?mode=pick'
+              : '/onboarding'
+          }
+          replace
+        />
+      )
+    }
+    const hasEnrolledPvqc = enrollment.enrolled.some(
+      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+    )
+    if (!hasEnrolledPvqc) {
+      return <Navigate to="/subjects?tab=catalog" replace />
+    }
+    return <div className="page" />
+  }
 
   /**
    * [function] toggleMode
@@ -94,6 +152,10 @@ function PVQCSetup(): React.ReactElement {
   const startPVQC = async (): Promise<void> => {
     const subject = subjects[subjectId]
     if (!subject) return
+    if (isSubjectLocked(subject)) {
+      void showAlert('此科目目前處於鎖定狀態，無法進行測驗')
+      return
+    }
     let flowConfig: QuizFlowConfig
 
     if (setupMode === 'official') {
@@ -160,45 +222,48 @@ function PVQCSetup(): React.ReactElement {
 
   // 官方模擬模式預覽資訊
   const officialPreview = buildOfficialFlow(includeSpelling)
+  const currentSubject = subjects[subjectId]
+  const locked = currentSubject ? isSubjectLocked(currentSubject) : false
 
-  // 渲染 PVQC 測驗設定頁面
-  return (
-    <div className="page pvqc-setup-page">
-      <div className="page-container">
-        <h1>
-          <SlideLink direction="pop" className="pre-path no-style" to="/quiz">
-            測驗 /
-          </SlideLink>{' '}
-          PVQC
-        </h1>
-
+  const body = locked ? (
+    <div className="pvqc-setup-section">
+      <p className="setup-description">
+        此科目目前處於正式考試鎖定期間，暫時無法開始測驗。可點擊上方題庫名稱切換其他科目。
+      </p>
+    </div>
+  ) : (
+    <>
+      {!embeddedSubjectId && (
         <div className="pvqc-setup-section">
           <SubjectPicker
             subjects={PVQC_SUBJECTS}
             value={PVQC_SUBJECTS.find((s) => s.id === subjectId)}
-            onChange={(s) => setSubjectId(s.id)}
+            onChange={(s) => setSelectedSubjectId(s.id)}
             open={pickerOpen}
             onOpenChange={setPickerOpen}
             detail={(s) => `${s.questions.length} 字`}
           />
-
-          {/* 掌握度：點開看各作答方式 */}
-          {mastery && (
-            <details className="pvqc-mastery">
-              <summary>
-                <span className="pvqc-mastery-title">
-                  <span>掌握度</span>
-                  <strong>
-                    <MasteryPercent percent={masteryPercent(mastery)} />
-                  </strong>
-                  <span className="material-symbols-rounded">expand_more</span>
-                </span>
-                <MasteryBar percent={masteryPercent(mastery)} />
-              </summary>
-              <MasteryModes modes={mastery.modes} />
-            </details>
-          )}
         </div>
+      )}
+
+      {/* 掌握度：點開看各作答方式；內嵌於測驗頁時只在題庫頁顯示 */}
+      {mastery && !embeddedSubjectId && (
+        <div className="pvqc-setup-section">
+          <details className="pvqc-mastery">
+            <summary>
+              <span className="pvqc-mastery-title">
+                <span>掌握度</span>
+                <strong>
+                  <MasteryPercent percent={masteryPercent(mastery)} />
+                </strong>
+                <span className="material-symbols-rounded">expand_more</span>
+              </span>
+              <MasteryBar percent={masteryPercent(mastery)} />
+            </summary>
+            <MasteryModes modes={mastery.modes} />
+          </details>
+        </div>
+      )}
 
         {/* 模式切換 */}
         <SegmentedControl
@@ -336,6 +401,23 @@ function PVQCSetup(): React.ReactElement {
         >
           {setupMode === 'official' ? '開始官方模擬' : '開始測驗'}
         </button>
+    </>
+  )
+
+  if (embeddedSubjectId) {
+    return <div className="pvqc-setup-page pvqc-embedded">{body}</div>
+  }
+
+  return (
+    <div className="page pvqc-setup-page">
+      <div className="page-container">
+        <h1>
+          <SlideLink direction="pop" className="pre-path no-style" to="/quiz">
+            測驗 /
+          </SlideLink>{' '}
+          PVQC
+        </h1>
+        {body}
       </div>
     </div>
   )

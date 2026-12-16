@@ -8,6 +8,7 @@ import { useSyncExternalStore } from 'react'
 import { STORAGE_KEYS } from '@/types'
 import { readRaw, remove } from '@/utils/storage'
 import { detachCloud } from './historyStore'
+import { detachEnrollmentCloud } from './enrollmentStore'
 import type { FeedbackInput } from './feedback'
 
 // 登入只在新網址提供；舊網址（practions.web.app 等）引導使用者用備份檔轉移到 practions.app
@@ -81,6 +82,7 @@ export function initAuth(): void {
   if (isLegacySite && readRaw(STORAGE_KEYS.SIGNED_IN)) {
     remove(STORAGE_KEYS.SIGNED_IN)
     detachCloud()
+    detachEnrollmentCloud()
   }
   if (state.status !== 'checking') return
   loadCloud()
@@ -90,6 +92,7 @@ export function initAuth(): void {
       // 這段期間的新紀錄存本機，下次登入成功時自動同步
       console.error('[auth] 載入登入模組失敗：', error)
       detachCloud()
+      detachEnrollmentCloud()
       patchAuthState({ error: '無法連線到帳號服務，紀錄暫存在這台裝置' })
     })
 }

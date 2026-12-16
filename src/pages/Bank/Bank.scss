@@ -692,3 +692,143 @@ html[data-scrolled='true']
   .search-box::after {
   opacity: 0.55;
 }
+
+/* v4: 內嵌於 /bank 分頁與直連 /bank/:subjectId 的提示列 */
+.single-bank.embedded {
+  // 沿用 .page 的標準內距與底部導覽留白，覆寫 .single-bank 的窄內距
+  padding: 48px 18px calc(48px + 60px + 48px) 18px;
+
+  @media (min-width: 800px) {
+    padding: 48px 24px 120px;
+  }
+
+  // 同直連題庫頁：標題下方不加分隔線與漸層，由搜尋框區隔
+  .page-container > h1.bank-embedded-title {
+    &::before {
+      border-bottom: none;
+    }
+
+    &::after {
+      display: none;
+    }
+  }
+
+  .bank-embedded-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .bank-inline-mastery {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    margin: -2px 0;
+    padding: 0;
+    color: var(--foreground-800);
+    background-color: var(--background-color);
+    border: none;
+    border-radius: 50%;
+    box-shadow: none;
+    translate: none;
+    flex-shrink: 0;
+
+    @media (max-width: 480px) {
+      width: 32px;
+      height: 32px;
+    }
+
+    &:not(:disabled):hover {
+      background-color: var(--fill-color);
+      border: none;
+      box-shadow: none;
+    }
+
+    &:not(:disabled):active {
+      transform: scale(0.94);
+      box-shadow: none;
+    }
+
+    > .mastery-ring {
+      width: 100%;
+      height: 100%;
+
+      > circle {
+        stroke-width: 2.5;
+      }
+    }
+
+    > span {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  // 比照 PVQCSetup.scss .setup-mode-switch：隨全站字級等比對齊 sticky 標題分隔線下方，並遮住 12px 縫隙
+  div.single-bank-container .search-section {
+    // 標題下方不再有分隔線，間距縮成 12px（同切換鈕與標題之間）；sticky 時也維持 12px
+    margin-top: 12px;
+    top: calc(24px + 2.5375rem);
+
+    @media (max-width: 480px) {
+      top: calc(24px + 2.175rem);
+    }
+
+    &::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      width: 100vw;
+      height: 24px;
+      transform: translateX(-50%);
+      background-color: var(--background-color);
+      pointer-events: none;
+    }
+  }
+}
+
+// 直連未加入的題庫：標題下方一列提示，不用色塊，只用 2px 外框（同全站卡片）
+.bank-preview-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 10px 10px 10px 14px;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--foreground-600);
+
+  // 區塊裡的按鈕 8px（同我的題庫「加入」）
+  .bank-preview-join-btn {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-white);
+    background-color: var(--primary-color);
+    border-color: var(--primary-dark-color);
+    box-shadow: 0 3px 0 var(--primary-dark-color);
+
+    &:not(:disabled):hover {
+      background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 3px 0 var(--primary-darker-color);
+    }
+
+    &:not(:disabled):active {
+      box-shadow: 0 0 0 var(--primary-darker-color);
+    }
+  }
+}
