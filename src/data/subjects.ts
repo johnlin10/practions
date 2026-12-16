@@ -110,8 +110,6 @@ const rawSubjects: Subjects = {
     quizOpen: true,
     questionCount: 50,
     timeLimit: 60,
-    // 355：題目的 a～f 選項內容連原始題庫都沒有，無法作答
-    hiddenQuestionIds: ['355'],
     source: '由許兆惠老師提供',
     questions: [
       {
@@ -3523,7 +3521,8 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '355',
-        question: 'a~f 選項，何者是管理決策分析系統之子系統？',
+        question:
+          '何者是管理決策分析系統之子系統？\na. BOM\nb. MRP\nc. PSM\nd. EII\ne. COP\nf. SFC',
         options: ['cdf', 'af', '全', '無'],
         correctIndex: 0,
       },
