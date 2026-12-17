@@ -1,0 +1,54 @@
+// 聖誕彩蛋：全螢幕飄雪與導覽列三浮島積雪層（純視覺裝飾，不攔截任何觸控與點擊）
+.christmas-snow-fall {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 1001;
+  pointer-events: none;
+  view-transition-name: christmas-snow;
+}
+
+.christmas-snow-caps {
+  position: absolute;
+  left: -6px;
+  top: -24px;
+  width: calc(100% + 12px);
+  height: 44px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.christmas-snow-logo-cap {
+  position: absolute;
+  left: -6px;
+  top: -18px;
+  width: calc(100% + 12px);
+  height: 36px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.christmas-snow-title-cap {
+  position: absolute;
+  left: -6px;
+  top: -14px;
+  width: calc(100% + 12px);
+  height: calc(100% + 14px);
+  z-index: 2;
+  pointer-events: none;
+}
+
+// 頁面轉場時飄雪留在最上層持續下落，不跟著頁面左右推開或留下殘影
+::view-transition-group(christmas-snow) {
+  z-index: 2;
+  animation: none;
+}
+
+::view-transition-old(christmas-snow) {
+  display: none;
+}
+
+::view-transition-new(christmas-snow) {
+  animation: none;
+}

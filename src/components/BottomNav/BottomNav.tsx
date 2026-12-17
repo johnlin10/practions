@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { useEnrollment, useEnrollmentReady } from '@/data/enrollmentStore'
 import { useAuth } from '@/data/authStore'
+import ChristmasSnow from '@/components/ChristmasSnow/ChristmasSnow'
 import './BottomNav.scss'
 
 interface NavigationLink {
@@ -134,9 +135,13 @@ function BottomNav(): React.ReactElement {
   const startTarget = enrollment.onboardingCompleted
     ? '/onboarding?mode=pick'
     : '/onboarding'
+  const navRef = useRef<HTMLElement>(null)
+  const linksRef = useRef<HTMLDivElement>(null)
+  const snowLayoutKey = `${ready ? 1 : 0}-${hasEnrolled ? 1 : 0}-${activeIndex}`
 
   return (
     <nav
+      ref={navRef}
       className={`navigate${visible ? ' show' : ''}`}
       aria-label="主要導覽"
       aria-hidden={!visible}
@@ -144,7 +149,7 @@ function BottomNav(): React.ReactElement {
       inert={!visible ? '' : undefined}
     >
       <div className="navigate-edge" aria-hidden="true" />
-      <div className="navigate-links">
+      <div ref={linksRef} className="navigate-links">
         {/* 左群組：首頁 */}
         <div className="nav-group single">
           <Link
@@ -237,6 +242,13 @@ function BottomNav(): React.ReactElement {
           </Link>
         </div>
       </div>
+      <ChristmasSnow
+        navRef={navRef}
+        linksRef={linksRef}
+        showNavigate={showNavigate}
+        visible={visible}
+        layoutKey={snowLayoutKey}
+      />
     </nav>
   )
 }

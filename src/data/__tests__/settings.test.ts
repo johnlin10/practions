@@ -133,3 +133,57 @@ describe('appSettingsSchema speechRate', () => {
     }
   })
 })
+
+describe('appSettingsSchema christmasSnow', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('舊版設定沒有 christmasSnow 時預設開啟', () => {
+    expect(appSettingsSchema.parse({ pvqc }).christmasSnow).toBe(true)
+  })
+
+  it('型別不合法時退回預設開啟，保留合法布林值', () => {
+    expect(
+      appSettingsSchema.parse({ pvqc, christmasSnow: 'on' }).christmasSnow,
+    ).toBe(true)
+    expect(
+      appSettingsSchema.parse({ pvqc, christmasSnow: false }).christmasSnow,
+    ).toBe(false)
+  })
+
+  it('雪量與風勢缺漏或不合法時退回預設，合法檔位照原樣保留', () => {
+    const defaults = appSettingsSchema.parse({ pvqc })
+    expect(defaults.snowAmount).toBe('default')
+    expect(defaults.snowWind).toBe('still')
+
+    const invalid = appSettingsSchema.parse({
+      pvqc,
+      snowAmount: 'mega',
+      snowWind: 'typhoon',
+    })
+    expect(invalid.snowAmount).toBe('default')
+    expect(invalid.snowWind).toBe('still')
+
+    for (const snowAmount of [
+      'sparse',
+      'light',
+      'default',
+      'heavy',
+      'blizzard',
+    ] as const) {
+      expect(appSettingsSchema.parse({ pvqc, snowAmount }).snowAmount).toBe(
+        snowAmount,
+      )
+    }
+    for (const snowWind of [
+      'still',
+      'calm',
+      'breeze',
+      'strong',
+      'gale',
+    ] as const) {
+      expect(appSettingsSchema.parse({ pvqc, snowWind }).snowWind).toBe(
+        snowWind,
+      )
+    }
+  })
+})

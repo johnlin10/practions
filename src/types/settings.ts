@@ -36,6 +36,24 @@ export type BankSort = (typeof BANK_SORTS)[number]
 export type BankGroup = (typeof BANK_GROUPS)[number]
 export type BankOptions = (typeof BANK_OPTIONS)[number]
 
+// 聖誕彩蛋：雪量（五檔：微雪～暴雪）與風勢（五檔：無風～暴風）
+export const SNOW_AMOUNTS = [
+  'sparse',
+  'light',
+  'default',
+  'heavy',
+  'blizzard',
+] as const
+export const SNOW_WINDS = [
+  'still',
+  'calm',
+  'breeze',
+  'strong',
+  'gale',
+] as const
+export type SnowAmount = (typeof SNOW_AMOUNTS)[number]
+export type SnowWind = (typeof SNOW_WINDS)[number]
+
 // 測驗頁的題數與時間：自動建議開著時時間跟著題數算，minutes 只在手動時使用
 export interface QuizPlan {
   count: number
@@ -77,6 +95,11 @@ export interface AppSettings {
   bankGroup: BankGroup
   // 一般題庫的選項顯示方式（所有一般題庫共用）
   bankOptions: BankOptions
+  // 十二月聖誕彩蛋：純平面下雪與導覽列積雪（僅在 12 月期間啟用）
+  christmasSnow: boolean
+  // 聖誕下雪的雪量與風勢（風越強雪越斜吹、帶陣風與略快飄動）
+  snowAmount: SnowAmount
+  snowWind: SnowWind
   // 未來可以擴展更多設定分類
   // ui: UISettings
   // notifications: NotificationSettings
@@ -118,6 +141,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   bankSort: 'none',
   bankGroup: 'none',
   bankOptions: 'all',
+  christmasSnow: true,
+  snowAmount: 'default',
+  snowWind: 'still',
 }
 
 // 錯題複習每次題數可調整的範圍（含）與每次增減的量

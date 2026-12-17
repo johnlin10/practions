@@ -18,17 +18,38 @@
     height: 100dvh;
     padding-bottom: 96px;
 
-    > .home-logo {
-      width: 72px;
-      height: 72px;
+    > .home-logo-wrap {
+      position: relative;
+      display: inline-flex;
       margin-bottom: 16px;
-      color: var(--primary-color);
+      border-radius: 0;
+
+      > .home-logo {
+        width: 72px;
+        height: 72px;
+        color: var(--primary-color);
+      }
     }
 
-    h1 {
-      font-size: 2.5rem;
-      color: var(--primary-color);
-      margin-bottom: 12px;
+    > .home-title-wrap {
+      position: relative;
+      display: inline-flex;
+      margin-top: 4px;
+      margin-bottom: 18px;
+      border-radius: 0;
+
+      > h1 {
+        display: inline-flex;
+        color: var(--primary-color);
+        cursor: pointer;
+
+        > .home-wordmark {
+          display: block;
+          // 對齊原本 2.5rem Montserrat Bold 的真實字形尺寸，並隨全站字體大小設定等比縮放
+          height: 1.987rem;
+          width: auto;
+        }
+      }
     }
 
     p {

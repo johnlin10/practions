@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import './Home.scss'
 import InstallBanner from '@/components/InstallBanner/InstallBanner'
 import { LearningLoop } from '@/components/LearningCycle/LearningCycle'
@@ -6,6 +6,9 @@ import { LEARNING_PATH, LEARNING_TITLE } from '@/pages/Learning/meta'
 import packageJson from '../../../package.json'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import Logo from '@/components/Logo/Logo'
+import Wordmark from '@/components/Logo/Wordmark'
+import LogoSnowCap from '@/components/ChristmasSnow/LogoSnowCap'
+import TitleSnowCap from '@/components/ChristmasSnow/TitleSnowCap'
 import { useEnrollment } from '@/data/enrollmentStore'
 
 // 合作聯絡信箱（與設定頁相同）
@@ -66,6 +69,8 @@ const conveniences = [
 function Home(): React.ReactElement {
   const enrollment = useEnrollment()
   const hasEnrolled = enrollment.enrolled.length > 0
+  const logoWrapRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const onboardingTarget = enrollment.onboardingCompleted
     ? '/onboarding?mode=pick'
     : '/onboarding'
@@ -117,8 +122,17 @@ function Home(): React.ReactElement {
   return (
     <div className="home-container">
       <div className="home-header">
-        <Logo className="home-logo" />
-        <h1 onClick={handleTitleClick}>Practions</h1>
+        <div ref={logoWrapRef} className="home-logo-wrap">
+          <Logo className="home-logo" />
+          <LogoSnowCap wrapRef={logoWrapRef} />
+        </div>
+        <div className="home-title-wrap">
+          <h1 ref={titleRef} onClick={handleTitleClick}>
+            <Wordmark className="home-wordmark" />
+            <span className="visually-hidden">Practions</span>
+          </h1>
+          <TitleSnowCap headingRef={titleRef} />
+        </div>
         <p>Practice Questions</p>
 
         <button className="scroll-hint" onClick={handleScrollHintClick}>

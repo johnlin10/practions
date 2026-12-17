@@ -164,6 +164,10 @@ html[data-font-size='large'] {
   --review-section-color: #fce6d8;
   --review-section-border-color: var(--orange-200);
   --review-section-text-color: var(--orange-700);
+
+  /* 聖誕彩蛋：純平面雪花與積雪（淺色底以柔和冰藍實色呈現，不加描邊） */
+  --snow-fill: #bce8fa;
+  --snow-stroke: transparent;
 }
 
 /*
@@ -243,4 +247,8 @@ html[data-font-size='large'] {
   --review-section-color: #26160c;
   --review-section-border-color: var(--orange-800);
   --review-section-text-color: var(--orange-200);
+
+  /* 聖誕彩蛋：深色底對比已足夠，純冰白實色不加描邊 */
+  --snow-fill: #dcf5ff;
+  --snow-stroke: transparent;
 }
