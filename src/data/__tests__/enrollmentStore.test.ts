@@ -6,6 +6,7 @@ import {
   completeOnboarding,
   enrollSubject,
   getEnrollment,
+  isReconcilePending,
   migrateFromHistory,
   receiveEnrollment,
   reconcileEnrollmentWithHistory,
@@ -71,6 +72,14 @@ describe('enrollmentStore', () => {
     expect(state.enrolled).toEqual(['accounting', 'erp_distribution'])
     expect(state.activeSubjectId).toBe('erp_distribution')
     expect(state.archivedAt.erp_distribution).toBeUndefined()
+  })
+
+  it('有舊紀錄還沒轉成題庫清單時算未就緒，轉完才就緒', () => {
+    const history = [makeRecord('erp_distribution', '2026-12-01T10:00:00Z')]
+    expect(isReconcilePending([])).toBe(false)
+    expect(isReconcilePending(history)).toBe(true)
+    reconcileEnrollmentWithHistory(history)
+    expect(isReconcilePending(history)).toBe(false)
   })
 
   it('依歷史紀錄自動遷移老用戶（含舊 AIL ID），並以最近一次為當前題庫', () => {

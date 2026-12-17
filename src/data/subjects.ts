@@ -18056,10 +18056,10 @@ const rawSubjects: Subjects = {
         question:
           '為落實資料保護保護，公司希望可以在網路層級可以對內部員工對外傳輸的資料進行掃描及過濾，下列哪⼀類防火牆可以符合公司的需求？',
         options: [
-          '應用代理閘道防火牆(application-proxygatewayfirewalls)。',
-          '狀態檢查防火牆(statefulinspectionfirewalls)。',
-          '個人防火牆(personalfirewall)。',
-          '封包過濾防火牆(packetfilterfirewalls)。',
+          '應用代理閘道防火牆(application-proxy gateway firewalls)。',
+          '狀態檢查防火牆(stateful inspection firewalls)。',
+          '個人防火牆(personal firewall)。',
+          '封包過濾防火牆(packet filter firewalls)。',
         ],
         correctIndex: 0,
       },
@@ -18182,10 +18182,10 @@ const rawSubjects: Subjects = {
         question:
           '公司福委會為辦理團體保險，蒐集員工姓名、生日及身分證字號等個人資料，應該怎麼將資料提供給保險公司業務人員比較安全？',
         options: [
-          '將保險資料直接 E-mAil 給保險公司業務人員',
+          '將保險資料直接 E-mail 給保險公司業務人員',
           '將保險資料直接放在網路的分享區，讓保險公司業務人員下載',
-          '將保險資料壓縮加密後，E-mAil 給保險公司業務人員',
-          '將保險資料壓縮後，E-mAil 給保險公司業務人員',
+          '將保險資料壓縮加密後，E-mail 給保險公司業務人員',
+          '將保險資料壓縮後，E-mail 給保險公司業務人員',
         ],
         correctIndex: 2,
       },
@@ -18305,7 +18305,7 @@ const rawSubjects: Subjects = {
         type: 'single_choice',
         id: '55',
         question:
-          '現今許多廣告、海報會印出 QRCoDe，當我們在掃描 QRCoDe 時應該注意哪些事項才能確保安全？',
+          '現今許多廣告、海報會印出 QR Code，當我們在掃描 QR Code 時應該注意哪些事項才能確保安全？',
         options: [
           '掃描後直接下載要求安裝的軟體',
           '導到奇怪的網址也不用理會',
@@ -18404,7 +18404,7 @@ const rawSubjects: Subjects = {
         options: [
           '使用 P2P 軟體下載有版權的電影或音樂。',
           '利用通訊軟體傳送唱片公司公開之歌手 MV 網址給好友。',
-          '個人單純利用 YouTuBe 觀看影片或欣賞音樂。',
+          '個人單純利用 YouTube 觀看影片或欣賞音樂。',
           '在網頁瀏覽著作財產權人自行上載供大眾觀賞的創作影片。',
         ],
         correctIndex: 0,
@@ -18421,7 +18421,7 @@ const rawSubjects: Subjects = {
         type: 'single_choice',
         id: '65',
         question: '請問下列何種社群平臺或網站所提供的資訊可信性較高？',
-        options: ['YouTuBe。', 'MyGoPen。', 'FACeBook。', 'InstAgrAm。'],
+        options: ['YouTube。', 'MyGoPen。', 'Facebook。', 'Instagram。'],
         correctIndex: 1,
       },
       {
@@ -18504,8 +18504,8 @@ const rawSubjects: Subjects = {
         question: '請問 Line 訊息查證官方帳號能提供我們什麼幫助？',
         options: [
           '被他人封鎖 Line 的時候，能解除封鎖。',
-          '能教我們設定 LinepAy 行動支付。',
-          '能像 ChAtGPT 一樣，生成文字資訊。',
+          '能教我們設定 LINE Pay 行動支付。',
+          '能像 ChatGPT 一樣，生成文字資訊。',
           '看到可疑的訊息時，能解答內容的真偽。',
         ],
         correctIndex: 3,
@@ -19002,7 +19002,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '115',
-        question: '容量管理(capacitymanagement)的⽬標為何？',
+        question: '容量管理(capacity management)的⽬標為何？',
         options: [
           '盡可能爭取大量資訊資源，以確保未來擴充無虞。',
           '將所有資源利用最大化，確保每⼀項資訊資源都被充份利用。',
@@ -19095,7 +19095,7 @@ const rawSubjects: Subjects = {
           '將公司內、外部各單位視為資訊部門的「客戶」，並與客戶簽定服務水準約定。',
           '強調資料的保護與提供。',
           '除技術外，更要從人員、流程與組織進行管理。',
-          '強調完整服務(End-to-endservice)。',
+          '強調完整服務(End-to-end service)。',
         ],
         correctIndex: 1,
       },
@@ -19361,7 +19361,7 @@ const rawSubjects: Subjects = {
         type: 'single_choice',
         id: '144',
         question:
-          '創作共用授權條款（CreAtiveCommonsLiCense,簡稱 CC 授權）保障了創作人的著作權，也能讓使用者在符合條件下進行使用與散布該著作，以下有關 CC 授權著作的描述哪一項較為正確？',
+          '創作共用授權條款（Creative Commons License，簡稱 CC 授權）保障了創作人的著作權，也能讓使用者在符合條件下進行使用與散布該著作，以下有關 CC 授權著作的描述哪一項較為正確？',
         options: [
           '只要已被標示為 CC 授權，創作人就失去提出侵權抗議的權力。',
           '只要註明出處，就可以隨意利用有 CC 授權標示的照片。',
@@ -19519,7 +19519,7 @@ const rawSubjects: Subjects = {
         type: 'single_choice',
         id: '157',
         question:
-          '現在資訊基礎架構的部署常採用虛擬機器(virtualmachine)架構，以下何者不是採用虛擬機器架構下的好處？',
+          '現在資訊基礎架構的部署常採用虛擬機器(virtual machine)架構，以下何者不是採用虛擬機器架構下的好處？',
         options: [
           '資料不易受損。',
           '更具彈性的運算及儲存資源的調配。',
@@ -19532,12 +19532,12 @@ const rawSubjects: Subjects = {
         type: 'single_choice',
         id: '158',
         question:
-          '在網站系統開發後期為避免上線程式存在資安漏洞，常使用源碼檢測(codereview)工具，來協助評估所開發之程式是否存在資安漏洞，此類工具無法偵測以下何項漏洞？',
+          '在網站系統開發後期為避免上線程式存在資安漏洞，常使用源碼檢測(code review)工具，來協助評估所開發之程式是否存在資安漏洞，此類工具無法偵測以下何項漏洞？',
         options: [
-          '使用已知弱點元件(UsingComponentswithKnownVulnerabilities)。',
-          '零時差攻擊(Zerodayattack)。',
-          '資料隱碼攻擊(SQLinjection)。',
-          '不安全的反序列化漏洞（InsecureDeserialization）。',
+          '使用已知弱點元件(Using Components with Known Vulnerabilities)。',
+          '零時差攻擊(Zero-day attack)。',
+          '資料隱碼攻擊(SQL injection)。',
+          '不安全的反序列化漏洞（Insecure Deserialization）。',
         ],
         correctIndex: 1,
       },
@@ -19545,12 +19545,12 @@ const rawSubjects: Subjects = {
         type: 'single_choice',
         id: '159',
         question:
-          '⾯對組織內日益龐大且複雜的資訊資源，組態管理(configurationmanagement)變得越來越重要，下⾯哪⼀個程序不是組態管理主要可⽀援項⽬？',
+          '⾯對組織內日益龐大且複雜的資訊資源，組態管理(configuration management)變得越來越重要，下⾯哪⼀個程序不是組態管理主要可⽀援項⽬？',
         options: [
-          '變更管理程序(changemanagement)。',
-          '異常事件管理程序(incidentmanagement)。',
-          '財務管理程序(financialmanagement)。',
-          '上線管理程序(releasemanagement)。',
+          '變更管理程序(change management)。',
+          '異常事件管理程序(incident management)。',
+          '財務管理程序(financial management)。',
+          '上線管理程序(release management)。',
         ],
         correctIndex: 2,
       },
@@ -19883,10 +19883,10 @@ const rawSubjects: Subjects = {
         question:
           '在組織遭遇重大災害時需依緊急應變計畫，啟動緊急應變措施，說明如何將資訊服務回復原本運作模式的作業是包含在計畫內的哪⼀個階段？',
         options: [
-          '重建階段(reconstitutionphase)。',
-          '通知與啟動階段(notification/activationphase)。',
-          '回朔階段(rollbackphase)。',
-          '復原階段(recoveryphase)。',
+          '重建階段(reconstitution phase)。',
+          '通知與啟動階段(notification/activation phase)。',
+          '回朔階段(rollback phase)。',
+          '復原階段(recovery phase)。',
         ],
         correctIndex: 0,
       },
@@ -20012,10 +20012,10 @@ const rawSubjects: Subjects = {
         question:
           '身分認證(authentication)常用 3 種認證要素與實際應用，以下哪⼀個選項正確？',
         options: [
-          '所知之事(somethingyouknow)：同步電子代符(OTP)。',
-          '所持之物(somethingyouhave)：指紋。',
-          '所知之事(somethingyouknow)：身分證字號。',
-          '所具之形(somethingyouare)：智慧卡。',
+          '所知之事(something you know)：同步電子代符(OTP)。',
+          '所持之物(something you have)：指紋。',
+          '所知之事(something you know)：身分證字號。',
+          '所具之形(something you are)：智慧卡。',
         ],
         correctIndex: 2,
       },

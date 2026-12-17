@@ -19,7 +19,7 @@ import { useHistoryStore } from '@/data/historyStore'
 import {
   reconcileEnrollmentWithHistory,
   useEnrollment,
-  useEnrollmentReady,
+  useEnrollmentDataReady,
 } from '@/data/enrollmentStore'
 import { showLegalNoticeOnce } from '@/pages/Legal/notice'
 import { useUpdatePrompt } from '@/utils/serviceWorker'
@@ -40,7 +40,7 @@ const scrollKey = (location: Location): string =>
  */
 function App(): React.ReactElement {
   const { pathname } = useLocation()
-  const enrollmentReady = useEnrollmentReady()
+  const enrollmentReady = useEnrollmentDataReady()
   const enrollment = useEnrollment()
   const history = useHistoryStore()
   useUpdatePrompt()

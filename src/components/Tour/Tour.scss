@@ -124,7 +124,7 @@ $dim-z: 1500;
   box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
 
   h2 {
-    margin: 10px 0 0;
+    margin: 18px 0 0;
     font-size: 1.2rem;
   }
 
@@ -158,9 +158,11 @@ $dim-z: 1500;
   }
 }
 
+// 標頭只有圓點高：圓點離上緣跟左緣一樣是卡片內距，略過按鈕不撐高這一列
 .tour-head {
   display: flex;
   align-items: center;
+  height: 6px;
   border-radius: 0;
 }
 
@@ -203,9 +205,11 @@ $dim-z: 1500;
 
 // 略過：不顯眼的小字，不跟主要按鈕搶
 .tour-skip {
-  margin-left: auto;
-  padding: 4px 0 4px 8px;
+  // 四邊內距一樣，用負 margin 收回：按鈕外框離卡片上緣與右緣一樣遠，文字置中在圓點那一列
+  margin: -9px -9px -9px auto;
+  padding: 6px;
   font-size: 0.75rem;
+  line-height: 1;
   color: var(--text-muted-color);
   background: none;
   border: none;

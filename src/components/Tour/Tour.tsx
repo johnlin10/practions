@@ -21,8 +21,8 @@ const SWITCHER = '.subject-switcher-bar dialog[open]'
 const STEPS: TourStep[] = [
   {
     target: '.navigate.show .nav-group',
-    title: '導覽列重新分組',
-    body: '導覽列改成三組：左邊是首頁，右邊是個人，中間一組是測驗、練習與題庫。',
+    title: '導覽列分成三組',
+    body: '左邊是首頁，右邊是個人，中間一組是測驗、練習與題庫。',
   },
   {
     target: '.navigate.show .nav-group.workspace',
@@ -44,7 +44,7 @@ const STEPS: TourStep[] = [
   {
     target: `${SWITCHER} .modal-actions > button`,
     title: '題庫管理也在這裡',
-    body: '加入新題庫、封存或移除不用的題庫，都從這個選單進入。設定頁的「我的題庫」也還在。',
+    body: '加入新題庫、封存或移除不用的題庫，都從這個選單進入。設定頁也能進入「我的題庫」。',
     inSwitcher: true,
   },
 ]
@@ -67,6 +67,8 @@ interface Layout {
   spot: Box
   // 說明卡片要避開的範圍
   avoid: Box
+  // 說明卡片的高度（上一幀量到的）
+  cardHeight: number
 }
 
 function measure(step: TourStep): Layout | null {
@@ -92,7 +94,9 @@ function measure(step: TourStep): Layout | null {
         height: menu.offsetHeight,
       }
     : spot
-  return { spot, avoid }
+  const cardHeight =
+    document.querySelector<HTMLElement>('.tour .tour-card')?.offsetHeight ?? 0
+  return { spot, avoid, cardHeight }
 }
 
 // 真的元件浮到暗層上面（Tour.scss），選單裡的步驟另外把選單本身調暗
@@ -252,8 +256,10 @@ function Tour(): React.ReactElement | null {
   let cardStyle: React.CSSProperties = { visibility: 'hidden' }
   let arrowLeft = 0
   let below = true
+  // 卡片是不是貼著亮起的元件（才畫箭頭）
+  let attached = !step.inSwitcher
   if (layout) {
-    const { spot, avoid } = layout
+    const { spot, avoid, cardHeight } = layout
     const centerX = spot.left + spot.width / 2
     const left = Math.min(
       Math.max(centerX - cardWidth / 2, EDGE),
@@ -261,13 +267,22 @@ function Tour(): React.ReactElement | null {
     )
     const avoidBottom = avoid.top + avoid.height
     below = vh - avoidBottom >= avoid.top
+    // 選單裡的步驟：卡片固定在畫面底部，不跟著選單位置跑；
+    // 題庫多、選單變高時，亮起的按鈕會落在卡片底下，這時改貼在按鈕正上方
+    const coversSpot = spot.top + spot.height > vh - EDGE - cardHeight - GAP
+    const fitsAbove = spot.top > EDGE + cardHeight + GAP + 48
+    if (step.inSwitcher && coversSpot && fitsAbove) {
+      attached = true
+      below = false
+    }
     cardStyle = step.inSwitcher
-      ? // 選單裡的步驟：卡片固定在畫面底部，不跟著選單位置跑
-        {
-          left,
-          width: cardWidth,
-          bottom: `calc(env(safe-area-inset-bottom) + ${EDGE}px)`,
-        }
+      ? attached
+        ? { left, width: cardWidth, bottom: vh - spot.top + GAP }
+        : {
+            left,
+            width: cardWidth,
+            bottom: `calc(env(safe-area-inset-bottom) + ${EDGE}px)`,
+          }
       : below
         ? { left, width: cardWidth, top: avoidBottom + GAP }
         : { left, width: cardWidth, bottom: vh - avoid.top + GAP }
@@ -303,7 +318,7 @@ function Tour(): React.ReactElement | null {
       )}
       <div className="tour-card" style={cardStyle}>
         {/* 選單裡的步驟只在箭頭的方向對準亮起的元件時才畫箭頭 */}
-        {!step.inSwitcher && (
+        {attached && (
           <span
             className={`tour-arrow ${below ? 'up' : 'down'}`}
             style={{ left: arrowLeft }}

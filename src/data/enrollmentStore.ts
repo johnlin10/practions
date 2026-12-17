@@ -15,7 +15,7 @@ import { STORAGE_KEYS } from '@/types'
 import { readRaw, readValidated, remove, write } from '@/utils/storage'
 import { findSubject, subjects } from '@/data/subjects'
 import { useAuth } from '@/data/authStore'
-import { useHistoryReady } from '@/data/historyStore'
+import { useHistoryReady, useHistoryStore } from '@/data/historyStore'
 
 export interface EnrollmentState {
   onboardingCompleted: boolean
@@ -136,13 +136,28 @@ function getCloudReady(): boolean {
  * 題庫狀態是否已就緒：等待 auth 檢查、雲端 profile 與雲端歷史紀錄都到達，
  * 避免老用戶剛打開 App 時中間導覽列閃現「開始練習」。
  */
-export function useEnrollmentReady(): boolean {
+export function useEnrollmentDataReady(): boolean {
   const auth = useAuth()
   const historyReady = useHistoryReady()
   const profileReady = useSyncExternalStore(subscribeEnrollment, getCloudReady)
   if (auth.status === 'checking') return false
   if (auth.status === 'signed-in') return historyReady && profileReady
   return historyReady
+}
+
+/** 還有舊紀錄沒轉成題庫清單（App 的協調還沒跑）：這時頁面不能判斷成新使用者導去新手引導。 */
+export function isReconcilePending(history: readonly HistoryRecord[]): boolean {
+  if (pendingCloudInit) return true
+  if (state.onboardingCompleted || state.enrolled.length > 0) return false
+  return enrolledFromHistory(history).length > 0
+}
+
+/** 頁面用的就緒狀態：資料到齊，且舊紀錄已轉成題庫清單。 */
+export function useEnrollmentReady(): boolean {
+  const ready = useEnrollmentDataReady()
+  const history = useHistoryStore()
+  useEnrollment()
+  return ready && !isReconcilePending(history)
 }
 
 /** 標記正在等待雲端 profile 到達（cloud.ts 登入時呼叫）。 */
@@ -377,6 +392,7 @@ export function reconcileEnrollmentWithHistory(
     if (upload && (state.onboardingCompleted || state.enrolled.length > 0)) {
       upload(JSON.stringify(state))
     }
+    emit()
     return false
   }
   return migrateFromHistory(history)
