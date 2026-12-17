@@ -6,10 +6,9 @@ import { finishTour, useTourPending } from '@/data/tourStore'
 import './Tour.scss'
 
 interface TourStep {
-  // 要照亮的元素；元件可以是一組（題庫列表的每一列、選單底部的兩顆按鈕）
+  // 要照亮的元件，可以是一組（導覽列的三組、題庫列表的每一列、選單底部的兩顆按鈕）；
+  // 元件本身浮到暗層上面，保持原樣
   target: string
-  // 區塊：遮罩挖空加白框；元件：真的元件浮到暗層上面，保持原樣
-  kind: 'region' | 'component'
   title: string
   body: string
   // 這一步要打開題庫切換選單
@@ -21,34 +20,29 @@ interface TourStep {
 const SWITCHER = '.subject-switcher-bar dialog[open]'
 const STEPS: TourStep[] = [
   {
-    target: '.navigate.show .navigate-links',
-    kind: 'region',
+    target: '.navigate.show .nav-group',
     title: '導覽列重新分組',
     body: '導覽列改成三組：左邊是首頁，右邊是個人，中間一組是測驗、練習與題庫。',
   },
   {
     target: '.navigate.show .nav-group.workspace',
-    kind: 'region',
     title: '測驗、練習、題庫用同一個題庫',
     body: '這三頁顯示的都是你目前選的題庫：測驗它的題目、練習它的錯題、瀏覽它的題目與答案。',
   },
   {
     target: '.subject-switcher-pill',
-    kind: 'component',
     title: '在左上角切換題庫',
     body: '測驗、練習、題庫三頁的左上角都有這顆按鈕，點它就能換成另一個題庫，三頁會一起換。',
     clickNext: true,
   },
   {
     target: `${SWITCHER} .switcher-item`,
-    kind: 'component',
     title: '點一下就換到這個題庫',
     body: '這裡列出你加入的題庫和各自的掌握度，打勾的是目前的題庫。',
     inSwitcher: true,
   },
   {
     target: `${SWITCHER} .modal-actions > button`,
-    kind: 'component',
     title: '題庫管理也在這裡',
     body: '加入新題庫、封存或移除不用的題庫，都從這個選單進入。設定頁的「我的題庫」也還在。',
     inSwitcher: true,
@@ -57,7 +51,6 @@ const STEPS: TourStep[] = [
 
 // 只在這三頁的第一層出現：左上角有題庫切換鈕，下方有導覽列
 const WORKSPACE = new Set(['/quiz', '/practice', '/bank'])
-const REGION_PAD = 6
 const GAP = 14
 const CARD_MAX = 380
 const EDGE = 18
@@ -70,16 +63,10 @@ interface Box {
 }
 
 interface Layout {
-  // 照亮的範圍：區塊含留白，元件是元件本身（多個就取外框）
+  // 照亮的元件（多個就取外框）
   spot: Box
-  // 區塊的圓角（元件不挖洞，用不到）
-  radius: number
   // 說明卡片要避開的範圍
   avoid: Box
-}
-
-function box(r: DOMRect): Box {
-  return { left: r.left, top: r.top, width: r.width, height: r.height }
 }
 
 function measure(step: TourStep): Layout | null {
@@ -90,43 +77,40 @@ function measure(step: TourStep): Layout | null {
   const top = Math.min(...rects.map((r) => r.top))
   const right = Math.max(...rects.map((r) => r.right))
   const bottom = Math.max(...rects.map((r) => r.bottom))
-  const pad = step.kind === 'region' ? REGION_PAD : 0
-  const spot = {
-    left: left - pad,
-    top: top - pad,
-    width: right - left + pad * 2,
-    height: bottom - top + pad * 2,
-  }
-  const radius =
-    (parseFloat(getComputedStyle(els[0]).borderTopLeftRadius) || 0) + pad
-  // 選單裡的步驟：說明卡片放在整個選單外面，不要蓋住選單
-  const menu = step.inSwitcher && document.querySelector(SWITCHER)
-  const avoid = menu ? box(menu.getBoundingClientRect()) : spot
-  return { spot, radius, avoid }
+  const spot = { left, top, width: right - left, height: bottom - top }
+  // 選單裡的步驟：說明卡片放在整個選單外面，不要蓋住選單。
+  // 用 offset 量選單「動畫結束後」的位置：開啟動畫中選單一直在縮放，
+  // 選單又在畫面正中間，照動畫中的大小算，卡片會在上下兩側之間來回跳
+  const menu = step.inSwitcher
+    ? document.querySelector<HTMLElement>(SWITCHER)
+    : null
+  const avoid = menu
+    ? {
+        left: menu.offsetLeft,
+        top: menu.offsetTop,
+        width: menu.offsetWidth,
+        height: menu.offsetHeight,
+      }
+    : spot
+  return { spot, avoid }
 }
 
-// 整面變暗、挖掉圓角矩形的洞（evenodd：內圈不填）
-function holePath(
-  { left: x, top: y, width: w, height: h }: Box,
-  radius: number,
-): string {
-  const r = Math.min(radius, w / 2, h / 2)
-  const vw = window.innerWidth
-  const vh = window.innerHeight
-  const arc = (ex: number, ey: number): string => `A${r} ${r} 0 0 1 ${ex} ${ey}`
-  return (
-    `path(evenodd, "M0 0H${vw}V${vh}H0Z` +
-    `M${x + r} ${y}H${x + w - r}${arc(x + w, y + r)}V${y + h - r}${arc(x + w - r, y + h)}` +
-    `H${x + r}${arc(x, y + h - r)}V${y + r}${arc(x + r, y)}Z")`
-  )
+// 真的元件浮到暗層上面（Tour.scss），選單裡的步驟另外把選單本身調暗
+function mark(el: Element, name: string): void {
+  if (!el.hasAttribute(name)) el.setAttribute(name, '')
 }
 
-// 元件步驟：真的元件浮到暗層上面（Tour.scss），選單裡的步驟另外把選單本身調暗
 function lift(step: TourStep): void {
-  document.querySelectorAll(step.target).forEach((el) => {
-    if (!el.hasAttribute('data-tour-lift'))
-      el.setAttribute('data-tour-lift', '')
-  })
+  const targets = [...document.querySelectorAll(step.target)]
+  targets.forEach((el) => mark(el, 'data-tour-lift'))
+  // 導覽列自成一層（z-index 1000），裡面的元件浮不出來：整條導覽列浮上來，沒指到的組別自己變暗
+  const nav = targets[0]?.closest('.navigate')
+  if (nav) {
+    mark(nav, 'data-tour-nav')
+    nav.querySelectorAll('.nav-group').forEach((group) => {
+      if (!targets.includes(group)) mark(group, 'data-tour-shade')
+    })
+  }
   const menu = step.inSwitcher && document.querySelector(SWITCHER)
   if (menu && !menu.hasAttribute('data-tour-dim'))
     menu.setAttribute('data-tour-dim', '')
@@ -136,9 +120,11 @@ function unlift(): void {
   document
     .querySelectorAll('[data-tour-lift]')
     .forEach((el) => el.removeAttribute('data-tour-lift'))
-  document
-    .querySelectorAll('[data-tour-dim]')
-    .forEach((el) => el.removeAttribute('data-tour-dim'))
+  for (const name of ['data-tour-dim', 'data-tour-nav', 'data-tour-shade']) {
+    document
+      .querySelectorAll(`[${name}]`)
+      .forEach((el) => el.removeAttribute(name))
+  }
 }
 
 function closeSwitcher(): void {
@@ -197,14 +183,15 @@ function Tour(): React.ReactElement | null {
   }, [index])
 
   // 位置跟著元件走（選單的開啟動畫、導覽列滑入、旋轉螢幕）
+  // layout effect：換步時在畫面更新前就量好，卡片不會先停在上一步的位置一格
   // ponytail: 每一幀量一次，只有這幾個元素，導覽期間才跑
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!step) return
     let frame = 0
     let last = ''
     const tick = (): void => {
       // 選單的列表在打開之後才出現，每一幀補上
-      if (step.kind === 'component') lift(step)
+      lift(step)
       const next = measure(step)
       const key = JSON.stringify(next)
       if (key !== last) {
@@ -274,9 +261,16 @@ function Tour(): React.ReactElement | null {
     )
     const avoidBottom = avoid.top + avoid.height
     below = vh - avoidBottom >= avoid.top
-    cardStyle = below
-      ? { left, width: cardWidth, top: avoidBottom + GAP }
-      : { left, width: cardWidth, bottom: vh - avoid.top + GAP }
+    cardStyle = step.inSwitcher
+      ? // 選單裡的步驟：卡片固定在畫面底部，不跟著選單位置跑
+        {
+          left,
+          width: cardWidth,
+          bottom: `calc(env(safe-area-inset-bottom) + ${EDGE}px)`,
+        }
+      : below
+        ? { left, width: cardWidth, top: avoidBottom + GAP }
+        : { left, width: cardWidth, bottom: vh - avoid.top + GAP }
     arrowLeft = Math.min(Math.max(centerX - left - 9, 18), cardWidth - 36)
   }
 
@@ -291,28 +285,13 @@ function Tour(): React.ReactElement | null {
         end()
       }}
     >
-      {/* 頁面上的步驟：暗層放在 body；區塊挖洞，元件不挖洞而是自己浮上來 */}
+      {/* 頁面上的步驟：暗層放在 body，亮起的元件浮到它上面 */}
       {layout &&
         !step.inSwitcher &&
         createPortal(
-          <div
-            className="tour-dim"
-            style={
-              step.kind === 'region'
-                ? { clipPath: holePath(layout.spot, layout.radius) }
-                : undefined
-            }
-            aria-hidden="true"
-          />,
+          <div className="tour-dim" aria-hidden="true" />,
           document.body,
         )}
-      {layout && step.kind === 'region' && (
-        <div
-          className="tour-frame"
-          style={{ ...layout.spot, borderRadius: layout.radius }}
-          aria-hidden="true"
-        />
-      )}
       {/* 這個 dialog 擋住了頁面，點亮起的元件要靠這塊透明的區域接 */}
       {layout && step.clickNext && (
         <div

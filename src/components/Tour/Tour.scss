@@ -28,34 +28,60 @@ dialog.tour {
   }
 }
 
+// 變暗的程度：深色模式畫面本來就暗，要再暗一點才分得出亮起的元件。
+// --tour-keep 是留下的亮度（等同蓋上一層 1 - keep 的黑），濾鏡與混色都用它，暗的程度才會一致
+:root {
+  --tour-dim: rgb(0 0 0 / 62%);
+  --tour-keep: 38%;
+}
+
+:root[data-theme='dark'] {
+  --tour-dim: rgb(0 0 0 / 75%);
+  --tour-keep: 25%;
+}
+
 // 頁面上的暗層（放在 body，在 top layer 底下）：比導覽列（1000）高
-$dim: rgb(0 0 0 / 62%);
 $dim-z: 1500;
 
 .tour-dim {
   z-index: $dim-z;
   position: fixed;
   inset: 0;
-  background: $dim;
+  background: var(--tour-dim);
   border-radius: 0;
   pointer-events: none;
 }
 
-// 元件步驟：真的元件浮到暗層上面，外觀不變
+// 真的元件浮到暗層上面，外觀不變
 [data-tour-lift] {
   z-index: $dim-z + 1;
   position: relative;
 }
 
+// 導覽列：整條浮上來，沒指到的組別自己變暗；背後的漸層與底色先拿掉，讓頁面一起暗
+.navigate[data-tour-nav] {
+  z-index: $dim-z + 1;
+
+  &::before,
+  > .navigate-edge {
+    opacity: 0;
+  }
+}
+
+[data-tour-shade] {
+  filter: brightness(var(--tour-keep));
+}
+
 // 選單裡的步驟：選單自己變暗，只有浮上來的元件是亮的
 .modal[data-tour-dim] {
-  // 外框與底下的厚度也要一起暗（等同蓋上一層 62% 的黑）
-  border-color: color-mix(in srgb, var(--border-color) 38%, black);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--border-color) 38%, black);
+  // 外框與底下的厚度也要一起暗
+  border-color: color-mix(in srgb, var(--border-color) var(--tour-keep), black);
+  box-shadow: 0 3px 0
+    color-mix(in srgb, var(--border-color) var(--tour-keep), black);
 
   // 頁面原本就是暗的，選單的背景不用再淡入一次（會先亮一下再變暗）
   &::backdrop {
-    background-color: $dim;
+    background-color: var(--tour-dim);
     animation: none;
   }
 
@@ -64,7 +90,7 @@ $dim-z: 1500;
     z-index: $dim-z;
     position: absolute;
     inset: 0;
-    background: $dim;
+    background: var(--tour-dim);
     border-radius: 0;
     pointer-events: none;
   }
@@ -73,14 +99,6 @@ $dim-z: 1500;
   > .modal-actions {
     z-index: auto;
   }
-}
-
-// 區塊的白框：跟挖洞同一組數字
-.tour-frame {
-  position: absolute;
-  box-sizing: border-box;
-  border: 2px solid rgb(255 255 255 / 95%);
-  pointer-events: none;
 }
 
 // 點亮起的元件等同下一步：透明，只接點擊
