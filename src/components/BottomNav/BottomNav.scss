@@ -204,6 +204,20 @@
         .material-symbols-rounded {
           font-size: 22px;
         }
+        // 登入後「個人」改顯示頭像，大小與圖示相同；選中時加主色外框
+        .navigate-avatar {
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          object-fit: cover;
+          // 外框畫在頭像外面，上下各留 2px 才不會碰到文字
+          margin: 2px 0;
+          box-shadow: 0 0 0 2px var(--border-color);
+          transition: box-shadow 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        &[data-active='true'] .navigate-avatar {
+          box-shadow: 0 0 0 2px var(--primary-color);
+        }
         .navigate-label {
           font-size: 11px;
           line-height: 1;

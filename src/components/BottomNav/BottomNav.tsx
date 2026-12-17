@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { useLocation, Link } from 'react-router-dom'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { useEnrollment, useEnrollmentReady } from '@/data/enrollmentStore'
+import { useAuth } from '@/data/authStore'
 import './BottomNav.scss'
 
 interface NavigationLink {
@@ -22,6 +23,13 @@ function BottomNav(): React.ReactElement {
   const enrollment = useEnrollment()
   const ready = useEnrollmentReady()
   const hasEnrolled = enrollment.enrolled.length > 0
+  const auth = useAuth()
+  // 頭像載入失敗時退回原本的圖示（換頭像網址時重試）
+  const [failedAvatar, setFailedAvatar] = useState<string>()
+  const avatar =
+    auth.status === 'signed-in' && auth.photoURL !== failedAvatar
+      ? auth.photoURL
+      : undefined
 
   const links = useMemo(
     () => ({
@@ -72,11 +80,7 @@ function BottomNav(): React.ReactElement {
     [pathname],
   )
 
-  const allLinks: NavigationLink[] = [
-    links.home,
-    ...links.workspace,
-    links.me,
-  ]
+  const allLinks: NavigationLink[] = [links.home, ...links.workspace, links.me]
   const activeIndex = allLinks.find((link) => link.active)?.index ?? -1
 
   const slideTo = useSlideNavigate()
@@ -213,9 +217,22 @@ function BottomNav(): React.ReactElement {
             to={links.me.path}
             onClick={(event) => switchTab(event, links.me.path, links.me.index)}
           >
-            <span className="material-symbols-rounded fill" aria-hidden="true">
-              {links.me.icon}
-            </span>
+            {avatar ? (
+              <img
+                className="navigate-avatar"
+                src={avatar}
+                alt=""
+                referrerPolicy="no-referrer"
+                onError={() => setFailedAvatar(avatar)}
+              />
+            ) : (
+              <span
+                className="material-symbols-rounded fill"
+                aria-hidden="true"
+              >
+                {links.me.icon}
+              </span>
+            )}
             <span className="navigate-label">{links.me.label}</span>
           </Link>
         </div>
