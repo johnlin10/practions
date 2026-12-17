@@ -8,6 +8,7 @@ import { z } from 'zod'
 import {
   BANK_GROUPS,
   BANK_MASKS,
+  BANK_OPTIONS,
   BANK_SORTS,
   DEFAULT_SETTINGS,
   FONT_SIZES,
@@ -78,4 +79,5 @@ export const appSettingsSchema = z.object({
   bankMask: z.enum(BANK_MASKS).catch(DEFAULT_SETTINGS.bankMask),
   bankSort: z.enum(BANK_SORTS).catch(DEFAULT_SETTINGS.bankSort),
   bankGroup: z.enum(BANK_GROUPS).catch(DEFAULT_SETTINGS.bankGroup),
+  bankOptions: z.enum(BANK_OPTIONS).catch(DEFAULT_SETTINGS.bankOptions),
 })

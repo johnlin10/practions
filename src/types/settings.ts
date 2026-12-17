@@ -29,9 +29,12 @@ export type SpeechRate = (typeof SPEECH_RATES)[number]
 export const BANK_MASKS = ['none', 'chinese', 'english'] as const
 export const BANK_SORTS = ['none', 'short', 'alphabet', 'random'] as const
 export const BANK_GROUPS = ['none', 'twenty'] as const
+// 一般題庫的選項：全部列出，或只列正確答案（點一下展開其他選項）
+export const BANK_OPTIONS = ['all', 'answer'] as const
 export type BankMask = (typeof BANK_MASKS)[number]
 export type BankSort = (typeof BANK_SORTS)[number]
 export type BankGroup = (typeof BANK_GROUPS)[number]
+export type BankOptions = (typeof BANK_OPTIONS)[number]
 
 // 測驗頁的題數與時間：自動建議開著時時間跟著題數算，minutes 只在手動時使用
 export interface QuizPlan {
@@ -72,6 +75,8 @@ export interface AppSettings {
   bankMask: BankMask
   bankSort: BankSort
   bankGroup: BankGroup
+  // 一般題庫的選項顯示方式（所有一般題庫共用）
+  bankOptions: BankOptions
   // 未來可以擴展更多設定分類
   // ui: UISettings
   // notifications: NotificationSettings
@@ -112,6 +117,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   bankMask: 'none',
   bankSort: 'none',
   bankGroup: 'none',
+  bankOptions: 'all',
 }
 
 // 錯題複習每次題數可調整的範圍（含）與每次增減的量

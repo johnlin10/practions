@@ -23,6 +23,7 @@ import {
   MASK_OPTIONS,
   SORT_OPTIONS,
   GROUP_OPTIONS,
+  CHOICE_VIEW_OPTIONS,
 } from '../utils/bankHelpers'
 import { shuffle } from '@/utils/pick-questions'
 
@@ -89,7 +90,7 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   // 當前時間
   const [currentTime, setCurrentTime] = useState<Date>(new Date())
   // 單字題庫的檢視方式（遮住、排序、分組），記在設定裡
-  const { bankMask, bankSort, bankGroup } = useSettingsStore()
+  const { bankMask, bankSort, bankGroup, bankOptions } = useSettingsStore()
   const [viewOpen, setViewOpen] = useState(false)
   // 隨機排序的順序：打開題庫時洗一次，再選一次「隨機」會重洗
   const [shuffledWords, setShuffledWords] = useState(() =>
@@ -142,6 +143,7 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
           <QuestionView
             key={question.id}
             question={question}
+            compact={bankOptions === 'answer'}
             action={
               <QuestionReportButton
                 subjectId={subjectId}
@@ -413,8 +415,9 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   // 單字題庫：緊湊列表，可以遮住、排序、分組
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
   const vocabulary = vocabularyOf(subjectId)
-  const viewChanged =
-    bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
+  const viewChanged = isVocabulary
+    ? bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
+    : bankOptions !== 'all'
 
   const isEnrolled = enrollment.enrolled.includes(subject.id)
   const isArchived = Boolean(enrollment.archivedAt[subject.id])
@@ -567,20 +570,15 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="search-input"
                 />
-                {isVocabulary && (
-                  <button
-                    className={`view-btn${viewChanged ? ' changed' : ''}`}
-                    aria-label="檢視方式"
-                    onClick={() => setViewOpen(true)}
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      tune
-                    </span>
-                  </button>
-                )}
+                <button
+                  className={`view-btn${viewChanged ? ' changed' : ''}`}
+                  aria-label="檢視方式"
+                  onClick={() => setViewOpen(true)}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    tune
+                  </span>
+                </button>
               </div>
               {/* 題型篩選（混合題型的題庫才有），跟著搜尋框固定在頂部 */}
               {questionTypes.length > 1 && (
@@ -635,16 +633,29 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
               )}
             </div>
 
-            {/* 單字題庫的檢視方式：點了立刻生效，背後的列表跟著變 */}
-            {isVocabulary && (
-              <Modal
-                open={viewOpen}
-                onClose={() => setViewOpen(false)}
-                title="檢視方式"
-                actions={
-                  <button onClick={() => setViewOpen(false)}>完成</button>
-                }
-              >
+            {/* 檢視方式：點了立刻生效，背後的列表跟著變 */}
+            <Modal
+              open={viewOpen}
+              onClose={() => setViewOpen(false)}
+              title="檢視方式"
+              actions={<button onClick={() => setViewOpen(false)}>完成</button>}
+            >
+              {!isVocabulary ? (
+                <div className="bank-view">
+                  <div>
+                    <h5>選項</h5>
+                    <SegmentedControl
+                      size="lg"
+                      label="選項"
+                      value={bankOptions}
+                      onChange={(value) =>
+                        updateSettings({ bankOptions: value })
+                      }
+                      options={CHOICE_VIEW_OPTIONS}
+                    />
+                  </div>
+                </div>
+              ) : (
                 <div className="bank-view">
                   <div>
                     <h5>遮住</h5>
@@ -682,8 +693,8 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                     />
                   </div>
                 </div>
-              </Modal>
-            )}
+              )}
+            </Modal>
           </>
         )}
       </div>

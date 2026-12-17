@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import './QuestionView.scss'
 import { OptionImage, QuestionImages } from '../QuestionImage/QuestionImage'
 import { OptionMark, revealClass } from '@/pages/Quiz/components/option-mark'
@@ -19,6 +19,7 @@ const letter = (idx: number): string => String.fromCharCode(65 + idx)
  * [component] QuestionView
  * 題庫與測驗紀錄共用的一題：題號列、題目、選項。
  * 不給 userAnswer 是題庫（只標正確答案）；給了是紀錄，跟作答的即時回饋一樣標出對錯與漏選。
+ * compact（題庫「只看正確答案」）時只列正確答案，下方按鈕展開其他選項。
  * 外層列表負責外框與題目之間的分隔線。
  */
 export default function QuestionView({
@@ -26,6 +27,7 @@ export default function QuestionView({
   userAnswer,
   status,
   action,
+  compact = false,
 }: {
   question: ViewQuestion
   userAnswer?: number | number[] | boolean | null
@@ -33,7 +35,10 @@ export default function QuestionView({
   status?: React.ReactNode
   /** 題號列最右邊：回報按鈕 */
   action?: React.ReactNode
+  /** 只列正確答案，其他選項收起來 */
+  compact?: boolean
 }): React.ReactElement {
+  const [expanded, setExpanded] = useState(false)
   const isReview = userAnswer !== undefined
   const isTrueFalse = question.type === 'true_false'
 
@@ -74,6 +79,7 @@ export default function QuestionView({
         <ul className="question-view-options">
           {options.map((option, idx) => {
             const correct = isCorrect(idx)
+            if (compact && !expanded && !correct) return null
             // 題庫沒有作答，正確答案都當成選對
             const mark = revealClass(
               correct,
@@ -94,6 +100,22 @@ export default function QuestionView({
             )
           })}
         </ul>
+      )}
+      {compact && !isTrueFalse && (
+        <button
+          type="button"
+          className="question-view-more"
+          data-sound="fold"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded
+            ? '收合選項'
+            : `其他 ${options.filter((_, idx) => !isCorrect(idx)).length} 個選項`}
+          <span className="material-symbols-rounded" aria-hidden="true">
+            {expanded ? 'expand_less' : 'expand_more'}
+          </span>
+        </button>
       )}
     </div>
   )
