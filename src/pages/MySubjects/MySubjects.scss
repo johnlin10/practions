@@ -36,8 +36,8 @@
     background-color: var(--background-color);
     transition: background-color 0.2s ease;
 
-    &:first-child,
-    h5 + & {
+    // 探索題庫的列表前面有標題 h5，用 first-of-type 才會選到第一列
+    &:first-of-type {
       border-top-left-radius: 10px;
       border-top-right-radius: 10px;
     }
@@ -98,7 +98,7 @@
     }
   }
 
-  // 狀態標籤：比照個人中心 .stats-sync-pill，只用 2px 外框不填色；使用中用主題色文字強調
+  // 狀態標籤：比照個人中心 .stats-sync-pill，只用 2px 外框不填色
   .subject-badge {
     padding: 0 8px;
     border: 2px solid var(--divider-color);
@@ -106,10 +106,12 @@
     font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-muted-color);
+  }
 
-    &.active {
-      color: var(--primary-text-color);
-    }
+  // 目前的題庫：同題庫切換選單的打勾
+  .my-subject-check {
+    color: var(--primary-color);
+    font-size: 20px;
   }
 
   .my-subject-meta {

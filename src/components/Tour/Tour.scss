@@ -58,6 +58,11 @@ $dim-z: 1500;
   position: relative;
 }
 
+// 題庫切換鈕平常沒有底色，浮上來時補上頁面底色，文字才不會落在暗層上
+.subject-switcher-pill[data-tour-lift] {
+  background-color: var(--background-color);
+}
+
 // 導覽列：整條浮上來，沒指到的組別自己變暗；背後的漸層與底色先拿掉，讓頁面一起暗
 .navigate[data-tour-nav] {
   z-index: $dim-z + 1;

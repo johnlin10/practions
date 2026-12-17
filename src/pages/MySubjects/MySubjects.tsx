@@ -61,7 +61,10 @@ function MySubjects(): React.ReactElement {
   const backTo = enrollment.enrolled.length === 0 ? '/' : '/practice'
   const backLabel = enrollment.enrolled.length === 0 ? '首頁 /' : '練習 /'
 
-  const handleArchive = async (subjectId: string, name: string): Promise<void> => {
+  const handleArchive = async (
+    subjectId: string,
+    name: string,
+  ): Promise<void> => {
     const isLast = enrollment.enrolled.length === 1
     const ok = await showConfirm(
       isLast
@@ -76,7 +79,10 @@ function MySubjects(): React.ReactElement {
     archiveSubject(subjectId)
   }
 
-  const handleRemove = async (subjectId: string, name: string): Promise<void> => {
+  const handleRemove = async (
+    subjectId: string,
+    name: string,
+  ): Promise<void> => {
     const isLast = enrollment.enrolled.length === 1
     const ok = await showConfirm(
       isLast
@@ -100,34 +106,27 @@ function MySubjects(): React.ReactElement {
     slideTo('/practice', 'pop')
   }
 
+  // 探索題庫只列還沒加入的題庫：加入過的在「進行中」
+  const catalogStandard = standardSubjects.filter((s) => !enrolledSet.has(s.id))
+  const catalogPvqc = pvqcSubjects.filter((s) => !enrolledSet.has(s.id))
+
   const renderCatalogGroup = (title: string, list: typeof allSubjects) => {
     if (list.length === 0) return null
     return (
       <section className="my-subjects-group has-title">
         <h5>{title}</h5>
         {list.map((subject) => {
-          const isEnrolled = enrolledSet.has(subject.id)
-          const isActive = enrollment.activeSubjectId === subject.id
           const isArchived =
             Boolean(enrollment.archivedAt[subject.id]) &&
             subjectsWithHistory.has(subject.id)
           const itemMastery = mastery.get(subject.id)
 
           return (
-            <div
-              key={subject.id}
-              className={`my-subject-row${isActive ? ' active' : ''}`}
-            >
+            <div key={subject.id} className="my-subject-row">
               <div className="my-subject-info">
                 <div className="my-subject-title-row">
                   <strong>{subject.name}</strong>
-                  {isActive && (
-                    <span className="subject-badge active">使用中</span>
-                  )}
-                  {!isActive && isEnrolled && (
-                    <span className="subject-badge">已加入</span>
-                  )}
-                  {!isEnrolled && isArchived && (
+                  {isArchived && (
                     <span className="subject-badge archived">已封存</span>
                   )}
                 </div>
@@ -146,23 +145,13 @@ function MySubjects(): React.ReactElement {
               </div>
 
               <div className="my-subject-actions">
-                {isEnrolled ? (
-                  <button
-                    type="button"
-                    className="my-subject-btn"
-                    onClick={() => handleSwitch(subject.id)}
-                  >
-                    {isActive ? '前往' : '切換'}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="my-subject-btn primary"
-                    onClick={() => handleEnroll(subject.id)}
-                  >
-                    {isArchived ? '解除封存' : '加入'}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="my-subject-btn primary"
+                  onClick={() => handleEnroll(subject.id)}
+                >
+                  {isArchived ? '解除封存' : '加入'}
+                </button>
               </div>
             </div>
           )
@@ -234,8 +223,11 @@ function MySubjects(): React.ReactElement {
                           <div className="my-subject-title-row">
                             <strong>{subject.name}</strong>
                             {isActive && (
-                              <span className="subject-badge active">
-                                使用中
+                              <span
+                                className="material-symbols-rounded my-subject-check"
+                                aria-label="目前的題庫"
+                              >
+                                check
                               </span>
                             )}
                           </div>
@@ -285,8 +277,16 @@ function MySubjects(): React.ReactElement {
           </div>
         ) : (
           <div className="my-subjects-section">
-            {renderCatalogGroup('課程與證照', standardSubjects)}
-            {renderCatalogGroup('PVQC 專業英文詞彙', pvqcSubjects)}
+            {catalogStandard.length + catalogPvqc.length === 0 ? (
+              <div className="my-subjects-empty">
+                <p>所有題庫都已加入。</p>
+              </div>
+            ) : (
+              <>
+                {renderCatalogGroup('課程與證照', catalogStandard)}
+                {renderCatalogGroup('PVQC 專業英文詞彙', catalogPvqc)}
+              </>
+            )}
           </div>
         )}
       </div>

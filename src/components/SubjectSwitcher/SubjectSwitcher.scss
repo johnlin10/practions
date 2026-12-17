@@ -1,4 +1,4 @@
-// 有外框的控制項跟列表、卡片一樣貼齊內容外緣（只有純文字才內縮 9px）
+// 切換鈕沒有外框，文字跟頁面標題一樣內縮 9px（有外框的話標題會被上下的框夾住）
 .subject-switcher-bar {
   display: flex;
   align-items: center;
@@ -16,10 +16,10 @@
   align-items: center;
   gap: 5px;
   max-width: 100%;
-  padding: 4px 10px 4px 12px;
+  padding: 4px 8px 4px 9px;
   border-radius: 999px;
-  border: 2px solid var(--divider-color);
-  background-color: var(--background-color);
+  border: none;
+  background-color: transparent;
   color: var(--foreground-700);
   font-size: 0.84rem;
   font-weight: 600;
@@ -29,7 +29,7 @@
 
   &:not(:disabled):hover {
     background-color: var(--fill-color);
-    border-color: var(--border-hover-color);
+    border: none;
     color: var(--foreground-900);
     box-shadow: none;
   }
