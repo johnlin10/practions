@@ -116,7 +116,7 @@ function Practice(): React.ReactElement {
               </p>
               <p className="practice-locked-note">
                 為維護考試公平性，正式考試期間暫時無法練習「{subject.name}
-                」。可點擊上方題庫名稱切換其他科目。
+                」。可點擊左上角的題庫名稱切換其他題庫。
               </p>
             </div>
           ) : (

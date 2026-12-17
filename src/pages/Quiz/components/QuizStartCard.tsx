@@ -61,7 +61,7 @@ function QuizStartCard({
     return (
       <div className="quiz-plan-list">
         <p className="single-quiz-locked">
-          此科目目前處於正式考試鎖定期間，暫時無法進行測驗。可點擊上方題庫名稱切換其他科目。
+          這個題庫目前處於正式考試鎖定期間，暫時無法進行測驗。可點擊左上角的題庫名稱切換其他題庫。
         </p>
       </div>
     )

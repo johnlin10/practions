@@ -96,7 +96,7 @@ function Transfer({
             <p>
               {move
                 ? '開啟 practions.web.app，或之前加入主畫面的舊 Practions，畫面會顯示「Practions 已搬到新網址」，點「匯出測驗紀錄」把備份檔存到手機。如果先跳出「Practions 有新版本」，請點「立即更新」。'
-                : '在舊手機開啟 Practions，到「設定」點「匯出測驗紀錄」，或直接點下面的按鈕，再把備份檔傳到新手機，例如用 AirDrop、LINE 或雲端硬碟。'}
+                : '在舊手機開啟 Practions，到「個人」右上角的「設定」點「匯出紀錄」，或直接點下面的按鈕，再把備份檔傳到新手機，例如用 AirDrop、LINE 或雲端硬碟。'}
             </p>
             <PlatformNotes
               ios="在跳出的分享選單點「儲存到檔案」"
@@ -133,7 +133,7 @@ function Transfer({
             <h3>在新的 Practions 匯入紀錄</h3>
             <p>
               從主畫面開啟新的
-              Practions，到「設定」點「匯入測驗紀錄」，或直接點下面的按鈕，選擇剛剛儲存的備份檔。已經有的紀錄不會重複匯入。
+              Practions，到「個人」右上角的「設定」點「匯入紀錄」，或直接點下面的按鈕，選擇剛剛儲存的備份檔。已經有的紀錄不會重複匯入。
             </p>
             <PlatformNotes
               ios="備份檔在「檔案」App 裡"
