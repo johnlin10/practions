@@ -392,92 +392,12 @@ span.lock-time {
         color: var(--text-muted-color);
       }
 
-      .question-item {
-        background: var(--background-color);
-        padding: 12px;
-        border: 2px solid var(--divider-color);
+      // 一般題庫：一個列表，題目之間用分隔線（同測驗紀錄）
+      .bank-questions {
+        @include list-group.titled-list;
 
-        .question-header {
-          display: flex;
-          gap: 12px;
-          margin-bottom: 15px;
-
-          &.true-false {
-            margin-bottom: 0;
-          }
-
-          span.question-number {
-            margin-bottom: 6px;
-            font-size: 1.2rem;
-            font-weight: bolder;
-            font-style: italic;
-            color: var(--primary-color);
-          }
-
-          // true-false answer（只限直接子元素，不影響回報按鈕的圖示）
-          > span {
-            font-size: 1.75rem;
-            font-weight: bolder;
-
-            &.true-answer {
-              color: var(--correct-border-color);
-            }
-            &.false-answer {
-              color: var(--wrong-border-color);
-            }
-          }
-
-          .question-text {
-            flex: 1;
-            white-space: pre-line;
-            color: var(--text-color);
-            font-size: 1rem;
-          }
-
-          // 回報按鈕靠右，和題號同一行
-          > .question-report-btn {
-            margin: -4px -6px 0 0;
-          }
-        }
-
-        .options {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          margin-top: 12px;
-
-          .option {
-            padding: 9px 12px;
-            background: var(--fill-color);
-            color: var(--text-color);
-            font-size: 0.9rem;
-
-            &.correct-answer {
-              border: 2px solid var(--correct-border-color);
-              background: var(--correct-background-color);
-              color: var(--correct-text-color);
-              font-weight: 500;
-            }
-            border-radius: 6px;
-            -webkit-border-radius: 6px;
-            -moz-border-radius: 6px;
-            -ms-border-radius: 6px;
-            -o-border-radius: 6px;
-          }
-        }
-
-        .answer-info {
-          margin-top: 10px;
-          color: var(--text-color);
-
-          .answer-label {
-            font-weight: bold;
-          }
-
-          .answer {
-            font-weight: bold;
-            margin-left: 8px;
-          }
+        &:empty {
+          display: none;
         }
       }
 

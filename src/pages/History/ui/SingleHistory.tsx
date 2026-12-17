@@ -7,11 +7,8 @@ import './SingleHistory.scss'
 // components
 import CollapsibleSection from '@/components/CollapsibleSection/CollapsibleSection'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
+import QuestionView from '@/components/QuestionView/QuestionView'
 import { snapshotAnswer } from '@/data/feedback'
-import {
-  OptionImage,
-  QuestionImages,
-} from '@/components/QuestionImage/QuestionImage'
 
 // utils
 import { isSubjectLocked } from '../../Bank/utils/bankHelpers'
@@ -426,7 +423,7 @@ function SingleHistory(): React.ReactElement {
    * @param {AnalyzedQuestion} analyzed - 分析後的題目資料
    * @returns {JSX.Element} - 題號與對錯標籤
    */
-  const renderQuestionHeader = (analyzed: AnalyzedQuestion): JSX.Element => {
+  const renderStatus = (analyzed: AnalyzedQuestion): JSX.Element => {
     const status = analyzed.isCorrect
       ? 'correct'
       : analyzed.retryCorrect
@@ -447,22 +444,29 @@ function SingleHistory(): React.ReactElement {
       unanswered: '未作答',
     }[status]
     return (
-      <div className="question-header">
-        <h3>#{analyzed.question.id}</h3>
-        <p className={`answer-status ${status}`}>
-          <span className="material-symbols-rounded fill">{icon}</span>
-          {label}
-        </p>
-        {record?.subject?.id && (
-          <QuestionReportButton
-            subjectId={record.subject.id}
-            questionId={analyzed.question.id}
-            answer={snapshotAnswer(analyzed.question, analyzed.userAnswer)}
-          />
-        )}
-      </div>
+      <p className={`answer-status ${status}`}>
+        <span className="material-symbols-rounded fill">{icon}</span>
+        {label}
+      </p>
     )
   }
+
+  const renderReport = (analyzed: AnalyzedQuestion): JSX.Element | null =>
+    record?.subject?.id ? (
+      <QuestionReportButton
+        subjectId={record.subject.id}
+        questionId={analyzed.question.id}
+        answer={snapshotAnswer(analyzed.question, analyzed.userAnswer)}
+      />
+    ) : null
+
+  const renderQuestionHeader = (analyzed: AnalyzedQuestion): JSX.Element => (
+    <div className="question-header">
+      <h3>#{analyzed.question.id}</h3>
+      {renderStatus(analyzed)}
+      {renderReport(analyzed)}
+    </div>
+  )
 
   /**
    * [function] renderUserAnswer
@@ -495,10 +499,8 @@ function SingleHistory(): React.ReactElement {
     switch (question.type) {
       case 'single_choice':
       case 'multiple_choice':
-        return renderChoiceQuestion(analyzed)
-
       case 'true_false':
-        return renderTrueFalseQuestion(analyzed)
+        return renderChoiceQuestion(analyzed)
 
       case 'vocabulary':
         return renderVocabularyQuestion(analyzed, mode)
@@ -510,114 +512,27 @@ function SingleHistory(): React.ReactElement {
 
   /**
    * [function] renderChoiceQuestion
-   * 渲染選擇題（單選/多選）
+   * 選擇題、是非題：共用題目元件，標出正確答案與你的答案
    * @param {AnalyzedQuestion} analyzed - 分析後的題目資料
-   * @returns {JSX.Element} - 渲染選擇題
+   * @returns {JSX.Element} - 一題
    */
   const renderChoiceQuestion = (analyzed: AnalyzedQuestion): JSX.Element => {
-    // 取得題目
-    const { question, userAnswer } = analyzed
-    // 取得選項
-    let options: string[] = []
-
-    if (question.type === 'single_choice') {
-      // 如果題型為單選題，則設定選項
-      // 取得單選題
-      const q = question as SingleChoiceQuestion
-      // 設定選項
-      options = q.options
-    } else if (question.type === 'multiple_choice') {
-      // 如果題型為多選題，則設定選項
-      // 取得多選題
-      const q = question as MultipleChoiceQuestion
-      // 設定選項
-      options = q.options
-    }
-
-    // 附圖（只有選擇題會有）
-    const { images, optionImages } = question as
-      | SingleChoiceQuestion
-      | MultipleChoiceQuestion
-
-    // 返回渲染選擇題
+    const { userAnswer } = analyzed
     return (
-      <div id={question.id} key={question.id} className="question-item">
-        {renderQuestionHeader(analyzed)}
-        <p>
-          {'question' in question
-            ? (question as SingleChoiceQuestion | MultipleChoiceQuestion)
-                .question
-            : ''}
-        </p>
-        <QuestionImages images={images} />
-        <div className="options">
-          {options.map((option, idx) => {
-            // 檢查是否為用戶選擇的答案
-            const isUserAnswer = Array.isArray(userAnswer)
-              ? userAnswer.includes(idx)
-              : idx === userAnswer
-
-            // 檢查是否為正確答案
-            let isCorrectAnswer = false
-            if (question.type === 'single_choice') {
-              isCorrectAnswer =
-                idx === (question as SingleChoiceQuestion).correctIndex
-            } else if (question.type === 'multiple_choice') {
-              isCorrectAnswer = (
-                question as MultipleChoiceQuestion
-              ).correctIndexes.includes(idx)
-            }
-
-            return (
-              <div
-                key={idx}
-                className={`option${isUserAnswer ? ' user-answer' : ''}${
-                  isCorrectAnswer ? ' correct-answer' : ''
-                }`}
-              >
-                {String.fromCharCode(65 + idx)}.{' '}
-                <OptionImage name={optionImages?.[idx]} />
-                {option}
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    )
-  }
-
-  /**
-   * [function] renderTrueFalseQuestion
-   * 渲染是非題
-   * @param {AnalyzedQuestion} analyzed - 分析後的題目資料
-   * @returns {JSX.Element} - 渲染是非題
-   */
-  const renderTrueFalseQuestion = (analyzed: AnalyzedQuestion): JSX.Element => {
-    // 取得題目
-    const { question, userAnswer } = analyzed
-    // 取得是非題
-    const q = question as TrueFalseQuestion
-
-    // 返回渲染是非題
-    return (
-      <div id={question.id} key={question.id} className="question-item">
-        {renderQuestionHeader(analyzed)}
-        <p className="true-false-question">
-          {q.correctAnswer ? (
-            <span className="true-answer">O</span>
-          ) : (
-            <span className="false-answer">X</span>
-          )}
-          {q.question}
-        </p>
-        {renderUserAnswer(
-          typeof userAnswer === 'boolean'
-            ? userAnswer
-              ? 'O'
-              : 'X'
-            : undefined,
-        )}
-      </div>
+      <QuestionView
+        key={analyzed.question.id}
+        question={
+          analyzed.question as
+            | SingleChoiceQuestion
+            | MultipleChoiceQuestion
+            | TrueFalseQuestion
+        }
+        userAnswer={
+          typeof userAnswer === 'string' ? null : (userAnswer ?? null)
+        }
+        status={renderStatus(analyzed)}
+        action={renderReport(analyzed)}
+      />
     )
   }
 

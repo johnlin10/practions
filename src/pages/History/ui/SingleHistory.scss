@@ -262,7 +262,34 @@
         > .group-questions {
           @include list-group.titled-list;
 
-          // 題目內容沿用原本樣式，各題型共用同一組元件：題號、對錯標籤、你的答案、正確答案
+          //* 對錯標示（答對 / 答錯 / 未作答）：全站不用色塊標籤，只用彩色圖示加文字
+          .answer-status {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.95rem;
+            font-weight: bold;
+
+            > .material-symbols-rounded {
+              font-size: 1.15rem;
+            }
+
+            &.correct {
+              color: var(--correct-text-color);
+            }
+            &.wrong {
+              color: var(--wrong-text-color);
+            }
+            &.unanswered {
+              color: var(--text-muted-color);
+            }
+            &.retry {
+              color: var(--review-text-color);
+            }
+          }
+
+          // 選擇題、是非題用共用的 QuestionView；單字題沿用下面的樣式
           > .question-item {
             width: 100%;
             padding: 12px;
@@ -297,33 +324,6 @@
               > .question-report-btn {
                 margin-left: -6px;
               }
-
-              //* 對錯標示（答對 / 答錯 / 未作答）：全站不用色塊標籤，只用彩色圖示加文字
-              > .answer-status {
-                display: flex;
-                flex-direction: row;
-                align-items: center;
-                gap: 3px;
-                font-size: 0.95rem;
-                font-weight: bold;
-
-                > .material-symbols-rounded {
-                  font-size: 1.15rem;
-                }
-
-                &.correct {
-                  color: var(--correct-text-color);
-                }
-                &.wrong {
-                  color: var(--wrong-text-color);
-                }
-                &.unanswered {
-                  color: var(--text-muted-color);
-                }
-                &.retry {
-                  color: var(--review-text-color);
-                }
-              }
             }
 
             //* 單字題內容
@@ -347,22 +347,6 @@
 
                 > p {
                   font-size: 1rem;
-                }
-              }
-            }
-
-            //* 是非題內容
-            > .true-false-question {
-              > span {
-                font-size: 1.2rem;
-                font-weight: bold;
-                margin-right: 6px;
-
-                &.true-answer {
-                  color: var(--correct-text-color);
-                }
-                &.false-answer {
-                  color: var(--wrong-text-color);
                 }
               }
             }
@@ -420,42 +404,6 @@
                     margin-top: 3px;
                     cursor: pointer;
                   }
-                }
-              }
-            }
-
-            //* 選項顯示
-            > .options {
-              margin-top: 12px;
-
-              > .option {
-                padding: 12px;
-                margin-top: 6px;
-                background: var(--background-color);
-                border: 2px solid var(--border-color);
-                border-radius: 6px;
-
-                &.user-answer {
-                  border: 2px solid var(--border-strong-color);
-                  background: var(--fill-color);
-                  color: var(--text-color);
-                }
-
-                &.correct-answer {
-                  border: 2px solid var(--correct-border-color);
-                  background: var(--correct-background-color);
-                  color: var(--correct-text-color);
-                }
-
-                &.user-answer:not(.correct-answer) {
-                  border: 2px solid var(--danger-color);
-                  background: var(--danger-background-color);
-                  color: var(--danger-text-color);
-                }
-                &.correct-answer:not(.user-answer) {
-                  border: 2px solid var(--primary-color);
-                  background: var(--primary-background-color);
-                  color: var(--primary-text-color);
                 }
               }
             }

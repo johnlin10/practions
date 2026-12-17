@@ -29,9 +29,6 @@ import { shuffle } from '@/utils/pick-questions'
 // types
 import {
   Question,
-  SingleChoiceQuestion,
-  MultipleChoiceQuestion,
-  TrueFalseQuestion,
   VocabularyQuestion,
   QuestionTypeId,
   QUESTION_TYPE_LABELS,
@@ -42,10 +39,7 @@ import { SubjectConfig } from '../../../types/quiz-flows'
 import { subjects } from '../../../data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
-import {
-  OptionImage,
-  QuestionImages,
-} from '@/components/QuestionImage/QuestionImage'
+import QuestionView from '@/components/QuestionView/QuestionView'
 import { speakEnglish } from '../../../utils/tts'
 import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
@@ -142,138 +136,25 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
     // 根據不同題型渲染不同格式
     switch (question.type) {
       case 'single_choice':
-        return renderSingleChoice(question as SingleChoiceQuestion)
       case 'multiple_choice':
-        return renderMultipleChoice(question as MultipleChoiceQuestion)
       case 'true_false':
-        return renderTrueFalse(question as TrueFalseQuestion)
+        return (
+          <QuestionView
+            key={question.id}
+            question={question}
+            action={
+              <QuestionReportButton
+                subjectId={subjectId}
+                questionId={question.id}
+              />
+            }
+          />
+        )
       case 'vocabulary':
         return renderVocabulary(question as VocabularyQuestion)
       default:
         return null
     }
-  }
-
-  /**
-   * [function] renderSingleChoice
-   * 渲染單選題
-   * @param {SingleChoiceQuestion} question - 單選題
-   * @returns {React.ReactNode} - 渲染單選題
-   */
-  const renderSingleChoice = (
-    question: SingleChoiceQuestion,
-  ): React.ReactNode => {
-    return (
-      <div key={question.id} className="question-item">
-        <div className="question-header">
-          <span className="question-number">#{question.id}</span>
-          <p className="question-text">{question.question}</p>
-          {subjectId && (
-            <QuestionReportButton
-              subjectId={subjectId}
-              questionId={question.id}
-            />
-          )}
-        </div>
-        <QuestionImages images={question.images} />
-        <div className="options">
-          {question.options.map((option, idx) => (
-            <div
-              key={idx}
-              className={`option ${
-                idx === question.correctIndex ? 'correct-answer' : ''
-              }`}
-            >
-              {String.fromCharCode(65 + idx)}.{' '}
-              <OptionImage name={question.optionImages?.[idx]} />
-              {option}
-            </div>
-          ))}
-        </div>
-        <div className="answer-info">
-          <span className="answer-label">正確答案：</span>
-          <span className="answer">
-            {String.fromCharCode(65 + question.correctIndex)}
-          </span>
-        </div>
-      </div>
-    )
-  }
-
-  /**
-   * [function] renderMultipleChoice
-   * 渲染多選題
-   * @param {MultipleChoiceQuestion} question - 多選題
-   * @returns {React.ReactNode} - 渲染多選題
-   */
-  const renderMultipleChoice = (
-    question: MultipleChoiceQuestion,
-  ): React.ReactNode => {
-    return (
-      <div key={question.id} className="question-item">
-        <div className="question-header">
-          <span className="question-number">#{question.id}</span>
-          <p className="question-text">{question.question}</p>
-          {subjectId && (
-            <QuestionReportButton
-              subjectId={subjectId}
-              questionId={question.id}
-            />
-          )}
-        </div>
-        <QuestionImages images={question.images} />
-        <div className="options">
-          {question.options.map((option, idx) => (
-            <div
-              key={idx}
-              className={`option ${
-                question.correctIndexes.includes(idx) ? 'correct-answer' : ''
-              }`}
-            >
-              {String.fromCharCode(65 + idx)}.{' '}
-              <OptionImage name={question.optionImages?.[idx]} />
-              {option}
-            </div>
-          ))}
-        </div>
-        <div className="answer-info">
-          <span className="answer-label">正確答案：</span>
-          <span className="answer">
-            {question.correctIndexes
-              .map((idx) => String.fromCharCode(65 + idx))
-              .join(', ')}
-          </span>
-        </div>
-      </div>
-    )
-  }
-
-  /**
-   * [function] renderTrueFalse
-   * 渲染是非題
-   * @param {TrueFalseQuestion} question - 是非題
-   * @returns {React.ReactNode} - 渲染是非題
-   */
-  const renderTrueFalse = (question: TrueFalseQuestion): React.ReactNode => {
-    return (
-      <div key={question.id} className="question-item">
-        <div className="question-header true-false">
-          <span className="question-number">#{question.id}</span>
-          {question.correctAnswer ? (
-            <span className="true-answer">O</span>
-          ) : (
-            <span className="false-answer">X</span>
-          )}
-          <p className="question-text">{question.question}</p>
-          {subjectId && (
-            <QuestionReportButton
-              subjectId={subjectId}
-              questionId={question.id}
-            />
-          )}
-        </div>
-      </div>
-    )
   }
 
   /**
@@ -727,27 +608,31 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
               {subject.source && (
                 <p className="bank-source">{subject.source}</p>
               )}
-              {isVocabulary
-                ? groupWords(
-                    sortWords(vocabulary, bankSort, shuffledWords),
-                    bankGroup,
-                  ).map(({ title, words }) => {
-                    // 搜尋時只留下有符合單字的組，組名不變
-                    const shown = words.filter(matchesSearch)
-                    if (!shown.length) return null
-                    return (
-                      <div
-                        key={title}
-                        className={`vocabulary-list${title ? ' has-title' : ''}`}
-                      >
-                        {title && <h5>{title}</h5>}
-                        {shown.map(renderVocabulary)}
-                      </div>
-                    )
-                  })
-                : getFilteredQuestions().map((question) =>
+              {isVocabulary ? (
+                groupWords(
+                  sortWords(vocabulary, bankSort, shuffledWords),
+                  bankGroup,
+                ).map(({ title, words }) => {
+                  // 搜尋時只留下有符合單字的組，組名不變
+                  const shown = words.filter(matchesSearch)
+                  if (!shown.length) return null
+                  return (
+                    <div
+                      key={title}
+                      className={`vocabulary-list${title ? ' has-title' : ''}`}
+                    >
+                      {title && <h5>{title}</h5>}
+                      {shown.map(renderVocabulary)}
+                    </div>
+                  )
+                })
+              ) : (
+                <div className="bank-questions">
+                  {getFilteredQuestions().map((question) =>
                     renderQuestionContent(question),
                   )}
+                </div>
+              )}
             </div>
 
             {/* 單字題庫的檢視方式：點了立刻生效，背後的列表跟著變 */}
