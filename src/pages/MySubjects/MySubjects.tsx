@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
-import SlideLink from '@/components/SlideLink/SlideLink'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import { findSubject, subjects } from '@/data/subjects'
+import { sectionSubjects } from '@/data/subject-groups'
 import {
   archiveSubject,
   enrollSubject,
@@ -15,17 +15,28 @@ import { useHistoryStore } from '@/data/historyStore'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { showConfirm } from '@/utils/dialog'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import './MySubjects.scss'
 
 type Tab = 'mine' | 'catalog'
 
+// 打開這頁的頁面（測驗、練習、題庫、設定），關閉或切換題庫後回去。
+// 存在模組裡：從這頁點進題庫再關掉回來時，網址的 state 已經換成題庫頁的，仍記得最初從哪裡打開
+let openedFrom: string | undefined
+
 /**
  * [page] MySubjects
  * 獨立的「我的題庫」管理與探索題庫頁面：切換、封存（保留紀錄）、加入／解除封存
+ * 同題庫、紀錄詳情頁：從底部滑入，右上角關閉或在最上面往下拉，回到打開它的頁面
  */
 function MySubjects(): React.ReactElement {
   const [searchParams] = useSearchParams()
   const slideTo = useSlideNavigate()
+  const pageRef = useRef<HTMLDivElement>(null)
+  const from = (useLocation().state as { from?: string } | null)?.from
+  useEffect(() => {
+    if (from) openedFrom = from
+  }, [from])
   const enrollment = useEnrollment()
   const mastery = useMastery()
   const history = useHistoryStore()
@@ -49,17 +60,16 @@ function MySubjects(): React.ReactElement {
     [enrollment.enrolled],
   )
   const allSubjects = useMemo(() => Object.values(subjects), [])
-  const standardSubjects = useMemo(
-    () => allSubjects.filter((s) => s.group !== 'pvqc'),
-    [allSubjects],
-  )
-  const pvqcSubjects = useMemo(
-    () => allSubjects.filter((s) => s.group === 'pvqc'),
-    [allSubjects],
-  )
 
-  const backTo = enrollment.enrolled.length === 0 ? '/' : '/practice'
-  const backLabel = enrollment.enrolled.length === 0 ? '首頁 /' : '練習 /'
+  // 沒有題庫時，測驗、練習、題庫頁都不能用，回首頁
+  const handleClose = (): void =>
+    slideTo(
+      enrollment.enrolled.length === 0
+        ? '/'
+        : (from ?? openedFrom ?? '/practice'),
+      'down',
+    )
+  useSwipeToClose(pageRef, handleClose)
 
   const handleArchive = async (
     subjectId: string,
@@ -103,17 +113,17 @@ function MySubjects(): React.ReactElement {
 
   const handleSwitch = (subjectId: string): void => {
     setActiveSubject(subjectId)
-    slideTo('/practice', 'pop')
+    handleClose()
   }
 
   // 探索題庫只列還沒加入的題庫：加入過的在「進行中」
-  const catalogStandard = standardSubjects.filter((s) => !enrolledSet.has(s.id))
-  const catalogPvqc = pvqcSubjects.filter((s) => !enrolledSet.has(s.id))
+  const catalogSections = sectionSubjects(
+    allSubjects.filter((s) => !enrolledSet.has(s.id)),
+  )
 
   const renderCatalogGroup = (title: string, list: typeof allSubjects) => {
-    if (list.length === 0) return null
     return (
-      <section className="my-subjects-group has-title">
+      <section key={title} className="my-subjects-group has-title">
         <h5>{title}</h5>
         {list.map((subject) => {
           const isArchived =
@@ -123,7 +133,16 @@ function MySubjects(): React.ReactElement {
 
           return (
             <div key={subject.id} className="my-subject-row">
-              <div className="my-subject-info">
+              {/* 點題庫先看題目；關閉題庫頁時回到探索題庫 */}
+              <button
+                type="button"
+                className="my-subject-info clickable"
+                onClick={() =>
+                  slideTo(`/bank/${subject.id}`, 'up', {
+                    state: { from: '/subjects?tab=catalog' },
+                  })
+                }
+              >
                 <div className="my-subject-title-row">
                   <strong>{subject.name}</strong>
                   {isArchived && (
@@ -136,13 +155,19 @@ function MySubjects(): React.ReactElement {
                     ? ' · PVQC 單字'
                     : ''}
                 </span>
+                {/* 補充說明（等級、廠商系統…）：同名的模組靠這行分辨 */}
+                {subject.details && (
+                  <span className="my-subject-meta">
+                    {subject.details.join(' · ')}
+                  </span>
+                )}
                 {itemMastery && (
                   <div className="my-subject-mastery">
                     <MasteryBar percent={masteryPercent(itemMastery)} />
                     <MasteryPercent percent={masteryPercent(itemMastery)} />
                   </div>
                 )}
-              </div>
+              </button>
 
               <div className="my-subject-actions">
                 <button
@@ -161,14 +186,19 @@ function MySubjects(): React.ReactElement {
   }
 
   return (
-    <div className="page my-subjects-page">
+    <div className="page my-subjects-page" ref={pageRef}>
+      <button
+        type="button"
+        className="close-btn"
+        aria-label="關閉"
+        onClick={handleClose}
+      >
+        <span className="material-symbols-rounded" aria-hidden="true">
+          close
+        </span>
+      </button>
       <div className="page-container">
-        <h1>
-          <SlideLink direction="pop" className="pre-path no-style" to={backTo}>
-            {backLabel}
-          </SlideLink>{' '}
-          我的題庫
-        </h1>
+        <h1>我的題庫</h1>
 
         <SegmentedControl
           className="my-subjects-switch"
@@ -234,6 +264,11 @@ function MySubjects(): React.ReactElement {
                           <span className="my-subject-meta">
                             {subject.questions.length} 題
                           </span>
+                          {subject.details && (
+                            <span className="my-subject-meta">
+                              {subject.details.join(' · ')}
+                            </span>
+                          )}
                           {itemMastery && (
                             <div className="my-subject-mastery">
                               <MasteryBar
@@ -277,15 +312,14 @@ function MySubjects(): React.ReactElement {
           </div>
         ) : (
           <div className="my-subjects-section">
-            {catalogStandard.length + catalogPvqc.length === 0 ? (
+            {catalogSections.length === 0 ? (
               <div className="my-subjects-empty">
                 <p>所有題庫都已加入。</p>
               </div>
             ) : (
-              <>
-                {renderCatalogGroup('課程與證照', catalogStandard)}
-                {renderCatalogGroup('PVQC 專業英文詞彙', catalogPvqc)}
-              </>
+              catalogSections.map((section) =>
+                renderCatalogGroup(section.title, section.subjects),
+              )
             )}
           </div>
         )}

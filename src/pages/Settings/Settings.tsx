@@ -391,7 +391,9 @@ function Settings(): React.ReactElement {
             <button
               type="button"
               className="settings-list-group-item action"
-              onClick={() => slideTo('/subjects')}
+              onClick={() =>
+                slideTo('/subjects', 'up', { state: { from: '/settings' } })
+              }
             >
               <p>
                 <span

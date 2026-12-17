@@ -1,4 +1,5 @@
 import type { HistoryRecord } from '@/types'
+import { findSubject } from '@/data/subjects'
 import type { FlowMode } from '@/types/quiz-flows'
 
 /** 練習的紀錄（錯題複習、隨手練）放在練習頁，其餘放在測驗頁。 */
@@ -25,3 +26,9 @@ export function recordModeLabel(record: HistoryRecord): string {
           ? 'PVQC 自訂'
           : '標準'
 }
+
+/** 紀錄的題庫名稱：用 id 找目前題庫的名稱（改名後舊紀錄也跟著變），找不到才用紀錄裡存的 */
+export const recordSubjectName = (record: HistoryRecord): string =>
+  findSubject(record.subject?.id ?? '')?.name ||
+  record.subject?.name ||
+  '未知測驗'

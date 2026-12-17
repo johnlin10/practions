@@ -34,6 +34,7 @@ import { AnswerRecord } from '../../../types/answers'
 // data
 import { findSubject } from '../../../data/subjects'
 import { showAlert } from '../../../utils/dialog'
+import { recordSubjectName } from '../meta'
 
 // interfaces
 interface AnalyzedQuestion {
@@ -698,7 +699,7 @@ function SingleHistory(): React.ReactElement {
         </button>
 
         <div className="single-history-header">
-          <h2>{record.subject?.name || '未知測驗'}</h2>
+          <h2>{recordSubjectName(record)}</h2>
           <p className="meta">
             {flowModeLabel} · #
             {new Date(record.date)

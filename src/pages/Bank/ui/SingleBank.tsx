@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import '../Bank.scss'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
@@ -72,6 +72,8 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   const enrollment = useEnrollment()
   // 導航
   const navigate = useNavigate()
+  // 從哪一頁點進來（如探索題庫），關閉時回去
+  const closeTo = (useLocation().state as { from?: string } | null)?.from
   const slideTo = useSlideNavigate()
   // 整頁，往下拉關閉時跟著手指移動
   const pageRef = useRef<HTMLDivElement>(null)
@@ -373,7 +375,9 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
    */
   const handleClose = (): void => {
     if (embedded) return
-    if (enrollment.enrolled.length > 0) slideTo('/bank', 'down')
+    // 從探索題庫等頁面點進來時，關閉後回到原本的頁面
+    if (closeTo) slideTo(closeTo, 'down')
+    else if (enrollment.enrolled.length > 0) slideTo('/bank', 'down')
     else slideTo('/', 'down')
   }
 
@@ -533,20 +537,6 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
           </h2>
         )}
 
-        {/* 直連未加入的題庫：標題下方提示並可加入 */}
-        {!embedded && !isEnrolled && (
-          <div className="bank-preview-banner">
-            <span>{isArchived ? '這個題庫已封存' : '尚未加入我的題庫'}</span>
-            <button
-              type="button"
-              className="bank-preview-join-btn"
-              onClick={handleJoinFromDirect}
-            >
-              {isArchived ? '解除封存並加入' : '加入我的題庫'}
-            </button>
-          </div>
-        )}
-
         {/* 如果被鎖定，顯示鎖定訊息 */}
         {isLocked ? (
           <div className="locked-message">
@@ -603,8 +593,13 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
             {/* 題目列表 */}
             <div className="questions-list">
               {/* 來源署名：放在列表裡，跟著題目捲動 */}
-              {subject.source && (
-                <p className="bank-source">{subject.source}</p>
+              {(subject.source || subject.details) && (
+                <div className="bank-source">
+                  {subject.source && <p>{subject.source}</p>}
+                  {subject.details?.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
               )}
               {isVocabulary ? (
                 groupWords(
@@ -696,6 +691,22 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
               )}
             </Modal>
           </>
+        )}
+
+        {/* 直連未加入的題庫：固定在頁面底部提示並可加入 */}
+        {!embedded && !isEnrolled && (
+          <div className="bank-preview-dock">
+            <div className="bank-preview-banner">
+              <span>{isArchived ? '這個題庫已封存' : '尚未加入我的題庫'}</span>
+              <button
+                type="button"
+                className="bank-preview-join-btn"
+                onClick={handleJoinFromDirect}
+              >
+                {isArchived ? '解除封存並加入' : '加入我的題庫'}
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

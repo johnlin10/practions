@@ -2,7 +2,7 @@ import React from 'react'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { reviewSummary } from '@/data/wrongQuestions'
 import type { HistoryRecord } from '@/types'
-import { flowModeOf, recordModeLabel } from '../meta'
+import { flowModeOf, recordModeLabel, recordSubjectName } from '../meta'
 import '../History.scss'
 
 /**
@@ -34,7 +34,7 @@ function HistoryItem({
       state={from ? { from } : undefined}
     >
       <div className="history-info">
-        <p className="history-subject">{record.subject?.name || '未知測驗'}</p>
+        <p className="history-subject">{recordSubjectName(record)}</p>
         <p>
           <span
             className={
@@ -73,7 +73,7 @@ function HistoryItem({
             </>
           )}
         </p>
-        <p className="correct-rate">
+        <p className={`correct-rate${flowMode === 'review' ? ' review' : ''}`}>
           {review ? (
             <>
               {review.first + review.retry}

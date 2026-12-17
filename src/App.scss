@@ -191,7 +191,8 @@ html[data-nav='down']::view-transition-old(root) {
 
 // 題庫頁、測驗紀錄在最上面往下拉會關閉（useSwipeToClose），關掉 Safari 的下拉重新整理與回彈，才不會同時觸發
 html:has(.single-bank),
-html:has(.single-history) {
+html:has(.single-history),
+html:has(.my-subjects-page) {
   overscroll-behavior-y: none;
 }
 
@@ -203,7 +204,8 @@ html.sheet-swipe-closing::view-transition-old(root) {
 // 往下拉的時候，頁面上緣加一條邊線，看得出整頁被拉下來
 // 用 outline 才有完整的圓角邊線，左右兩邊在畫面外，看到的只有上緣
 .single-bank.swiping,
-.single-history.swiping {
+.single-history.swiping,
+.my-subjects-page.swiping {
   outline: 2px solid var(--border-color);
 }
 
@@ -212,7 +214,8 @@ html.sheet-swipe-closing::view-transition-old(root) {
 $sheet-edge: 120px;
 
 .single-bank,
-.single-history {
+.single-history,
+.my-subjects-page {
   &::before {
     content: '';
     view-transition-name: sheet-edge;

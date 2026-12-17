@@ -99,6 +99,11 @@ h1.history-title {
           -ms-transform: translateY(-50%);
           -o-transform: translateY(-50%);
 
+          // 錯題複習用橘色，同紀錄類型標籤
+          &.review {
+            color: var(--review-color);
+          }
+
           > .correct-total {
             margin-left: 2px;
             font-size: 1.1rem;

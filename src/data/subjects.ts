@@ -22,6 +22,7 @@ export interface Subject {
   group?: SubjectGroupId // 所屬題組（見 data/subject-groups.ts）
   hiddenQuestionIds?: string[] // 暫時下架的題號（題目保留在題庫裡，只是不出現）
   source?: string // 題庫來源署名，顯示在題庫頁第一題上方（如「由 XXX 老師提供」）
+  details?: string[] // 補充說明，每行一項，顯示在來源署名下方（如「廠商系統：…」）
   questions: Question[]
 }
 
@@ -82,6 +83,7 @@ export function convertToSubjectConfig(subject: Subject): SubjectConfig {
     lockTime: subject.lockTime,
     group: subject.group,
     source: subject.source,
+    details: subject.details,
     questions: withSameMeaning(
       subject.questions.filter(
         (q) => !subject.hiddenQuestionIds?.includes(q.id),
@@ -108,13 +110,15 @@ const withSameMeaning = (questions: Question[]): Question[] => {
 const rawSubjects: Subjects = {
   erp_distribution: {
     id: 'erp_distribution',
-    name: '企業資源規劃 ERP',
+    name: 'ERP 配銷模組',
     quizType: 'once_choice',
     quizOpen: true,
     questionCount: 50,
     timeLimit: 60,
     secondsPerQuestion: 72,
+    group: 'erp',
     source: '由許兆惠老師提供',
+    details: ['廠商系統：鼎新電腦系統 GP 4.X 版'],
     questions: [
       {
         type: 'single_choice',
@@ -1022,7 +1026,8 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '108',
-        question: '採購變更流程？\na. 存檔\nb. 新增\nc. 輸入採購單別\nd. 輸入品項\ne. 確認',
+        question:
+          '採購變更流程？\na. 存檔\nb. 新增\nc. 輸入採購單別\nd. 輸入品項\ne. 確認',
         options: ['bacde', 'bcdea', 'abcde', 'bcdae'],
         correctIndex: 3,
       },
@@ -6922,6 +6927,751 @@ const rawSubjects: Subjects = {
           '考量企業部門需求',
           '考量企業的產業特性',
           '考量企業同產品線問題',
+        ],
+        correctIndex: 3,
+      },
+    ],
+  },
+  erp_manufacturing: {
+    id: 'erp_manufacturing',
+    name: 'ERP 生管製造模組',
+    group: 'erp',
+    quizType: 'once_choice',
+    quizOpen: true,
+    questionCount: 50,
+    timeLimit: 60,
+    secondsPerQuestion: 72,
+    source: '取自中華企業資源規劃學會參考題（A012）',
+    details: ['等級：中級', '廠商系統：鼎新電腦系統 GP 4.X 版'],
+    questions: [
+      {
+        type: 'single_choice',
+        id: '1',
+        question: 'ERP 的全名為何？',
+        options: [
+          'Extend Requirement Plan',
+          'Enterprise Requirement Plan',
+          'Enterprise Resource Planning',
+          'Enterprise Resource Plan',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '2',
+        question: '以下哪一個 ERP 模組與業務部門的職能關聯性較低？',
+        options: [
+          '訂單管理系統',
+          '銷售分析系統',
+          '批次需求計劃系統',
+          '應收管理系統',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '3',
+        question:
+          '在 WF ERP 系統的程式及資料處理架構中，Client 端及 APP Sever 間是透過什麼程式做連結？',
+        options: ['MIDAS Socket', 'BDE', '工作佇列員', 'DB Sever'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '4',
+        question: '下列哪種作業不會由派班中心處理？',
+        options: ['報表', '批次作業', '單據建立作業', '文字檔報表'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '5',
+        question:
+          '在 WF ERP 系統中，資料欄位呈現孔雀綠色（如下圖），那麼其顏色意義為何？',
+        options: [
+          '新增狀態時，離開該欄位後就不可修改',
+          '資料存檔後就不可修改',
+          '資料確認後就不可修改',
+          '資料存檔後若有權限仍可修改',
+        ],
+        images: ['erp-mfg-5.png'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '6',
+        question: '系統預設之最高使用權限者帳號是？',
+        options: ['DSC', 'dsc', 'DS', 'ds'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '7',
+        question: '『鍵值(KEY)』的欄位在 WF ERP 系統的作業下列說明何者為非？',
+        options: [
+          '孔雀綠色',
+          '存檔後仍可修改',
+          '存檔時不可以空白',
+          '此欄位不可以重覆',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '8',
+        question:
+          '若要查詢某一個「備註」性質欄位，為「南」字開頭，最適合選擇的「條件式」為何？',
+        options: ['=', '>=', '%Like', 'Like%'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '9',
+        question:
+          '在 WF ERP 系統裡，設定查詢的條件式「like」用法，以下何者有誤？',
+        options: [
+          '「%like」為查詢「開頭是」',
+          '「%like%」為查詢「包含」',
+          '「like%」為查詢「開頭是」',
+          '「%like」為查詢「結尾是」',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '10',
+        question:
+          '在 WF ERP 系統裡，若要查詢該作業之線上說明文件，可使用下列哪一個功能鍵？',
+        options: ['F1', 'F2', 'F5', 'F12'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '11',
+        question:
+          '在 WF ERP 系統中，若要新增一張採購單據，可按下哪一功能鍵視同為新增？',
+        options: ['F1', 'F2', 'F3', 'F5'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '12',
+        question: '以下何者不是工作佇列的處理狀態？',
+        options: ['等待中', '產生中', '已完成', '鎖定中'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '13',
+        question: '當報表工作佇列的處理狀態是何種狀況才可以開啟報表？',
+        options: ['處理中', '已完成', '等待中', '有問題'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '14',
+        question: '調整報表寬度時，WF ERP 系統會出現何種顏色的直線表示？',
+        options: ['紅色', '藍色', '綠色', '黃色'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '15',
+        question: 'WF ERP 系統報表轉出的檔案類型，下列何者不是？',
+        options: ['EXCEL 檔', '文字檔', 'Power Point 檔', 'HTML 格式'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '16',
+        question: '有關 WF ERP 系統使用者，登錄密碼管理的描述何者為非？',
+        options: [
+          '密碼長度可以統一規定',
+          '超級使用者也看不到使用者的密碼',
+          '密碼輸入時進行轉換看不到的明碼',
+          '資訊中心人員可以查詢得到密碼',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '17',
+        question:
+          '使用者在使用手冊裡，查看得到系統有某建立作業、畫面說明，但是在系統中卻無法執行該作業，原因可能是？',
+        options: [
+          '按 F1 鍵把執行的權限加上去就可以了',
+          '未給予執行權限，所以無法執行',
+          '按 F1 鍵把隱藏的作業叫出來就可以',
+          '使用者的功能鍵安裝的不完全',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '18',
+        question: '有關 WF ERP 系統的「廠別資料建立」，以下描述何者有誤？',
+        options: [
+          '至少要建立一筆廠別資料',
+          'ERP 日常異動單據都要指定進出貨、生產廠別代號',
+          '若無工廠的企業可以不用建立廠別資料',
+          '後續可依廠別資料作為報表統計之篩選條件',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '19',
+        question:
+          '憑證、報表常用的備註事項及簽核程序，可以先在那一支作業建立後以便後續使用？',
+        options: [
+          '程式註記/簽核建立',
+          '註記/簽核資料建立作業',
+          '常用片語建立作業',
+          '行事曆建立作業',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '20',
+        question:
+          '關於 WF ERP 系統之基本資料「付款條件建立作業」，以下描述何者為是？',
+        options: [
+          '採購/託工類主要用於銷/退貨及結帳單據',
+          '銷售類主要用於進退貨單及應付憑單',
+          '在異動單據上指定付款條件，有助於企業資金預估管理',
+          '付款條件只能建立一次',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '21',
+        question:
+          '「批次需求計劃系統」只計算【納入可用量】的倉庫庫存量，請問可在哪項作業中設定？',
+        options: [
+          '廠別資料建立作業',
+          '品號資料建立作業',
+          '生產線資料建立作業',
+          '庫別資料建立作業',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '22',
+        question:
+          '「行事曆建立作業」中哪一種行業別的【行事曆】，才能作為「批次需求計劃」展算時所參考的行事曆？',
+        options: ['銀行', '工廠', '政府', '刷卡班別'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '23',
+        question: '關於標準製程的作業流程，下列何種順序是正確的？',
+        options: [
+          '於「品號資料建立作業」建好標準途程→於「產品途程資料建立作業」指定產出品號之標準途程→執行「製令製程自動產生作業」產生製令之標準途程',
+          '於「產品途程資料建立作業」建好標準途程→於「品號資料建立作業」指定產出品號之標準途程→執行「製令製程自動產生作業」產生製令之標準途程',
+          '於「BOM 用量資料建立作業」建好標準途程→於「產品途程資料建立作業」指定產出品號之標準途程→執行「製令製程自動產生作業」產生製令之標準途程',
+          '於「BOM 用量資料建立作業」建好標準途程→於「品號資料建立作業」指定產出品號之標準途程→執行「製令製程自動產生作業」產生製令之標準途程',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '24',
+        question: '下列哪一選項不在製令/託外管理系統的單據性質設定作業裡？',
+        options: ['控制缺領', '控制超入', '核對製令', '自動扣料'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '25',
+        question:
+          '在執行「料件用量資料複製作業」時，【輸入新主件品號】必須符合下列哪項條件？',
+        options: [
+          '新主件品號必須存在於產品結構管理系統的「BOM 用量資料建立作業」中',
+          '新主件品號必須存在於庫存管理系統的「品號資料建立作業」中',
+          '新主件品號必須存在於庫存管理系統的「品號資料建立作業」中，且有庫存數量及成本',
+          '新主件品號必須為 P 件',
+        ],
+        images: ['erp-mfg-25.png'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '26',
+        question: '請問「BOM」的全名是？',
+        options: [
+          'Bill Of Material',
+          'Bill Of Management',
+          'Bill Of Money',
+          'Bill Of Manufacture',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '27',
+        question:
+          '原子筆 A1 在『第 3 階』用到元件 E，而原子筆 A2 則在『第 2 階』用到元件 E，那麼 E 的低階碼應是？',
+        options: ['01', '02', '03', '00'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '28',
+        question: '關於「Y：虛設料件」的說明，下列敘述何者錯誤？',
+        options: [
+          '將產品結構資料清晰化、模組化，以降低資料量及增加輸入效率。',
+          '進行「物料需求計劃」展算時，不會計算【虛設料件】的用量。',
+          '輸入「領料單」時，不會領用【虛設料件】',
+          '虛設料件，有數量無成本。',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '29',
+        question: '「BOM 用量資料建立作業」與下列哪一個基本資料關聯度最低？',
+        options: [
+          '品號資料建立作業',
+          '庫別資料建立作業',
+          '單據性質設定作業',
+          '製程代號建立作業',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '30',
+        question:
+          '在「BOM 用量資料建立作業」中，如果在單身新增第一筆用料明細時，序號會出現幾號？',
+        options: ['0000', '0001', '0005', '0010'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '31',
+        question:
+          '如果「BOM 用量資料建立作業」中的【製程代號】不需要輸入資料，請問可以輸入以下哪一種符號表示不需要輸入資料？',
+        options: ['「####」', '「****」', '「!!!!」', '「////」'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '32',
+        question: '關於 BOM 之「生效日期、失效日期」說明，下列敘述何者錯誤？',
+        options: [
+          '生效日指該元件對主件之生效日期',
+          '設定的失效日必須大於生效日',
+          '若不設定「生效日期」及「失效日期」，表示此料件永久失效。',
+          '可執行「工程變更」修改元件之生、失效日期。',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '33',
+        question:
+          '因製程關係，需要在不同時段進行料件領用，我們可以將領用時段規劃在 BOM 用量資料哪一個欄位裡？',
+        options: ['組成用量', '底數', '損耗率', '投料時距'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '34',
+        question:
+          '若標準生產 1 個成品 A 需用 1 個元件 C，依據實際生產狀況，每製造 100 個成品 A 需使用 105 個元件 C，該如何將此資訊反映在 BOM 材料用量資料裡？',
+        options: [
+          '組成用量=1、底數=5、損耗率 0',
+          '組成用量=5、底數=1、損耗率 5%',
+          '組成用量=1、底數=1、損耗率 5%',
+          '組成用量=1、底數=1、損耗率 1%',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '35',
+        question:
+          '假設新產品與舊產品的用料結構差異，只在用量上有差別，那麼我們可以執行哪一支作業來節省 BOM 建立的時間？',
+        options: [
+          'BOM 用量資料建立',
+          '料件用量資料複製',
+          '低階碼計算更新',
+          'BOM 變更單',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '36',
+        question:
+          '只需要列印主件的【最終組成材料】用量資料的報表，下列哪張報表最適合？',
+        options: [
+          '單階材料用量清單。',
+          '多階材料用量清單。',
+          '尾階材料用量清單。',
+          '多階材料用途清單。',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '37',
+        question:
+          '有一組產品結構：A 是由 2 個 B、1 個 E 與 1 個 F 所組成， B 是由 1 個 C 與 3 個 D 所組成，F 是 1 個 G 所組成的；若以 A 的【單階材料用量清單】可查詢到的料號？',
+        options: ['BEF', 'BCDEFG', 'CDEF', 'CDEG'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '38',
+        question:
+          '元件的變更會同時影響多個成品或半成品資料，可利用下列哪一作業進行變更以節省人工輸入時間？',
+        options: [
+          '材料用量資料複製作業',
+          '元件整批修改作業',
+          '失效元件整批刪除作業',
+          '低階碼計算更新作業',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '39',
+        question: '下列何者不是「元件整批修改作業」可變更項目？',
+        options: ['元件新增', '元件複製', '元件刪除', '指定元件失效'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '40',
+        question:
+          '「製令/託外管理系統」中，有關「製造命令建立作業」單頭的【母製令】描述，何者為非？',
+        options: [
+          '新增時，預設母製令為該製令之編號',
+          '這是為了多階 BOM 生產時，能讓低階碼較大的半成品追溯生產來源',
+          '是生產計畫維護中，更新的計畫批號',
+          '後續有製令進度追蹤表可查詢',
+        ],
+        images: ['erp-mfg-40.png'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '41',
+        question: '下列何種單據會增加庫存的數量？',
+        options: ['製造命令', '領料單', '託外進貨單', '應付憑單'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '42',
+        question: '下列哪一個英文名詞不可代表「製造命令」？',
+        options: [
+          'Standard Operation Procedure',
+          'Manufacture Order',
+          'Job Order',
+          'Manufacturing Authorization',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '43',
+        question:
+          '製令變更單的「用料重計」方式，包含\n( 1 )依變更比率重計製令單身材料用量\n( 2 ) 依 BOM 展階及變更比率重計製令單身材料用量\n( 3 )依 BOM 展階重計製令單身材料用量？',
+        options: ['( 1 )( 2 )( 3 )', '( 2 )( 3 )', '( 1 )( 2 )', '( 1 )( 3 )'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '44',
+        question:
+          '資材單位在工單生產前，將材料備妥並交由廠內生產線以便開工生產，以上動作資材單位該在 ERP 系統如何記錄？',
+        options: [
+          '新增製造命令',
+          '新增託外進貨單',
+          '新增領料單',
+          '新增製造命令單',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '45',
+        question: '「領料單建立作業」中【領料方式】，以下何者為是？',
+        options: ['成套領料', '補足已領套數', '補足需領用量', '以上皆是'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '46',
+        question:
+          '某張製令預計生產 100PCS 的成品 A，需領用材料 B、C 及 D 各 100 PCS；\n第一次只需生產領用 30 套所需用量，但 C 料件庫存只剩 18 PCS，待 C 料補足庫存後的補領料單，該選擇何種「領用方式」？',
+        options: ['成套領料', '補足需領用量', '補足已領套數', '補足已生產量'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '47',
+        question:
+          '關於『報廢數量轉庫存異動單據產生作業』的【選擇庫別】、【輸入庫別】說明，下列敘述何者錯誤？',
+        options: [
+          '【選擇庫別】：生產入庫單或託外進貨單單身入庫的庫別',
+          '【輸入庫別】：產生的庫存異動單據庫別(為非存貨倉)',
+          '【輸入庫別】：只要是單據性質為 11.一般異動單據, 異動類別為 1.入庫的單別都可以',
+          '以上皆是',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '48',
+        question: '託外件驗退與退貨之差異的描述，下列何者有誤？',
+        options: [
+          '驗退：進料檢驗時發現不良，需退回廠商者',
+          '退貨：不影響庫存',
+          '退貨：驗收入庫之料件，事後發現品質不良需退回廠商',
+          '退貨：應付帳款減少',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '49',
+        question:
+          '當託外進貨單的日期大於託外製令單的【預計完工日】時，「託外進貨單建立作業」的哪個欄位會顯示打勾？',
+        options: ['不良碼', '逾期碼', '驗退碼', '結帳碼'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '50',
+        question: '關於「退料單建立作業」的說明，下列敘述何者錯誤？',
+        options: [
+          '製令若需要進行領退料管制，則領退料單應輸入製令資料。',
+          '製令指定完工前，必需先將剩餘料件退庫。',
+          '有製程不良品，以退料單入庫。',
+          '若有要退料者，餘料必須在當月份辦理退料。',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '51',
+        question:
+          '假設本公司與加工廠商 A 協議，若加工品驗收入庫後發現有不良者，可退回給加工廠商 A，並可減少對廠商之應付帳款，請問該在哪一支作業記錄退回的資料？',
+        options: [
+          '託外進貨單建立作業',
+          '託外驗退件退回作業',
+          '託外進貨單驗收作業',
+          '託外退貨單建立作業',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '52',
+        question:
+          '想要檢視已完工製令，但卻沒有領料的異常狀況時，可以查詢哪一張報表？',
+        options: [
+          '合併領料檢料表',
+          '未扣料製令明細表',
+          '產品生產明細表',
+          '料件領用明細表',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '53',
+        question:
+          '關於「批次需求計劃產生」中【已發放料件之補充方式】的《項目》，下列何者正確？',
+        options: ['不再補充', '重新補充', '補充差額', '以上皆是'],
+        images: ['erp-mfg-53.png'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '54',
+        question:
+          '執行「批次需求計劃產生」前，要先產生什麼報表來檢查【基本資料】是否皆已輸入？',
+        options: [
+          '品號廠商明細表',
+          '成本異常檢視表',
+          '生產計劃資料異常檢視表',
+          '品號基本資料清單',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '55',
+        question: '執行「批次需求計劃產生」時，可選擇計劃來源不包含下列何者？',
+        options: ['採購單', '客戶訂單', '製造命令單', '生產計劃'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '56',
+        question:
+          '執行「批次需求計劃產生」時，對於所需產生的計劃說明，下列敘述何者錯誤？',
+        options: [
+          '依品號屬性判斷生產或採購計劃之別',
+          '採購及生產計劃可以一次產生',
+          '產生採購計劃前，須先執行生產計劃',
+          '生產計劃產生前，須先執行採購計劃',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '57',
+        question:
+          '執行「批次需求計劃產生」時，所選的「補貨政策」應事先於哪一個基本資料設定？',
+        options: [
+          '庫別資料建立',
+          'BOM 材料用量資料建立作業',
+          '品號資料建立作業',
+          '單據性質設定作業',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '58',
+        question: 'LRP 系統的【十大量】，下列何者不是供給量？',
+        options: ['計劃採購量', '計劃領用量', '計劃生產量', '請拋採未確認量'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '59',
+        question: '「批次需求計劃系統」不會將哪一種「屬性」的品號納入計算？',
+        options: ['自製件', '託外加工件', '採購件', 'Feature 件'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '60',
+        question:
+          '某一訂單需採購件 A 共 1000 pcs，目前無任何可用量，假設 A 之「最低補量」為 1000 pcs，「補量倍量」為 36 pcs，請問應建議採購多少？',
+        options: ['1000 pcs', '1005 pcs', '1008 pcs', '1036 pcs'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '61',
+        question:
+          '某一採購件在 2/20 發放了毛需求 100 pcs 至採購單，在 2/21 毛需求更改為 110 pcs，若針對變更後的需求再執行一次 LRP 計劃，同時選擇「對於已發放料件之補充方式＝不再補充」，系統在 2/21 會建議採購多少數量？',
+        options: ['0 pcs', '10 pcs', '100 pcs', '110 pcs'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '62',
+        question:
+          '批次需求計劃系統中，關於計劃的「鎖定」說明，下列敘述何者錯誤？',
+        options: [
+          '可以在「批次生產計劃維護作業」中手動鎖定計劃資料。',
+          '可以執行「生產計劃鎖定作業」，整批鎖定計劃資料。',
+          '可以在「批次採購計劃維護作業」中手動鎖定計劃資料。',
+          '以上皆是',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '63',
+        question:
+          '執行「批次需求計劃產生」之後，可列印以下哪張報表查詢【採購計劃】資料？',
+        options: [
+          '批次採購計劃明細表',
+          '生產負荷明細表',
+          '品號供需明細表',
+          '批次生產計劃明細表',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '64',
+        question:
+          '要設定採購計劃發放為【請購單】或是【採購單】，請問要在下列哪項作業中設定？',
+        options: [
+          '批次計劃設定作業',
+          '基本參數設定作業',
+          '生管參數設定作業',
+          '製程參數設定作業',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '65',
+        question: '關於「製程管理系統」的【效益】，下列敘述何者錯誤？',
+        options: [
+          '管控【在製品】狀況。',
+          '管控【存貨/成品】庫存。',
+          '統計分析【機台稼動率】。',
+          '統計分析【人員效率】。',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '66',
+        question:
+          '請將下列項目排序構成「生產製程派工」流程，\n( 1 )製令製程建立\n( 2 )製造命令建立\n( 3 )生產製造需求\n( 4 )判斷需製程管理？',
+        options: [
+          '( 1 )( 2 )( 3 )( 4 )',
+          '( 2 )( 3 )( 4 )( 1 )',
+          '( 3 )( 2 )( 4 )( 1 )',
+          '( 3 )( 1 )( 4 )( 2 )',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '67',
+        question: '決定【製令製程】之前，必須先開立什麼單據？',
+        options: ['製造命令(工單)', '訂單', '採購單', '領料單'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '68',
+        question:
+          '假設我們要將台北生產線一課某一製程的完工品移轉到給加工廠商 A 進行下一道加工，請問應該以何種單據記錄上述事件？',
+        options: ['製程投料單', '製程移轉單', '製程入庫單', '製程報工單'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '69',
+        question:
+          '關於「製令製程建立作業」中【待轉數量】的說明，下列何者正確？',
+        options: [
+          '該道製程欲轉下道工序的數量',
+          '上一道工序移入的數量',
+          '同一工序轉撥其他生產線加工的數量',
+          '退回重工完成的數量',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '70',
+        question:
+          '下列哪一張報表可用來統計各生產線每日的生產狀況(人時、機時..等)？',
+        options: [
+          '製令製程生產狀況表',
+          '製令生產分析表',
+          '廠商託工預計進貨明細表',
+          '生產工時明細表',
         ],
         correctIndex: 3,
       },

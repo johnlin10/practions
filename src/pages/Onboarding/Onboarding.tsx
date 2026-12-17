@@ -9,6 +9,7 @@ import { useSearchParams } from 'react-router-dom'
 import Modal from '@/components/Modal/Modal'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { subjects, findSubject } from '@/data/subjects'
+import { sectionSubjects } from '@/data/subject-groups'
 import {
   completeOnboarding,
   setPendingOnboardingSelection,
@@ -146,12 +147,8 @@ function Onboarding(): React.ReactElement {
   }, [signedIn, enrollment.enrolled.length, slideTo])
 
   const allSubjects = useMemo(() => Object.values(subjects), [])
-  const standardSubjects = useMemo(
-    () => allSubjects.filter((s) => s.group !== 'pvqc'),
-    [allSubjects],
-  )
-  const pvqcSubjects = useMemo(
-    () => allSubjects.filter((s) => s.group === 'pvqc'),
+  const subjectSections = useMemo(
+    () => sectionSubjects(allSubjects),
     [allSubjects],
   )
 
@@ -221,9 +218,8 @@ function Onboarding(): React.ReactElement {
     title: string,
     list: typeof allSubjects,
   ): React.ReactElement | null => {
-    if (list.length === 0) return null
     return (
-      <section className="onboarding-group has-title">
+      <section key={title} className="onboarding-group has-title">
         <h5>{title}</h5>
         {list.map((subject) => {
           const isSelected = selected.includes(subject.id)
@@ -254,6 +250,12 @@ function Onboarding(): React.ReactElement {
                 <span className="onboarding-card-meta">
                   {subject.questions.length} 題 · {subjectTypeTag(subject.id)}
                 </span>
+                {/* 補充說明（等級、廠商系統…）：同名的模組靠這行分辨 */}
+                {subject.details && (
+                  <span className="onboarding-card-meta">
+                    {subject.details.join(' · ')}
+                  </span>
+                )}
               </div>
             </button>
           )
@@ -389,8 +391,9 @@ function Onboarding(): React.ReactElement {
 
             <ScrollArea>
               <div className="onboarding-groups">
-                {renderSubjectGroup('課程與證照', standardSubjects)}
-                {renderSubjectGroup('PVQC 專業英文詞彙', pvqcSubjects)}
+                {subjectSections.map((section) =>
+                  renderSubjectGroup(section.title, section.subjects),
+                )}
               </div>
             </ScrollArea>
 

@@ -13,7 +13,6 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    min-height: 28px;
     border-radius: 0;
 
     > .question-view-number {
@@ -36,17 +35,21 @@
       }
     }
 
+    // 狀態圖示比題號高 2px，上下各收 1px，不撐高這一列
     > .question-view-status {
-      margin-left: auto;
+      margin: -1px 0 -1px auto;
     }
 
+    // 按鈕 32px、圖示 20px：上下右各往外推 6px，圖示跟題號到卡片邊緣的距離才會跟兩側一樣是 12px，
+    // 這一列的高度也只由題號決定
     > .question-report-btn {
-      margin-right: -6px;
+      margin: -6px -6px -6px 0;
     }
   }
 
   > .question-view-text {
-    margin-top: 3px;
+    // 題號列不再被按鈕撐高，這裡補回原本跟題目之間的距離
+    margin-top: 9px;
     font-size: 1.05rem;
     line-height: 1.6;
     white-space: pre-line;

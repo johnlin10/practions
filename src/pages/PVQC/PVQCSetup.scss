@@ -205,8 +205,8 @@ $radius: 12px;
     top: calc(34px + 2.175rem);
   }
 
-  // 大型（撐滿全寬）切換鈕的層級：整層 0.55 透明度、捲動後才浮現；從標題分隔線（往上 12px）
-  // 平塗蓋住空隙與切換鈕，只在切換鈕底下 20px 用 _fade.scss 的曲線淡出
+  // 大型（撐滿全寬）切換鈕的層級：整層 0.8 透明度、捲動後才浮現；從標題分隔線（往上 12px）
+  // 平塗蓋住空隙與切換鈕，淡出段 40px：外緣停在切換鈕底下 20px，往上延伸 20px 到切換鈕後面
   // （小型、右側有空白的篩選器改用整段曲線，見 Bank.scss 搜尋區）
   &::before {
     content: '';
@@ -220,8 +220,8 @@ $radius: 12px;
     transform: translateX(-50%);
     background:
       linear-gradient(var(--background-color), var(--background-color)) top /
-        100% calc(100% - 20px) no-repeat,
-      fade.fade-gradient(var(--background-color)) bottom / 100% 20px no-repeat;
+        100% calc(100% - 40px) no-repeat,
+      fade.fade-gradient(var(--background-color)) bottom / 100% 40px no-repeat;
     opacity: 0;
     transition: opacity 0.22s ease;
     pointer-events: none;
@@ -320,7 +320,7 @@ $radius: 12px;
 
 // 捲動後才浮現（同一般頁面標題，data-scrolled 由 App.tsx 標記）
 html[data-scrolled='true'] .setup-mode-switch::before {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 .pvqc-embedded {

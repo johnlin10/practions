@@ -8,7 +8,7 @@ import { useQuizHistory } from '@/hooks/useQuizHistory'
 import { useHistoryReady } from '@/data/historyStore'
 import { useAuth } from '@/data/authStore'
 import { showConfirm } from '@/utils/dialog'
-import { isPracticeRecord, recordModeLabel } from './meta'
+import { isPracticeRecord, recordModeLabel, recordSubjectName } from './meta'
 import HistoryItem from './ui/HistoryItem'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useActiveSubject } from '@/data/enrollmentStore'
@@ -165,7 +165,7 @@ function History({
                             void confirmDelete(
                               event,
                               record.id,
-                              `${record.subject?.name || '未知測驗'} · ${modeLabel}`,
+                              `${recordSubjectName(record)} · ${modeLabel}`,
                             )
                           }
                         >

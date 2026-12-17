@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import Modal from '@/components/Modal/Modal'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
@@ -18,6 +19,7 @@ import './SubjectSwitcher.scss'
  */
 function SubjectSwitcher(): React.ReactElement | null {
   const slideTo = useSlideNavigate()
+  const { pathname } = useLocation()
   const enrollment = useEnrollment()
   const active = useActiveSubject()
   const mastery = useMastery()
@@ -68,7 +70,7 @@ function SubjectSwitcher(): React.ReactElement | null {
               type="button"
               onClick={() => {
                 setOpen(false)
-                slideTo('/subjects', 'up')
+                slideTo('/subjects', 'up', { state: { from: pathname } })
               }}
             >
               管理我的題庫
@@ -78,7 +80,9 @@ function SubjectSwitcher(): React.ReactElement | null {
               className="switcher-add-btn"
               onClick={() => {
                 setOpen(false)
-                slideTo('/subjects?tab=catalog', 'up')
+                slideTo('/subjects?tab=catalog', 'up', {
+                  state: { from: pathname },
+                })
               }}
             >
               ＋ 加入題庫

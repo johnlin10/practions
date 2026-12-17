@@ -386,10 +386,16 @@ span.lock-time {
       flex-direction: column;
       gap: 9px;
 
+      // 來源署名＋補充說明，每項一行
       .bank-source {
         padding-left: 9px; // 跟頁面標題對齊
         font-size: 0.8rem;
         color: var(--text-muted-color);
+        border-radius: 0;
+
+        p {
+          margin: 0;
+        }
       }
 
       // 一般題庫：一個列表，題目之間用分隔線（同測驗紀錄）
@@ -717,13 +723,43 @@ html[data-scrolled='true']
 }
 
 // 直連未加入的題庫：標題下方一列提示，不用色塊，只用 2px 外框（同全站卡片）
+// 放在列表最後並吸附在畫面底部，捲動時一直看得到
+// 漸層層放在外層：掛在卡片自己身上會蓋過卡片的背景與外框
+.bank-preview-dock {
+  z-index: 100;
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  margin-top: 12px;
+  border-radius: 0;
+
+  // 同 PVQC 設定頁的模式切換鈕（PVQCSetup.scss .setup-mode-switch）反過來：
+  // 從卡片往下平塗到螢幕底，淡出段 40px：外緣停在卡片上方 20px，往下延伸 20px 到卡片後面，整層 0.8 透明度
+  &::before {
+    content: '';
+    z-index: -1;
+    position: absolute;
+    top: -20px;
+    bottom: calc(-12px - env(safe-area-inset-bottom));
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background:
+      linear-gradient(var(--background-color), var(--background-color)) bottom /
+        100% calc(100% - 40px) no-repeat,
+      fade.fade-gradient(var(--background-color), to top) top / 100% 40px
+        no-repeat;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+}
+
 .bank-preview-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
   padding: 10px 10px 10px 14px;
+  background-color: var(--background-color);
   border: 2px solid var(--divider-color);
   border-radius: 12px;
   font-size: 0.9rem;

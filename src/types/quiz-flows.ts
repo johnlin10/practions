@@ -57,5 +57,6 @@ export interface SubjectConfig {
   lockTime?: string[]
   group?: SubjectGroupId // 所屬題組（見 data/subject-groups.ts）
   source?: string // 題庫來源署名
+  details?: string[] // 補充說明，每行一項（如證照、廠商系統）
   questions: Question[]
 }
