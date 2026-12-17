@@ -1,8 +1,9 @@
-// 只有當前題庫：隨手練與錯題複習合在同一張卡（同測驗頁 .single-quiz-card：2px 外框、16px 圓角），兩列之間 2px 分隔
-.practice-card {
+// 只有當前題庫：隨手練、錯題複習各自一個區塊，下方是最近練習（同測驗頁 .single-quiz-home 的間距）
+.practice-home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 24px;
-  border: 2px solid var(--divider-color);
-  border-radius: 16px;
 }
 
 // 每一列由上而下是標題、設定摘要、開始
@@ -11,11 +12,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px;
-  border-radius: 0; // 覆蓋全域 div 圓角，分隔線兩端才不會彎
-
-  & + & {
-    border-top: 2px solid var(--divider-color);
-  }
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
 
   p {
     margin: 0;

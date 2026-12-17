@@ -6,10 +6,10 @@ import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 // data
 import { useQuizHistory } from '@/hooks/useQuizHistory'
 import { useHistoryReady } from '@/data/historyStore'
-import { reviewSummary } from '@/data/wrongQuestions'
 import { useAuth } from '@/data/authStore'
 import { showConfirm } from '@/utils/dialog'
-import { isPracticeRecord } from './meta'
+import { isPracticeRecord, recordModeLabel } from './meta'
+import HistoryItem from './ui/HistoryItem'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useActiveSubject } from '@/data/enrollmentStore'
 import { findSubject } from '@/data/subjects'
@@ -138,11 +138,6 @@ function History({
               />
             )}
           </h1>
-          {activeSubject && (
-            <p>
-              僅顯示「{activeSubject.name}」的紀錄
-            </p>
-          )}
           <div className="history-list">
             {days.length > 0 ? (
               days.map(({ date, records }) => (
@@ -152,99 +147,17 @@ function History({
                 >
                   <h5>{date}</h5>
                   {records.map((record) => {
-                    const flowMode =
-                      record.flowMode ||
-                      (record.recordType === 'pvqc'
-                        ? 'pvqc_custom'
-                        : 'standard')
-                    const modeLabel =
-                      flowMode === 'review'
-                        ? '錯題複習'
-                        : flowMode === 'practice'
-                          ? '隨手練'
-                          : flowMode === 'pvqc_official'
-                            ? 'PVQC 官方'
-                            : flowMode === 'pvqc_custom'
-                              ? 'PVQC 自訂'
-                              : '標準'
-                    // 錯題複習、隨手練：顯示答對的題數（含再練答對），不顯示正確率
-                    const review = reviewSummary(record)
-                    // 官方模擬：顯示通過與否
-                    const officialPassed =
-                      flowMode === 'pvqc_official'
-                        ? record.results?.overallPassed
-                        : undefined
-
+                    const modeLabel = recordModeLabel(record)
                     return (
                       <div
                         key={record.id}
                         className="history-swipe"
                         onScroll={handleRowScroll}
                       >
-                        <SlideLink
-                          className="history-item no-style"
+                        <HistoryItem
+                          record={record}
                           to={`${base}/${record.id}`}
-                          direction="up"
-                        >
-                          <div className="history-info">
-                            <p className="history-subject">
-                              {record.subject?.name || '未知測驗'}
-                            </p>
-                            <p>
-                              <span
-                                className={
-                                  flowMode === 'review'
-                                    ? 'review-label'
-                                    : flowMode === 'practice'
-                                      ? 'practice-label'
-                                      : undefined
-                                }
-                              >
-                                {modeLabel}
-                              </span>{' '}
-                              · #
-                              {new Date(record.date)
-                                .toLocaleString('zh-TW', {
-                                  year: 'numeric',
-                                  month: '2-digit',
-                                  day: '2-digit',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                  second: '2-digit',
-                                  hour12: false,
-                                })
-                                .replace(/[/-]/g, '')
-                                .replace(/[\s:]/g, '')}
-                              {typeof officialPassed === 'boolean' && (
-                                <>
-                                  {' · '}
-                                  <span
-                                    className={`official-result ${
-                                      officialPassed ? 'passed' : 'failed'
-                                    }`}
-                                  >
-                                    {officialPassed ? '通過' : '未通過'}
-                                  </span>
-                                </>
-                              )}
-                            </p>
-                            <p className="correct-rate">
-                              {review ? (
-                                <>
-                                  {review.first + review.retry}
-                                  {/* 總題數是次要資訊，小字淡色 */}
-                                  <span className="correct-total">
-                                    /{review.total}
-                                  </span>
-                                </>
-                              ) : (
-                                record.results?.overallCorrectRate ||
-                                record.correctRate ||
-                                '0%'
-                              )}
-                            </p>
-                          </div>
-                        </SlideLink>
+                        />
                         <button
                           className="delete-btn"
                           aria-label="刪除這筆紀錄"

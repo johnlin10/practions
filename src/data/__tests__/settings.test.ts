@@ -11,11 +11,28 @@ describe('appSettingsSchema theme', () => {
   it('theme 不合法時退回跟隨系統，PVQC 設定保留', () => {
     const settings = appSettingsSchema.parse({ pvqc, theme: 'blue' })
     expect(settings.theme).toBe('system')
-    expect(settings.pvqc).toEqual(pvqc)
+    // 舊版沒有 autoTime：手動設的 5 分鐘不是 30 題的建議值（10 分鐘），保留手動
+    expect(settings.pvqc).toEqual({ ...pvqc, autoTime: false })
   })
 
   it('保留手動選擇的深淺色', () => {
     expect(appSettingsSchema.parse({ pvqc, theme: 'dark' }).theme).toBe('dark')
+  })
+})
+
+describe('appSettingsSchema pvqc.autoTime', () => {
+  it('舊版時間等於建議值時開啟自動建議', () => {
+    const pvqc = { defaultQuestionCount: 50, defaultTimePerStage: 10 }
+    expect(appSettingsSchema.parse({ pvqc }).pvqc.autoTime).toBe(true)
+  })
+
+  it('已經存過的開關照原樣保留', () => {
+    const pvqc = {
+      defaultQuestionCount: 30,
+      defaultTimePerStage: 5,
+      autoTime: true,
+    }
+    expect(appSettingsSchema.parse({ pvqc }).pvqc.autoTime).toBe(true)
   })
 })
 
@@ -27,7 +44,8 @@ describe('appSettingsSchema reviewLimit', () => {
     expect(settings.reviewLimit).toBe(15)
     expect(settings.sound).toBe(true)
     expect(settings.theme).toBe('dark')
-    expect(settings.pvqc).toEqual(pvqc)
+    // 舊版沒有 autoTime：手動設的 5 分鐘不是 30 題的建議值（10 分鐘），保留手動
+    expect(settings.pvqc).toEqual({ ...pvqc, autoTime: false })
   })
 
   it('不在 5～30、每次 5 題範圍內的題數退回 15 題', () => {

@@ -76,10 +76,13 @@ function SingleHistory(): React.ReactElement {
   const slideTo = useSlideNavigate()
   // 整頁，往下拉關閉時跟著手指移動
   const pageRef = useRef<HTMLDivElement>(null)
-  // 回到所在的紀錄列表（測驗頁或練習頁）
-  const base = useLocation().pathname.startsWith('/practice/')
-    ? '/practice/history'
-    : '/history'
+  // 回到打開這筆紀錄的頁面（測驗頁的最近測驗），否則回到所在的紀錄列表
+  const location = useLocation()
+  const base =
+    (location.state as { from?: string } | null)?.from ??
+    (location.pathname.startsWith('/practice/')
+      ? '/practice/history'
+      : '/history')
   // 歷史記錄
   const [record, setRecord] = useState<HistoryRecord | null>(null)
   // 是否只顯示錯誤題目

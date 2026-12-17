@@ -143,9 +143,20 @@ $radius: 12px;
       }
 
       > p {
+        display: flex;
+        flex-direction: column;
         color: var(--foreground-700);
         font-size: 0.95rem;
+
+        > small {
+          font-size: 0.75rem;
+          color: var(--text-muted-color);
+        }
       }
+    }
+
+    > label.config-row {
+      cursor: pointer;
     }
   }
 }

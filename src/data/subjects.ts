@@ -16,6 +16,8 @@ export interface Subject {
   // 混合題型：各題型抽幾題，不足 questionCount 的部分從其他題目隨機補滿
   composition?: QuizStageConfig['composition']
   timeLimit: number
+  // 每題預估幾秒：測驗頁調整題數時，用來建議測驗時間（見 utils/quiz-plan.ts）
+  secondsPerQuestion?: number
   lockTime?: string[]
   group?: SubjectGroupId // 所屬題組（見 data/subject-groups.ts）
   hiddenQuestionIds?: string[] // 暫時下架的題號（題目保留在題庫裡，只是不出現）
@@ -75,6 +77,7 @@ export function convertToSubjectConfig(subject: Subject): SubjectConfig {
     name: subject.name,
     baseQuestionType,
     flowConfig,
+    secondsPerQuestion: subject.secondsPerQuestion,
     quizOpen: subject.quizOpen,
     lockTime: subject.lockTime,
     group: subject.group,
@@ -110,6 +113,7 @@ const rawSubjects: Subjects = {
     quizOpen: true,
     questionCount: 50,
     timeLimit: 60,
+    secondsPerQuestion: 72,
     source: '由許兆惠老師提供',
     questions: [
       {
@@ -14556,6 +14560,7 @@ const rawSubjects: Subjects = {
     // 單選 35、多選 10、是非 5；題號：單選 1–、多選 201–、是非 301–
     composition: { single_choice: 35, multiple_choice: 10, true_false: 5 },
     timeLimit: 30,
+    secondsPerQuestion: 36,
     questions: [
       {
         type: 'single_choice',
@@ -16886,6 +16891,7 @@ const rawSubjects: Subjects = {
     quizOpen: true,
     questionCount: 50,
     timeLimit: 60,
+    secondsPerQuestion: 72,
     quizType: 'once_choice',
     source: '由多位熱心同學提供',
     questions: [
@@ -19408,6 +19414,7 @@ const rawSubjects: Subjects = {
     quizOpen: true,
     questionCount: 25,
     timeLimit: 25,
+    secondsPerQuestion: 60,
     lockTime: ['2024-11-17T09:15:00', '2024-11-17T11:05:00'],
     source: '由李瑞敏老師提供',
     questions: [

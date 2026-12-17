@@ -5,6 +5,7 @@ import './Practice.scss'
 // components
 import Stepper from '@/components/Stepper/Stepper'
 import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
+import RecentRecords from '@/pages/History/ui/RecentRecords'
 import Modal from '@/components/Modal/Modal'
 import Switch from '@/components/Switch/Switch'
 
@@ -103,8 +104,8 @@ function Practice(): React.ReactElement {
           </SlideLink>
         </h1>
 
-        {/* 只有當前題庫：隨手練與錯題複習合在同一張卡，上下兩列 */}
-        <section className="practice-card">
+        {/* 只有當前題庫：隨手練與錯題複習各自一個區塊，下方是最近練習 */}
+        <section className="practice-home">
           {locked ? (
             <div className="practice-section">
               <p className="practice-section-title">
@@ -114,7 +115,8 @@ function Practice(): React.ReactElement {
                 目前考試鎖定中
               </p>
               <p className="practice-locked-note">
-                為維護考試公平性，正式考試期間暫時無法練習「{subject.name}」。可點擊上方題庫名稱切換其他科目。
+                為維護考試公平性，正式考試期間暫時無法練習「{subject.name}
+                」。可點擊上方題庫名稱切換其他科目。
               </p>
             </div>
           ) : (
@@ -207,6 +209,7 @@ function Practice(): React.ReactElement {
               </div>
             </>
           )}
+          <RecentRecords subjectId={subject.id} scope="practice" />
         </section>
 
         <Modal

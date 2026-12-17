@@ -16,15 +16,26 @@ import {
   SPEECH_RATES,
   type SpeechRate,
 } from '@/types/settings'
+import { suggestPvqcMinutes } from '@/utils/quiz-plan'
 
-export const pvqcSettingsSchema = z.object({
-  defaultQuestionCount: z
-    .number()
-    .default(DEFAULT_SETTINGS.pvqc.defaultQuestionCount),
-  defaultTimePerStage: z
-    .number()
-    .default(DEFAULT_SETTINGS.pvqc.defaultTimePerStage),
-})
+export const pvqcSettingsSchema = z
+  .object({
+    defaultQuestionCount: z
+      .number()
+      .default(DEFAULT_SETTINGS.pvqc.defaultQuestionCount),
+    defaultTimePerStage: z
+      .number()
+      .default(DEFAULT_SETTINGS.pvqc.defaultTimePerStage),
+    autoTime: z.boolean().optional().catch(undefined),
+  })
+  // 舊版設定沒有 autoTime：時間跟建議值一樣才當作自動建議，手動調過的時間保留
+  .transform((pvqc) => ({
+    ...pvqc,
+    autoTime:
+      pvqc.autoTime ??
+      pvqc.defaultTimePerStage ===
+        suggestPvqcMinutes(pvqc.defaultQuestionCount),
+  }))
 
 export const appSettingsSchema = z.object({
   pvqc: pvqcSettingsSchema.default(DEFAULT_SETTINGS.pvqc),
@@ -37,6 +48,16 @@ export const appSettingsSchema = z.object({
     .max(REVIEW_LIMITS.max)
     .multipleOf(REVIEW_LIMITS.step)
     .catch(DEFAULT_SETTINGS.reviewLimit),
+  quizPlans: z
+    .record(
+      z.string(),
+      z.object({
+        count: z.number().int().positive(),
+        autoTime: z.boolean(),
+        minutes: z.number().int().positive(),
+      }),
+    )
+    .catch(DEFAULT_SETTINGS.quizPlans),
   practiceLimit: z
     .number()
     .int()

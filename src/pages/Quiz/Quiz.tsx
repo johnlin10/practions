@@ -14,13 +14,14 @@ import PVQCListenQuestion from './components/PVQCListenQuestion'
 import PVQCPronunciationQuestion from './components/PVQCPronunciationQuestion'
 import PVQCReadListenQuestion from './components/PVQCReadListenQuestion'
 import StandardQuestion from './components/StandardQuestion'
+import QuizStartCard from './components/QuizStartCard'
+import RecentRecords from '@/pages/History/ui/RecentRecords'
 import { OptionImage } from '../../components/QuestionImage/QuestionImage'
 
 // context
 import { useQuiz } from '../../context/QuizContext'
 
 // utils
-import { isSubjectLocked } from '../Bank/utils/bankHelpers'
 import {
   generatePVQCOptions,
   generatePVQCPronunciationOptions,
@@ -58,7 +59,7 @@ import {
   playRetryIntroSound,
   playStageNextSound,
 } from '../../utils/sound'
-import { isAutoSpeechMode, prepareQuizAudio } from '../../utils/quiz-audio'
+import { isAutoSpeechMode } from '../../utils/quiz-audio'
 import { QUIZ_MODES, needsCheckButton } from '../../types/quiz-modes'
 import {
   answerKey,
@@ -1552,67 +1553,10 @@ function Quiz(): React.ReactElement {
             {activeSubject.baseQuestionType === 'vocabulary' ? (
               <PVQCSetup embeddedSubjectId={activeSubject.id} />
             ) : (
-              (() => {
-                const totalQuestions = activeSubject.flowConfig.stages.reduce(
-                  (sum, stage) => sum + stage.questionCount,
-                  0,
-                )
-                const composition =
-                  activeSubject.flowConfig.stages[0]?.composition
-                const locked = isSubjectLocked(activeSubject)
-
-                return (
-                  <div className="single-quiz-home">
-                    <div className="single-quiz-card">
-                      <h2>{activeSubject.name}</h2>
-                      <div className="single-quiz-meta">
-                        <span>{totalQuestions} 題</span>
-                        <span>·</span>
-                        <span>
-                          {activeSubject.flowConfig.totalTimeLimit} 分鐘
-                        </span>
-                        <span>·</span>
-                        <span>題庫共 {activeSubject.questions.length} 題</span>
-                      </div>
-
-                      {composition && (
-                        <p className="single-quiz-composition">
-                          出題組成：
-                          {Object.entries(composition)
-                            .map(
-                              ([type, count]) =>
-                                `${QUESTION_TYPE_LABELS[type as keyof typeof QUESTION_TYPE_LABELS] ?? type} ${count} 題`,
-                            )
-                            .join('、')}
-                        </p>
-                      )}
-
-                      {locked ? (
-                        <p className="single-quiz-locked">
-                          此科目目前處於正式考試鎖定期間，暫時無法進行測驗。可點擊上方題庫名稱切換其他科目。
-                        </p>
-                      ) : (
-                        <button
-                          type="button"
-                          className="single-quiz-start-btn"
-                          onClick={() => {
-                            prepareQuizAudio(activeSubject)
-                            slideTo(`/quiz/${activeSubject.id}`, 'jump')
-                          }}
-                        >
-                          <span
-                            className="material-symbols-rounded fill"
-                            aria-hidden="true"
-                          >
-                            play_arrow
-                          </span>
-                          開始測驗
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                )
-              })()
+              <div className="single-quiz-home">
+                <QuizStartCard subject={activeSubject} />
+                <RecentRecords subjectId={activeSubject.id} scope="quiz" />
+              </div>
             )}
           </>
         )}

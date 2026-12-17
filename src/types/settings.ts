@@ -7,8 +7,10 @@
 export interface PVQCSettings {
   // 預設題目數量（每個階段）
   defaultQuestionCount: number
-  // 預設時間限制（每個階段，單位：分鐘）
+  // 預設時間限制（每個階段，單位：分鐘）；自動建議開著時不用，改照題數估計
   defaultTimePerStage: number
+  // 每個測驗時間依題數自動建議
+  autoTime: boolean
 }
 
 // 主題：跟隨系統（自動模式），或手動指定淺色 / 深色
@@ -31,6 +33,13 @@ export type BankMask = (typeof BANK_MASKS)[number]
 export type BankSort = (typeof BANK_SORTS)[number]
 export type BankGroup = (typeof BANK_GROUPS)[number]
 
+// 測驗頁的題數與時間：自動建議開著時時間跟著題數算，minutes 只在手動時使用
+export interface QuizPlan {
+  count: number
+  autoTime: boolean
+  minutes: number
+}
+
 // 通用設定介面
 export interface AppSettings {
   // PVQC 測驗設定
@@ -39,6 +48,8 @@ export interface AppSettings {
   theme: ThemeSetting
   // 錯題複習每次最多幾題
   reviewLimit: number
+  // 測驗頁各題庫調整過的題數與時間；沒調整過的題庫用題庫預設
+  quizPlans: Record<string, QuizPlan>
   // 隨手練每次幾題
   practiceLimit: number
   // 隨手練單字題庫時是否包含 Spelling（看中拼英）
@@ -84,9 +95,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   pvqc: {
     defaultQuestionCount: 50,
     defaultTimePerStage: 10,
+    autoTime: true,
   },
   theme: 'system',
   reviewLimit: 15,
+  quizPlans: {},
   practiceLimit: 20,
   practiceSpelling: false,
   practiceSubject: '',

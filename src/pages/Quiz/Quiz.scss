@@ -1385,33 +1385,61 @@ h1.quiz-to-history {
   }
 }
 
-// 單一題庫測驗主頁：區塊外觀與數值比照練習頁 .practice-section（16px 圓角、14px 內距、12px 間距），
-// 但不用淡色底；掌握度與開始按鈕直接照抄隨手練
+// 單一題庫測驗主頁：由上而下是設定列表、開始按鈕、正確率折線、最近測驗、全部紀錄的連結
 .single-quiz-home {
-  margin-top: 24px;
-}
-
-.single-quiz-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px;
-  border-radius: 16px;
-  border: 2px solid var(--divider-color);
+  margin-top: 24px;
+  border-radius: 0;
 
   p {
     margin: 0;
   }
 
-  h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--foreground-900);
+  // 題數、時間、自動建議、重置：同 PVQC 自訂測驗的設定列表，列與列之間 2px 分隔
+  > .quiz-plan-list {
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--divider-color);
+    border-radius: 12px;
+
+    > .quiz-plan-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 0; // 覆蓋全域 div 圓角，避免分隔線兩端彎曲
+
+      &:not(:last-child) {
+        border-bottom: 2px solid var(--divider-color);
+      }
+
+      > p {
+        display: flex;
+        flex-direction: column;
+        font-size: 0.95rem;
+        color: var(--foreground-700);
+
+        > small {
+          font-size: 0.75rem;
+          color: var(--text-muted-color);
+        }
+      }
+    }
+
+    > label.quiz-plan-option {
+      cursor: pointer;
+    }
+
+    // 鎖定時只有一段說明
+    > .single-quiz-locked {
+      padding: 12px;
+    }
   }
 
-  // 說明文字：不用灰底色塊，左緣對齊標題
-  .single-quiz-meta,
+  // 說明文字：不用灰底色塊，跟頁面標題一樣內縮 9px
   .single-quiz-composition,
   .single-quiz-locked {
     font-size: 0.9rem;
@@ -1419,16 +1447,12 @@ h1.quiz-to-history {
     color: var(--foreground-600);
   }
 
-  .single-quiz-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-variant-numeric: tabular-nums;
+  > .single-quiz-composition {
+    padding: 0 9px;
   }
 
   // 同 Practice.scss .practice-start-btn
-  .single-quiz-start-btn {
+  > .single-quiz-start-btn {
     gap: 6px;
     width: 100%;
     padding: 10px;
