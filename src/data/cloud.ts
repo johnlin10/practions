@@ -59,6 +59,7 @@ import {
   detachEnrollmentCloud,
   receiveEnrollment,
 } from './enrollmentStore'
+import { detachTourCloud, receiveTourSeen } from './tourStore'
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -163,6 +164,7 @@ export function start(): void {
       if (!redirecting) remove(STORAGE_KEYS.SIGNED_IN)
       detachCloud()
       detachEnrollmentCloud()
+      detachTourCloud()
       setAuthState({ status: 'guest' })
       return
     }
@@ -192,6 +194,12 @@ export function start(): void {
             (error) => console.warn('[cloud] 儲存 Spelling 設定失敗：', error),
           )
         })
+        // 看過 4.0 導覽：要在題庫清單之前，題庫清單到了就會判斷要不要出現導覽
+        receiveTourSeen(data?.tourV4, () => {
+          setDoc(profileDoc(user.uid), { tourV4: true }, { merge: true }).catch(
+            (error) => console.warn('[cloud] 儲存導覽紀錄失敗：', error),
+          )
+        })
         // 已加入的題庫與當前題庫：合併寫入，不動到暱稱與 Spelling
         receiveEnrollment(data?.enrollment, (enrollment) => {
           setDoc(profileDoc(user.uid), { enrollment }, { merge: true }).catch(
@@ -203,6 +211,7 @@ export function start(): void {
         // 讀取失敗（例如規則尚未部署）時不影響測驗紀錄同步，維持 Google 顯示名稱
         console.warn('[cloud] 讀取個人資料失敗：', error)
         detachEnrollmentCloud()
+        detachTourCloud()
       },
     )
 

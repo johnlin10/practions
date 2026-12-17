@@ -18,6 +18,7 @@ import {
 } from '@/utils/theme'
 import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
+import { replayTour } from '@/data/tourStore'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
 import { openFeedback } from '@/utils/feedbackModal'
@@ -83,7 +84,10 @@ function Settings(): React.ReactElement {
   const enrollment = useEnrollment()
 
   const subjectRecordCounts = (() => {
-    const counts = new Map<string, { id: string; name: string; count: number }>()
+    const counts = new Map<
+      string,
+      { id: string; name: string; count: number }
+    >()
     for (const record of history) {
       const resolved = findSubject(record.subject?.id ?? '')
       const id = resolved?.id ?? record.subject?.id
@@ -498,10 +502,7 @@ function Settings(): React.ReactElement {
             onClose={() => setSubjectDeleteOpen(false)}
             title="清除單一題庫紀錄"
             actions={
-              <button
-                type="button"
-                onClick={() => setSubjectDeleteOpen(false)}
-              >
+              <button type="button" onClick={() => setSubjectDeleteOpen(false)}>
                 完成
               </button>
             }
@@ -511,29 +512,29 @@ function Settings(): React.ReactElement {
                 此處會永久刪除該題庫的所有測驗與練習紀錄（不同於「封存」只移出清單）。
               </p>
               <div className="settings-subject-delete-group">
-              {subjectRecordCounts.map(({ id, name, count }) => {
-                const isArchived = !enrollment.enrolled.includes(id)
-                return (
-                  <div key={id} className="settings-subject-delete-row">
-                    <div className="settings-subject-delete-info">
-                      <strong>
-                        {name}
-                        {isArchived ? '（已封存）' : ''}
-                      </strong>
-                      <span>{count} 筆紀錄</span>
+                {subjectRecordCounts.map(({ id, name, count }) => {
+                  const isArchived = !enrollment.enrolled.includes(id)
+                  return (
+                    <div key={id} className="settings-subject-delete-row">
+                      <div className="settings-subject-delete-info">
+                        <strong>
+                          {name}
+                          {isArchived ? '（已封存）' : ''}
+                        </strong>
+                        <span>{count} 筆紀錄</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="settings-subject-delete-btn"
+                        onClick={() =>
+                          void handleDeleteSubjectRecords(id, name, count)
+                        }
+                      >
+                        清除
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="settings-subject-delete-btn"
-                      onClick={() =>
-                        void handleDeleteSubjectRecords(id, name, count)
-                      }
-                    >
-                      清除
-                    </button>
-                  </div>
-                )
-              })}
+                  )
+                })}
               </div>
             </div>
           </Modal>
@@ -628,6 +629,30 @@ function Settings(): React.ReactElement {
                   school
                 </span>
                 Practions 如何幫你記住
+              </p>
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
+                chevron_right
+              </span>
+            </button>
+            <button
+              type="button"
+              className="settings-list-group-item action"
+              onClick={() => {
+                replayTour()
+                slideTo('/practice')
+              }}
+            >
+              <p>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  tour
+                </span>
+                重新觀看 4.0 新功能導覽
               </p>
               <span
                 className="material-symbols-rounded icon"

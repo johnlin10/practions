@@ -284,7 +284,11 @@ describe('個人檔案', () => {
       setDoc(alice(), { enrollment: '{"subjects":["ail"]}' }, { merge: true }),
     )
     await assertSucceeds(
-      setDoc(alice(), { nickname: '小愛', spelling: '{"pvqc_ai":true}' }, { merge: true }),
+      setDoc(
+        alice(),
+        { nickname: '小愛', spelling: '{"pvqc_ai":true}' },
+        { merge: true },
+      ),
     )
     await assertSucceeds(
       setDoc(alice(), { enrollment: 'x'.repeat(4000) }, { merge: true }),
@@ -295,6 +299,12 @@ describe('個人檔案', () => {
       spelling: '{"pvqc_ai":true}',
       enrollment: 'x'.repeat(4000),
     })
+  })
+
+  it('可以記錄看過 4.0 導覽，並與其他設定合併寫入', async () => {
+    await assertSucceeds(setDoc(alice(), { nickname: '小愛' }))
+    await assertSucceeds(setDoc(alice(), { tourV4: true }, { merge: true }))
+    await assertFails(setDoc(alice(), { tourV4: 'yes' }, { merge: true }))
   })
 
   it('不能存其他欄位、非字串或太長的設定', async () => {
@@ -312,7 +322,11 @@ describe('個人檔案', () => {
       setDoc(doc(db(BOB), 'users', ALICE), { spelling: '{}' }, { merge: true }),
     )
     await assertFails(
-      setDoc(doc(db(BOB), 'users', ALICE), { enrollment: '{}' }, { merge: true }),
+      setDoc(
+        doc(db(BOB), 'users', ALICE),
+        { enrollment: '{}' },
+        { merge: true },
+      ),
     )
   })
 })

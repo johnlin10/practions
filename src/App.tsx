@@ -11,6 +11,7 @@ import './App.scss'
 import BottomNav from './components/BottomNav/BottomNav'
 import Dialog from './components/Dialog/Dialog'
 import FeedbackModal from './components/FeedbackModal/FeedbackModal'
+import Tour from './components/Tour/Tour'
 
 // data
 import { runMigrations } from '@/data/migrations'
@@ -55,7 +56,12 @@ function App(): React.ReactElement {
   useEffect(() => {
     if (!enrollmentReady) return
     reconcileEnrollmentWithHistory(history)
-  }, [enrollmentReady, enrollment.onboardingCompleted, enrollment.enrolled.length, history])
+  }, [
+    enrollmentReady,
+    enrollment.onboardingCompleted,
+    enrollment.enrolled.length,
+    history,
+  ])
 
   // 全站 6 類物理造型互動音效（按下即響，觸控自動防滑動誤觸，放開不重複）
   useEffect(() => enableUiSound(), [])
@@ -96,6 +102,7 @@ function App(): React.ReactElement {
       </main>
       <FeedbackModal />
       <Dialog />
+      <Tour />
     </>
   )
 }
