@@ -130,6 +130,12 @@
   }
 }
 
+// 登入導向回來、等帳號資料時的畫面
+.onboarding-signing-in {
+  margin: auto;
+  color: var(--text-muted-color);
+}
+
 .onboarding-header {
   margin-bottom: 12px;
   padding: 0 9px;

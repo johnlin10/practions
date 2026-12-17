@@ -148,6 +148,10 @@ export function useEnrollmentReady(): boolean {
 /** 標記正在等待雲端 profile 到達（cloud.ts 登入時呼叫）。 */
 export function attachEnrollmentCloud(): void {
   cloudReady = false
+  // 新手引導選好題庫後登入（整頁導向回來會重新載入）：先套用到本機，不用等雲端個人檔案到了才進練習頁；
+  // 暫存的選擇留著，雲端到達時 receiveEnrollment 再跟帳號原有的清單合併
+  const pending = readPendingOnboardingSelection()
+  if (pending.length > 0) completeOnboarding(pending)
   emit()
 }
 
@@ -173,10 +177,15 @@ export function setPendingOnboardingSelection(ids: string[]): void {
 }
 
 function consumePendingOnboardingSelection(): string[] {
+  const ids = readPendingOnboardingSelection()
+  setPendingOnboardingSelection([])
+  return ids
+}
+
+function readPendingOnboardingSelection(): string[] {
   try {
     const raw = sessionStorage.getItem(PENDING_KEY)
     if (!raw) return []
-    sessionStorage.removeItem(PENDING_KEY)
     const parsed = JSON.parse(raw)
     return Array.isArray(parsed)
       ? parsed.filter((x): x is string => typeof x === 'string')

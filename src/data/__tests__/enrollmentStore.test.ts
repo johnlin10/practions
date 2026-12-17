@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   archiveSubject,
+  attachEnrollmentCloud,
   clearEnrollment,
   completeOnboarding,
   enrollSubject,
@@ -101,6 +102,26 @@ describe('enrollmentStore', () => {
     expect(state.activeSubjectId).toBe('erp_distribution')
     expect(state.archivedAt.erp_distribution).toBeUndefined()
     expect(save).toHaveBeenCalledTimes(1)
+  })
+
+  it('Step 5 登入後一取得帳號就先套用剛選的題庫，雲端到達後仍與原有清單合併', () => {
+    setPendingOnboardingSelection(['erp_distribution'])
+    attachEnrollmentCloud()
+    expect(getEnrollment().enrolled).toEqual(['erp_distribution'])
+
+    receiveEnrollment(
+      JSON.stringify({
+        onboardingCompleted: true,
+        enrolled: ['pvqc_ai'],
+        activeSubjectId: 'pvqc_ai',
+        archivedAt: {},
+        updatedAt: 1700000000000,
+      }),
+      vi.fn(),
+    )
+    const state = getEnrollment()
+    expect(state.enrolled).toEqual(['erp_distribution', 'pvqc_ai'])
+    expect(state.activeSubjectId).toBe('erp_distribution')
   })
 
   it('setActiveSubject 可切換當前題庫並寫回雲端', () => {

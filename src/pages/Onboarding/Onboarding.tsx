@@ -13,6 +13,7 @@ import {
   completeOnboarding,
   setPendingOnboardingSelection,
   useEnrollment,
+  useEnrollmentReady,
 } from '@/data/enrollmentStore'
 import { signIn, useAuth } from '@/data/authStore'
 import { useHistoryStore } from '@/data/historyStore'
@@ -95,6 +96,7 @@ function Onboarding(): React.ReactElement {
   const slideTo = useSlideNavigate()
   const auth = useAuth()
   const enrollment = useEnrollment()
+  const enrollmentReady = useEnrollmentReady()
   const history = useHistoryStore()
   const signedIn = auth.status === 'signed-in'
 
@@ -320,6 +322,21 @@ function Onboarding(): React.ReactElement {
       nextLabel: signedIn ? '開始練習' : '下一步',
     }
   })()
+
+  // 登入導向回來（頁面重新載入）或剛登入、還在等帳號資料：先顯示登入中，
+  // 不要閃出第一步選題庫；有題庫就直接進練習頁，沒有（新帳號）才回到選題庫
+  if (
+    auth.status === 'checking' ||
+    (signedIn && !enrollmentReady && enrollment.enrolled.length === 0)
+  ) {
+    return (
+      <div className="page onboarding-page">
+        <p className="onboarding-signing-in" role="status">
+          登入中…
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="page onboarding-page">
