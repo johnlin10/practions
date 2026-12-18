@@ -1,3 +1,5 @@
+@use '../../styles/fade';
+
 // 提高權重：蓋過 App.scss 頁面描述段落（.page-container > p）的樣式
 .page-container > .legal-updated {
   margin-top: 8px;
@@ -33,5 +35,78 @@
   a {
     color: var(--primary-color);
     border-radius: 0;
+  }
+}
+
+// 底部彈出的條款視窗（LegalSheet）：沿用 Modal，改成貼齊底部、只有上方圓角、從下往上滑入
+.modal.legal-sheet {
+  width: 100%;
+  max-width: 640px;
+  height: calc(100dvh - 48px);
+  max-height: none;
+  margin: auto auto 0;
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  box-shadow: none;
+  animation: legal-sheet-in 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+
+  &.closing {
+    animation: legal-sheet-out 0.25s ease-in forwards;
+  }
+
+  // 標題與按鈕用 2px 分隔線區隔捲動的內文，漸層只當陰影（同頁面 sticky 標題）
+  > h3 {
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--divider-color);
+
+    &::after {
+      opacity: 0.55;
+    }
+  }
+
+  // 關閉按鈕不墊實色底，浮在捲動的內文上
+  > .modal-actions {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding-top: 0;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    background: none;
+    pointer-events: none;
+
+    // 按鈕背後同底部導覽列（BottomNav.scss）的漸層：底部實色往上淡出，內文從按鈕後面捲過時退到後面
+    &::before {
+      z-index: -1;
+      top: -24px;
+      bottom: 0;
+      height: auto;
+      background: fade.fade-gradient(var(--background-color), to top);
+    }
+
+    > button {
+      pointer-events: auto;
+    }
+  }
+}
+
+// 底部留出浮動關閉按鈕的高度（按鈕約 44px＋下方 20px），最後一段才捲得出來
+.legal-sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 11px calc(88px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@keyframes legal-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes legal-sheet-out {
+  to {
+    transform: translateY(100%);
   }
 }

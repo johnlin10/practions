@@ -8,23 +8,37 @@ import { z } from 'zod'
 import {
   BANK_GROUPS,
   BANK_MASKS,
+  BANK_OPTIONS,
   BANK_SORTS,
   DEFAULT_SETTINGS,
   FONT_SIZES,
   PRACTICE_LIMITS,
   REVIEW_LIMITS,
+  SNOW_AMOUNTS,
+  SNOW_WINDS,
   SPEECH_RATES,
   type SpeechRate,
 } from '@/types/settings'
+import { suggestPvqcMinutes } from '@/utils/quiz-plan'
 
-export const pvqcSettingsSchema = z.object({
-  defaultQuestionCount: z
-    .number()
-    .default(DEFAULT_SETTINGS.pvqc.defaultQuestionCount),
-  defaultTimePerStage: z
-    .number()
-    .default(DEFAULT_SETTINGS.pvqc.defaultTimePerStage),
-})
+export const pvqcSettingsSchema = z
+  .object({
+    defaultQuestionCount: z
+      .number()
+      .default(DEFAULT_SETTINGS.pvqc.defaultQuestionCount),
+    defaultTimePerStage: z
+      .number()
+      .default(DEFAULT_SETTINGS.pvqc.defaultTimePerStage),
+    autoTime: z.boolean().optional().catch(undefined),
+  })
+  // 舊版設定沒有 autoTime：時間跟建議值一樣才當作自動建議，手動調過的時間保留
+  .transform((pvqc) => ({
+    ...pvqc,
+    autoTime:
+      pvqc.autoTime ??
+      pvqc.defaultTimePerStage ===
+        suggestPvqcMinutes(pvqc.defaultQuestionCount),
+  }))
 
 export const appSettingsSchema = z.object({
   pvqc: pvqcSettingsSchema.default(DEFAULT_SETTINGS.pvqc),
@@ -37,6 +51,16 @@ export const appSettingsSchema = z.object({
     .max(REVIEW_LIMITS.max)
     .multipleOf(REVIEW_LIMITS.step)
     .catch(DEFAULT_SETTINGS.reviewLimit),
+  quizPlans: z
+    .record(
+      z.string(),
+      z.object({
+        count: z.number().int().positive(),
+        autoTime: z.boolean(),
+        minutes: z.number().int().positive(),
+      }),
+    )
+    .catch(DEFAULT_SETTINGS.quizPlans),
   practiceLimit: z
     .number()
     .int()
@@ -57,4 +81,8 @@ export const appSettingsSchema = z.object({
   bankMask: z.enum(BANK_MASKS).catch(DEFAULT_SETTINGS.bankMask),
   bankSort: z.enum(BANK_SORTS).catch(DEFAULT_SETTINGS.bankSort),
   bankGroup: z.enum(BANK_GROUPS).catch(DEFAULT_SETTINGS.bankGroup),
+  bankOptions: z.enum(BANK_OPTIONS).catch(DEFAULT_SETTINGS.bankOptions),
+  christmasSnow: z.boolean().catch(DEFAULT_SETTINGS.christmasSnow),
+  snowAmount: z.enum(SNOW_AMOUNTS).catch(DEFAULT_SETTINGS.snowAmount),
+  snowWind: z.enum(SNOW_WINDS).catch(DEFAULT_SETTINGS.snowWind),
 })

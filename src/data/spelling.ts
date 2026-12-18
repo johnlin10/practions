@@ -53,6 +53,15 @@ export function setSpelling(subjectId: string, on: boolean): void {
   upload?.(JSON.stringify(prefs))
 }
 
+/** 清除單一題庫的 Spelling 偏好（永久刪除該題庫紀錄時一併呼叫）。 */
+export function clearSubjectSpelling(subjectId: string): void {
+  if (!(subjectId in prefs)) return
+  const next = { ...prefs }
+  delete next[subjectId]
+  set(next)
+  upload?.(JSON.stringify(next))
+}
+
 /** 把雲端的 JSON 解析成設定；壞掉或沒有時當成空的。 */
 export function parseSpelling(raw: unknown): SpellingPrefs {
   if (typeof raw !== 'string') return {}

@@ -7,7 +7,10 @@ rules_version = '2';
 // 集合：users
 // 文件 ID：{uid}（對應 Firebase Auth UID）
 // 欄位：
-//   - nickname: string（必填，長度 0..40）- 使用者在 Practions 的自訂顯示暱稱（空字串表示重設為預設 Google 名稱）
+//   - nickname: string（選填，長度 0..40）- 使用者在 Practions 的自訂顯示暱稱（空字串表示重設為預設 Google 名稱）
+//   - spelling: string（選填，長度 0..1000）- 報考 Spelling 選考的設定（JSON 字串）
+//   - enrollment: string（選填，長度 0..4000）- 使用者選課／報考科目設定（JSON 字串）
+//   - tourV4: bool（選填）- 是否看過 4.0 新功能導覽（換裝置不再出現）
 //
 // 集合：users/{uid}/records
 // 文件 ID：{recordId}
@@ -60,11 +63,13 @@ service cloud.firestore {
     // Domain Validators（資料結構驗證，create 與 update 共用）
     // ===============================================================
 
-    // 驗證使用者個人檔案（users/{uid}）：暱稱、報考 Spelling 選考的設定（JSON 字串），兩者都可省略
+    // 驗證使用者個人檔案（users/{uid}）：暱稱、Spelling 選考設定、選課設定（JSON 字串）與是否看過 4.0 導覽，皆可省略
     function isValidUserProfile(data) {
-      return data.keys().hasOnly(['nickname', 'spelling'])
+      return data.keys().hasOnly(['nickname', 'spelling', 'enrollment', 'tourV4'])
         && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 40))
-        && (!('spelling' in data) || (data.spelling is string && data.spelling.size() <= 1000));
+        && (!('spelling' in data) || (data.spelling is string && data.spelling.size() <= 1000))
+        && (!('enrollment' in data) || (data.enrollment is string && data.enrollment.size() <= 4000))
+        && (!('tourV4' in data) || data.tourV4 is bool);
     }
 
     // 驗證測驗紀錄（users/{uid}/records/{recordId}）

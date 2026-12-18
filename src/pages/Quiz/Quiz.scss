@@ -1384,3 +1384,98 @@ h1.quiz-to-history {
     opacity: 1;
   }
 }
+
+// 單一題庫測驗主頁：由上而下是設定列表、開始按鈕、正確率折線、最近測驗、全部紀錄的連結
+.single-quiz-home {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+  border-radius: 0;
+
+  p {
+    margin: 0;
+  }
+
+  // 題數、時間、自動建議、重置：同 PVQC 自訂測驗的設定列表，列與列之間 2px 分隔
+  > .quiz-plan-list {
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--divider-color);
+    border-radius: 12px;
+
+    > .quiz-plan-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 0; // 覆蓋全域 div 圓角，避免分隔線兩端彎曲
+
+      &:not(:last-child) {
+        border-bottom: 2px solid var(--divider-color);
+      }
+
+      > p {
+        display: flex;
+        flex-direction: column;
+        font-size: 0.95rem;
+        color: var(--foreground-700);
+
+        > small {
+          font-size: 0.75rem;
+          color: var(--text-muted-color);
+        }
+      }
+    }
+
+    > label.quiz-plan-option {
+      cursor: pointer;
+    }
+
+    // 鎖定時只有一段說明
+    > .single-quiz-locked {
+      padding: 12px;
+    }
+  }
+
+  // 說明文字：不用灰底色塊，跟頁面標題一樣內縮 9px
+  .single-quiz-composition,
+  .single-quiz-locked {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--foreground-600);
+  }
+
+  > .single-quiz-composition {
+    padding: 0 9px;
+  }
+
+  // 同 Practice.scss .practice-start-btn
+  > .single-quiz-start-btn {
+    gap: 6px;
+    width: 100%;
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-white);
+    background-color: var(--primary-color);
+    border-color: var(--primary-dark-color);
+    box-shadow: 0 3px 0 var(--primary-dark-color);
+
+    &:not(:disabled):hover {
+      background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 3px 0 var(--primary-darker-color);
+    }
+
+    &:not(:disabled):active {
+      box-shadow: 0 0 0 var(--primary-darker-color);
+    }
+
+    .material-symbols-rounded {
+      font-size: 20px;
+    }
+  }
+}

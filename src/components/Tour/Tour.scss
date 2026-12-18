@@ -1,0 +1,263 @@
+// 導覽期間頁面不捲動，聚光位置才不會跑掉
+html:has(dialog.tour[open]) {
+  overflow: hidden;
+}
+
+dialog.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text-color);
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  outline: none;
+
+  &::backdrop {
+    background: transparent;
+  }
+
+  &:not([open]) {
+    display: none;
+  }
+}
+
+// 變暗的程度：深色模式畫面本來就暗，要再暗一點才分得出亮起的元件。
+// --tour-keep 是留下的亮度（等同蓋上一層 1 - keep 的黑），濾鏡與混色都用它，暗的程度才會一致
+:root {
+  --tour-dim: rgb(0 0 0 / 62%);
+  --tour-keep: 38%;
+}
+
+:root[data-theme='dark'] {
+  --tour-dim: rgb(0 0 0 / 75%);
+  --tour-keep: 25%;
+}
+
+// 頁面上的暗層（放在 body，在 top layer 底下）：比導覽列（1000）高
+$dim-z: 1500;
+
+.tour-dim {
+  z-index: $dim-z;
+  position: fixed;
+  inset: 0;
+  background: var(--tour-dim);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+// 真的元件浮到暗層上面，外觀不變
+[data-tour-lift] {
+  z-index: $dim-z + 1;
+  position: relative;
+}
+
+// 題庫切換鈕平常沒有底色，浮上來時補上頁面底色，文字才不會落在暗層上
+.subject-switcher-pill[data-tour-lift] {
+  background-color: var(--background-color);
+}
+
+// 導覽列：整條浮上來，沒指到的組別自己變暗；背後的漸層與底色先拿掉，讓頁面一起暗
+.navigate[data-tour-nav] {
+  z-index: $dim-z + 1;
+
+  &::before,
+  > .navigate-edge {
+    opacity: 0;
+  }
+}
+
+[data-tour-shade] {
+  filter: brightness(var(--tour-keep));
+}
+
+// 選單裡的步驟：選單自己變暗，只有浮上來的元件是亮的
+.modal[data-tour-dim] {
+  // 外框與底下的厚度也要一起暗
+  border-color: color-mix(in srgb, var(--border-color) var(--tour-keep), black);
+  box-shadow: 0 3px 0
+    color-mix(in srgb, var(--border-color) var(--tour-keep), black);
+
+  // 頁面原本就是暗的，選單的背景不用再淡入一次（會先亮一下再變暗）
+  &::backdrop {
+    background-color: var(--tour-dim);
+    animation: none;
+  }
+
+  &::after {
+    content: '';
+    z-index: $dim-z;
+    position: absolute;
+    inset: 0;
+    background: var(--tour-dim);
+    border-radius: 0;
+    pointer-events: none;
+  }
+
+  // 底部按鈕列原本自成一層（z-index: 1），按鈕浮不出來
+  > .modal-actions {
+    z-index: auto;
+  }
+}
+
+// 點亮起的元件等同下一步：透明，只接點擊
+.tour-hit {
+  position: absolute;
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.tour-card {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 18px 18px 14px;
+  background: var(--background-color);
+  // 深色模式下卡片跟變暗的頁面顏色接近，靠外框區隔
+  border: 2px solid var(--divider-color);
+  border-radius: 20px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 25%);
+
+  h2 {
+    margin: 18px 0 0;
+    font-size: 1.2rem;
+  }
+
+  > p {
+    margin: 6px 0 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--text-muted-color);
+  }
+}
+
+.tour-arrow {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: var(--background-color);
+  border-radius: 3px;
+  transform: rotate(45deg);
+
+  // 箭頭接著卡片外框：只畫朝外的兩邊
+  &.up {
+    top: -10px;
+    border-top: 2px solid var(--divider-color);
+    border-left: 2px solid var(--divider-color);
+  }
+
+  &.down {
+    bottom: -10px;
+    border-right: 2px solid var(--divider-color);
+    border-bottom: 2px solid var(--divider-color);
+  }
+}
+
+// 標頭只有圓點高：圓點離上緣跟左緣一樣是卡片內距，略過按鈕不撐高這一列
+.tour-head {
+  display: flex;
+  align-items: center;
+  height: 6px;
+  border-radius: 0;
+}
+
+.tour-dots {
+  display: flex;
+  gap: 4px;
+
+  > span {
+    width: 6px;
+    height: 6px;
+    background: var(--divider-color);
+    border-radius: 3px;
+
+    // 每一步導覽會重新 showModal，transition 會被重設而直接跳到終點，改用 animation
+    &.active {
+      width: 18px;
+      background: var(--primary-color);
+      animation: tour-dot-grow 0.3s ease;
+    }
+
+    &.leaving {
+      animation: tour-dot-shrink 0.3s ease;
+    }
+  }
+}
+
+@keyframes tour-dot-grow {
+  from {
+    width: 6px;
+    background: var(--divider-color);
+  }
+}
+
+@keyframes tour-dot-shrink {
+  from {
+    width: 18px;
+    background: var(--primary-color);
+  }
+}
+
+// 略過：不顯眼的小字，不跟主要按鈕搶
+.tour-skip {
+  // 四邊內距一樣，用負 margin 收回：按鈕外框離卡片上緣與右緣一樣遠，文字置中在圓點那一列
+  margin: -9px -9px -9px auto;
+  padding: 6px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--text-muted-color);
+  background: none;
+  border: none;
+  box-shadow: none;
+  translate: none;
+
+  &:not(:disabled):hover {
+    color: var(--text-color);
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+
+  &:not(:disabled):active {
+    transform: none;
+  }
+}
+
+.tour-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+  border-radius: 0;
+
+  > button {
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 8px;
+  }
+
+  > .tour-next {
+    color: var(--text-white);
+    background-color: var(--primary-color);
+    border-color: var(--primary-dark-color);
+    box-shadow: 0 3px 0 var(--primary-dark-color);
+
+    &:not(:disabled):hover {
+      background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 3px 0 var(--primary-darker-color);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-dots > span {
+    animation: none !important;
+  }
+}

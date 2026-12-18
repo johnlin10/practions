@@ -386,98 +386,24 @@ span.lock-time {
       flex-direction: column;
       gap: 9px;
 
+      // 來源署名＋補充說明，每項一行
       .bank-source {
         padding-left: 9px; // 跟頁面標題對齊
         font-size: 0.8rem;
         color: var(--text-muted-color);
+        border-radius: 0;
+
+        p {
+          margin: 0;
+        }
       }
 
-      .question-item {
-        background: var(--background-color);
-        padding: 12px;
-        border: 2px solid var(--divider-color);
+      // 一般題庫：一個列表，題目之間用分隔線（同測驗紀錄）
+      .bank-questions {
+        @include list-group.titled-list;
 
-        .question-header {
-          display: flex;
-          gap: 12px;
-          margin-bottom: 15px;
-
-          &.true-false {
-            margin-bottom: 0;
-          }
-
-          span.question-number {
-            margin-bottom: 6px;
-            font-size: 1.2rem;
-            font-weight: bolder;
-            font-style: italic;
-            color: var(--primary-color);
-          }
-
-          // true-false answer（只限直接子元素，不影響回報按鈕的圖示）
-          > span {
-            font-size: 1.75rem;
-            font-weight: bolder;
-
-            &.true-answer {
-              color: var(--correct-border-color);
-            }
-            &.false-answer {
-              color: var(--wrong-border-color);
-            }
-          }
-
-          .question-text {
-            flex: 1;
-            white-space: pre-line;
-            color: var(--text-color);
-            font-size: 1rem;
-          }
-
-          // 回報按鈕靠右，和題號同一行
-          > .question-report-btn {
-            margin: -4px -6px 0 0;
-          }
-        }
-
-        .options {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-          margin-top: 12px;
-
-          .option {
-            padding: 9px 12px;
-            background: var(--fill-color);
-            color: var(--text-color);
-            font-size: 0.9rem;
-
-            &.correct-answer {
-              border: 2px solid var(--correct-border-color);
-              background: var(--correct-background-color);
-              color: var(--correct-text-color);
-              font-weight: 500;
-            }
-            border-radius: 6px;
-            -webkit-border-radius: 6px;
-            -moz-border-radius: 6px;
-            -ms-border-radius: 6px;
-            -o-border-radius: 6px;
-          }
-        }
-
-        .answer-info {
-          margin-top: 10px;
-          color: var(--text-color);
-
-          .answer-label {
-            font-weight: bold;
-          }
-
-          .answer {
-            font-weight: bold;
-            margin-left: 8px;
-          }
+        &:empty {
+          display: none;
         }
       }
 
@@ -691,4 +617,174 @@ html[data-scrolled='true']
   .search-section
   .search-box::after {
   opacity: 0.55;
+}
+
+/* v4: 內嵌於 /bank 分頁與直連 /bank/:subjectId 的提示列 */
+.single-bank.embedded {
+  // 沿用 .page 的標準內距與底部導覽留白，覆寫 .single-bank 的窄內距
+  padding: 48px 18px calc(48px + 60px + 48px) 18px;
+
+  @media (min-width: 800px) {
+    padding: 48px 24px 120px;
+  }
+
+  // 同直連題庫頁：標題下方不加分隔線與漸層，由搜尋框區隔
+  .page-container > h1.bank-embedded-title {
+    &::before {
+      border-bottom: none;
+    }
+
+    &::after {
+      display: none;
+    }
+  }
+
+  .bank-embedded-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .bank-inline-mastery {
+    position: relative;
+    width: 36px;
+    height: 36px;
+    margin: -2px 0;
+    padding: 0;
+    color: var(--foreground-800);
+    background-color: var(--background-color);
+    border: none;
+    border-radius: 50%;
+    box-shadow: none;
+    translate: none;
+    flex-shrink: 0;
+
+    @media (max-width: 480px) {
+      width: 32px;
+      height: 32px;
+    }
+
+    &:not(:disabled):hover {
+      background-color: var(--fill-color);
+      border: none;
+      box-shadow: none;
+    }
+
+    &:not(:disabled):active {
+      transform: scale(0.94);
+      box-shadow: none;
+    }
+
+    > .mastery-ring {
+      width: 100%;
+      height: 100%;
+
+      > circle {
+        stroke-width: 2.5;
+      }
+    }
+
+    > span {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+  }
+
+  // 比照 PVQCSetup.scss .setup-mode-switch：隨全站字級等比對齊 sticky 標題分隔線下方，並遮住 12px 縫隙
+  div.single-bank-container .search-section {
+    // 標題下方不再有分隔線，間距縮成 12px（同切換鈕與標題之間）；sticky 時也維持 12px
+    margin-top: 12px;
+    top: calc(24px + 2.5375rem);
+
+    @media (max-width: 480px) {
+      top: calc(24px + 2.175rem);
+    }
+
+    &::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      width: 100vw;
+      height: 24px;
+      transform: translateX(-50%);
+      background-color: var(--background-color);
+      pointer-events: none;
+    }
+  }
+}
+
+// 直連未加入的題庫：標題下方一列提示，不用色塊，只用 2px 外框（同全站卡片）
+// 放在列表最後並吸附在畫面底部，捲動時一直看得到
+// 漸層層放在外層：掛在卡片自己身上會蓋過卡片的背景與外框
+.bank-preview-dock {
+  z-index: 100;
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  margin-top: 12px;
+  border-radius: 0;
+
+  // 同 PVQC 設定頁的模式切換鈕（PVQCSetup.scss .setup-mode-switch）反過來：
+  // 從卡片往下平塗到螢幕底，淡出段 40px：外緣停在卡片上方 20px，往下延伸 20px 到卡片後面，整層 0.8 透明度
+  &::before {
+    content: '';
+    z-index: -1;
+    position: absolute;
+    top: -20px;
+    bottom: calc(-12px - env(safe-area-inset-bottom));
+    left: 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background:
+      linear-gradient(var(--background-color), var(--background-color)) bottom /
+        100% calc(100% - 40px) no-repeat,
+      fade.fade-gradient(var(--background-color), to top) top / 100% 40px
+        no-repeat;
+    opacity: 0.8;
+    pointer-events: none;
+  }
+}
+
+.bank-preview-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 10px 10px 14px;
+  background-color: var(--background-color);
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--foreground-600);
+
+  // 區塊裡的按鈕 8px（同我的題庫「加入」）
+  .bank-preview-join-btn {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-white);
+    background-color: var(--primary-color);
+    border-color: var(--primary-dark-color);
+    box-shadow: 0 3px 0 var(--primary-dark-color);
+
+    &:not(:disabled):hover {
+      background-color: var(--primary-dark-color);
+      border-color: var(--primary-darker-color);
+      box-shadow: 0 3px 0 var(--primary-darker-color);
+    }
+
+    &:not(:disabled):active {
+      box-shadow: 0 0 0 var(--primary-darker-color);
+    }
+  }
 }

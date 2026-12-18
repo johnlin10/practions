@@ -293,7 +293,7 @@ function readChangelog(): ChangelogEntry[] {
   for (const record of log.split('\x1e')) {
     const [hash, date, subject, body = ''] = record.trim().split('\x1f')
     const match = subject?.match(
-      /^(v\d+\.\d+\.\d+(?: Beta(?: \d+)?)?)[\s：:]*(.*)$/,
+      /^(v\d+\.\d+\.\d+(?: (?:Alpha|Beta)(?: \d+)?)?)[\s：:]*(.*)$/,
     )
     if (!match) continue
     entries.push({

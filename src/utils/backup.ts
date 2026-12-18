@@ -1,7 +1,12 @@
 /**
  * 測驗紀錄備份檔的匯出與匯入（設定頁與轉移教學頁共用）
  */
-import { exportHistory, importHistory } from '@/data/historyStore'
+import {
+  exportHistory,
+  getAllHistory,
+  importHistory,
+} from '@/data/historyStore'
+import { migrateFromHistory } from '@/data/enrollmentStore'
 import { showAlert } from '@/utils/dialog'
 
 // iPhone / iPad（iPadOS 的 User-Agent 偽裝成 Mac，改用觸控點數判斷）
@@ -41,6 +46,7 @@ export async function downloadBackup(): Promise<void> {
 export async function importBackup(file: File): Promise<void> {
   try {
     const count = importHistory(await file.text())
+    if (count > 0) migrateFromHistory(getAllHistory())
     void showAlert(
       count > 0 ? `已匯入 ${count} 筆測驗紀錄` : '沒有新的測驗紀錄可匯入',
     )

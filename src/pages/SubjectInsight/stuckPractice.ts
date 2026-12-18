@@ -24,7 +24,9 @@ export function useStuckPractice(
       picked.length,
     )
     prepareQuizAudio(group.subject, customFlowConfig)
-    slideTo(`/quiz/${subjectId}`, 'jump', { state: { customFlowConfig } })
+    slideTo(`/quiz/${subjectId}`, 'jump', {
+      state: { customFlowConfig, returnTo: `/me/subject/${subjectId}` },
+    })
   }
   return { count: picked.length, practice }
 }

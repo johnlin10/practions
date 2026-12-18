@@ -376,8 +376,8 @@ function Learning(): React.ReactElement {
           <section>
             <h2>模擬測試：這樣練要多久？</h2>
             <p>
-              為了調整出題方式，Practions 模擬了一位同學從零開始練「企業資源規劃
-              ERP」（690 題）：每天做一次 15 題的錯題複習，每週做兩次 50
+              為了調整出題方式，Practions 模擬了一位同學從零開始練「ERP
+              配銷模組」（690 題）：每天做一次 15 題的錯題複習，每週做兩次 50
               題的隨手練或測驗。這是用簡化的假設算出來的，不是真實同學的資料，數字只能用來看趨勢。
             </p>
             <figure className="learning-chart">

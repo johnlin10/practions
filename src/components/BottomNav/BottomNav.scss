@@ -10,27 +10,17 @@
   align-items: center;
   position: fixed;
   bottom: 36px;
-  // 用 left/right + margin: 0 auto 置中，不把 translateX(-50%) 放進 transform：
-  // iOS Safari 在 View Transition 期間若導覽列同時跑 transform 過渡，會把 translateX(-50%) 重複套用一次，
-  // 導致導覽列往左偏半個寬度，直到轉場結束才閃回中間
+  // 用 left/right + margin: 0 auto 置中，避免 iOS Safari View Transition 位移
   left: 0;
   right: 0;
   margin: 0 auto;
   width: calc(100vw - 48px);
   height: 60px;
   max-width: 500px;
-  border-radius: 12px;
-  background-color: var(--background-color);
   transform: translateY(calc(48px + 66px));
   -webkit-transform: translateY(calc(48px + 66px));
-  -moz-transform: translateY(calc(48px + 66px));
-  -ms-transform: translateY(calc(48px + 66px));
-  -o-transform: translateY(calc(48px + 66px));
-  // 滑入 / 滑出（全域 * 已不設 transition，需自行指定）
   transition: transform 0.5s cubic-bezier(0.23, 1, 0.32, 1);
 
-  // 導航欄底下到螢幕底部的遮罩，讓滾動內容淡出，增加層級感：
-  // 上段為漸變（::before），最底部 $edge-height 為實色（.navigate-edge），最不透明處對齊畫面底部
   $edge-height: 12px;
 
   &::before {
@@ -47,10 +37,6 @@
     pointer-events: none;
   }
 
-  // 遮罩最底部的實色段，接在漸變最不透明的一端
-  // iOS Safari 會在視窗底邊中點找「fixed、接近全寬、高度 > 10px、background-color 為實色」的元素，
-  // 找到就把工具列周圍塗成該顏色；漸變背景不算，所以這段要獨立成 fixed 元素。
-  // 導航欄有 transform，fixed 會以導航欄為基準，隨導航欄一起滑入 / 滑出
   > .navigate-edge {
     z-index: -1;
     position: fixed;
@@ -66,134 +52,177 @@
   &.show {
     transform: translateY(0) !important;
     -webkit-transform: translateY(0) !important;
-    -moz-transform: translateY(0) !important;
-    -ms-transform: translateY(0) !important;
-    -o-transform: translateY(0) !important;
   }
 
   > .navigate-links {
     display: flex;
     flex-direction: row;
-    justify-content: space-around;
+    align-items: stretch;
+    gap: 8px;
     width: 100%;
     height: 100%;
 
-    > .active-square {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 20%;
-      height: 100%;
-      background-color: var(--fill-strong-color);
-      border-radius: 0;
-      -webkit-border-radius: 0;
-      -moz-border-radius: 0;
-      -ms-border-radius: 0;
-      -o-border-radius: 0;
-    }
-
-    a {
-      z-index: 10;
+    > .nav-group {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      gap: 2px;
+      flex-direction: row;
       height: 100%;
-      width: 20%;
-      font-size: 1.2rem;
-      font-weight: bold;
-      color: var(--text-muted-color);
+      border-radius: 12px;
+      background-color: var(--background-color);
 
-      $border-width: 3px;
-      $button-active-height: 3px;
-      // 相鄰項目之間平時沒有側邊框（透明邊框會在轉角與上下邊框斜接出缺口），
-      // 改用同寬的 padding 保留位置，hover / 選中出現側邊框時 padding 同步歸零，圖示不會左右位移；
-      // padding 與邊框寬度不做轉場，才會在同一格切換
-      padding: 0 $border-width;
-      // 全域 * 已不設 transition（避免切換主題時整頁漸變），時間與曲線需自行指定，與按鈕相同
-      transition: 0.35s cubic-bezier(0.23, 1, 0.32, 1);
-      transition-property:
-        color, background-color, border-color, box-shadow, transform;
-      // 側邊框未畫出時也先指定顏色，否則預設為 currentColor（文字色），出現時會從文字色漸變
-      border-color: var(--border-color);
-      &:first-child {
-        border-left: $border-width solid var(--border-color);
-        padding-left: 0;
-        border-top: $border-width solid var(--border-color);
-        border-bottom: $border-width solid var(--border-color);
-        box-shadow: 0 0 0 var(--border-color);
-        border-radius: 12px 0 0 12px;
-        -webkit-border-radius: 12px 0 0 12px;
-        -moz-border-radius: 12px 0 0 12px;
-        -ms-border-radius: 12px 0 0 12px;
-        -o-border-radius: 12px 0 0 12px;
-      }
-      &:not(:first-child):not(:last-child) {
-        border-top: $border-width solid var(--border-color);
-        border-bottom: $border-width solid var(--border-color);
-        box-shadow: 0 0 0 var(--border-color);
+      &.single {
+        flex: 0 0 18.5%;
+        min-width: 56px;
       }
 
-      &:last-child {
-        border-right: $border-width solid var(--border-color);
-        padding-right: 0;
-        border-top: $border-width solid var(--border-color);
-        border-bottom: $border-width solid var(--border-color);
-        box-shadow: 0 0 0 var(--border-color);
-        border-radius: 0 12px 12px 0;
-        -webkit-border-radius: 0 12px 12px 0;
-        -moz-border-radius: 0 12px 12px 0;
-        -ms-border-radius: 0 12px 12px 0;
-        -o-border-radius: 0 12px 12px 0;
+      &.workspace {
+        flex: 1;
+        min-width: 0;
       }
 
-      &:hover {
-        border: $border-width solid var(--border-hover-color) !important;
-        padding: 0;
-        box-shadow: 0 calc($button-active-height / 2) 0
-          var(--border-hover-color) !important;
-        transform: translateY(calc(0px - $button-active-height / 2));
-        -webkit-transform: translateY(calc(0px - $button-active-height / 2));
-        -moz-transform: translateY(calc(0px - $button-active-height / 2));
-        -ms-transform: translateY(calc(0px - $button-active-height / 2));
-        -o-transform: translateY(calc(0px - $button-active-height / 2));
-      }
+      .nav-loading {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 3px solid var(--border-color);
+        border-radius: 12px;
 
-      &[data-active='true'] {
-        padding: 0;
-        color: var(--primary-color);
-        background-color: var(--primary-background-color);
-        border: $border-width solid var(--primary-color) !important;
-        box-shadow: 0 $button-active-height 0 var(--primary-color) !important;
-        transform: translateY(calc(0px - $button-active-height));
-        -webkit-transform: translateY(calc(0px - $button-active-height));
-        -moz-transform: translateY(calc(0px - $button-active-height));
-        -ms-transform: translateY(calc(0px - $button-active-height));
-        -o-transform: translateY(calc(0px - $button-active-height));
-
-        &:active {
-          box-shadow: 0 0 0 var(--primary-color) !important;
-          transform: translateY(0) !important;
-          -webkit-transform: translateY(0) !important;
-          -moz-transform: translateY(0) !important;
-          -ms-transform: translateY(0) !important;
-          -o-transform: translateY(0) !important;
+        .nav-loading-dot {
+          width: 36px;
+          height: 8px;
+          border-radius: 999px;
+          background-color: var(--fill-strong-color);
+          opacity: 0.6;
         }
       }
-      // 高度維持 60px（頁面留白、漸變遮罩等多處以此計算），圖示與標籤採固定 px 不隨全站字體大小爆框
-      .material-symbols-rounded {
-        font-size: 22px;
+
+      a {
+        z-index: 10;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 2px;
+        height: 100%;
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: var(--text-muted-color);
+        background-color: var(--background-color);
+
+        $border-width: 3px;
+        $button-active-height: 3px;
+        padding: 0 $border-width;
+        transition: 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+        transition-property:
+          color, background-color, border-color, box-shadow, transform;
+        border-color: var(--border-color);
+        border-radius: 0;
+
+        &:first-child {
+          border-left: $border-width solid var(--border-color);
+          padding-left: 0;
+          border-top: $border-width solid var(--border-color);
+          border-bottom: $border-width solid var(--border-color);
+          box-shadow: 0 0 0 var(--border-color);
+          border-radius: 12px 0 0 12px;
+        }
+
+        &:not(:first-child):not(:last-child) {
+          border-top: $border-width solid var(--border-color);
+          border-bottom: $border-width solid var(--border-color);
+          box-shadow: 0 0 0 var(--border-color);
+        }
+
+        &:last-child {
+          border-right: $border-width solid var(--border-color);
+          padding-right: 0;
+          border-top: $border-width solid var(--border-color);
+          border-bottom: $border-width solid var(--border-color);
+          box-shadow: 0 0 0 var(--border-color);
+          border-radius: 0 12px 12px 0;
+        }
+
+        &:only-child {
+          border: $border-width solid var(--border-color);
+          padding: 0;
+          border-radius: 12px;
+        }
+
+        &:hover {
+          border: $border-width solid var(--border-hover-color) !important;
+          padding: 0;
+          box-shadow: 0 calc($button-active-height / 2) 0
+            var(--border-hover-color) !important;
+          transform: translateY(calc(0px - $button-active-height / 2));
+        }
+
+        &[data-active='true'] {
+          padding: 0;
+          color: var(--primary-color);
+          background-color: var(--primary-background-color);
+          border: $border-width solid var(--primary-color) !important;
+          box-shadow: 0 $button-active-height 0 var(--primary-color) !important;
+          transform: translateY(calc(0px - $button-active-height));
+
+          &:active {
+            box-shadow: 0 0 0 var(--primary-color) !important;
+            transform: translateY(0) !important;
+          }
+        }
+
+        &.nav-start-btn {
+          flex-direction: row;
+          gap: 6px;
+          color: var(--text-white);
+          background-color: var(--primary-color);
+          border: $border-width solid var(--primary-dark-color) !important;
+          box-shadow: 0 $button-active-height 0 var(--primary-dark-color) !important;
+          transform: translateY(calc(0px - $button-active-height));
+
+          &:hover {
+            background-color: var(--primary-dark-color);
+            border-color: var(--primary-darker-color) !important;
+            box-shadow: 0 $button-active-height 0 var(--primary-darker-color) !important;
+            transform: translateY(calc(0px - $button-active-height));
+          }
+
+          &:active {
+            background-color: var(--primary-dark-color);
+            border-color: var(--primary-darker-color) !important;
+            box-shadow: 0 0 0 var(--primary-darker-color) !important;
+            transform: translateY(0) !important;
+          }
+
+          .nav-start-label {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+          }
+        }
+
+        .material-symbols-rounded {
+          font-size: 22px;
+        }
+        // 登入後「個人」改顯示頭像，大小與圖示相同；選中時加主色外框
+        .navigate-avatar {
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          object-fit: cover;
+          // 外框畫在頭像外面，上下各留 2px 才不會碰到文字
+          margin: 2px 0;
+          box-shadow: 0 0 0 2px var(--border-color);
+          transition: box-shadow 0.35s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+        &[data-active='true'] .navigate-avatar {
+          box-shadow: 0 0 0 2px var(--primary-color);
+        }
+        .navigate-label {
+          font-size: 11px;
+          line-height: 1;
+        }
       }
-      .navigate-label {
-        font-size: 11px;
-        line-height: 1;
-      }
-      border-radius: 0;
-      -webkit-border-radius: 0;
-      -moz-border-radius: 0;
-      -ms-border-radius: 0;
-      -o-border-radius: 0;
     }
   }
 }

@@ -353,3 +353,66 @@
   border-radius: 50%;
   background-color: var(--success-color);
 }
+
+.settings-subject-delete-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  // 比照 Modal.scss 上下留出 12px 漸變空間
+  padding: 12px 20px 20px;
+  overflow-y: auto;
+}
+
+.settings-subject-delete-hint {
+  margin: 0;
+  padding: 0 9px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted-color);
+}
+
+// 同設定頁的列表：一個 2px 外框、列間 2px 分隔線，不拆成一張張卡片
+.settings-subject-delete-group {
+  @include list-group.titled-list;
+}
+
+.settings-subject-delete-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 0; // 覆蓋全域 div 圓角，分隔線兩端才是直的
+
+  &:not(:last-child) {
+    border-bottom: 2px solid var(--divider-color);
+  }
+}
+
+.settings-subject-delete-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--foreground-900);
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--foreground-600);
+  }
+}
+
+// 列表裡的按鈕 8px；永久刪除用危險色文字（同設定頁「清除紀錄」）
+.settings-subject-delete-btn {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger-text-color);
+}

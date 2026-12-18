@@ -11,11 +11,28 @@ describe('appSettingsSchema theme', () => {
   it('theme 不合法時退回跟隨系統，PVQC 設定保留', () => {
     const settings = appSettingsSchema.parse({ pvqc, theme: 'blue' })
     expect(settings.theme).toBe('system')
-    expect(settings.pvqc).toEqual(pvqc)
+    // 舊版沒有 autoTime：手動設的 5 分鐘不是 30 題的建議值（10 分鐘），保留手動
+    expect(settings.pvqc).toEqual({ ...pvqc, autoTime: false })
   })
 
   it('保留手動選擇的深淺色', () => {
     expect(appSettingsSchema.parse({ pvqc, theme: 'dark' }).theme).toBe('dark')
+  })
+})
+
+describe('appSettingsSchema pvqc.autoTime', () => {
+  it('舊版時間等於建議值時開啟自動建議', () => {
+    const pvqc = { defaultQuestionCount: 50, defaultTimePerStage: 10 }
+    expect(appSettingsSchema.parse({ pvqc }).pvqc.autoTime).toBe(true)
+  })
+
+  it('已經存過的開關照原樣保留', () => {
+    const pvqc = {
+      defaultQuestionCount: 30,
+      defaultTimePerStage: 5,
+      autoTime: true,
+    }
+    expect(appSettingsSchema.parse({ pvqc }).pvqc.autoTime).toBe(true)
   })
 })
 
@@ -27,7 +44,8 @@ describe('appSettingsSchema reviewLimit', () => {
     expect(settings.reviewLimit).toBe(15)
     expect(settings.sound).toBe(true)
     expect(settings.theme).toBe('dark')
-    expect(settings.pvqc).toEqual(pvqc)
+    // 舊版沒有 autoTime：手動設的 5 分鐘不是 30 題的建議值（10 分鐘），保留手動
+    expect(settings.pvqc).toEqual({ ...pvqc, autoTime: false })
   })
 
   it('不在 5～30、每次 5 題範圍內的題數退回 15 題', () => {
@@ -111,6 +129,60 @@ describe('appSettingsSchema speechRate', () => {
     for (const speechRate of [0.75, 0.85, 1, 1.25, 1.5]) {
       expect(appSettingsSchema.parse({ pvqc, speechRate }).speechRate).toBe(
         speechRate,
+      )
+    }
+  })
+})
+
+describe('appSettingsSchema christmasSnow', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('舊版設定沒有 christmasSnow 時預設開啟', () => {
+    expect(appSettingsSchema.parse({ pvqc }).christmasSnow).toBe(true)
+  })
+
+  it('型別不合法時退回預設開啟，保留合法布林值', () => {
+    expect(
+      appSettingsSchema.parse({ pvqc, christmasSnow: 'on' }).christmasSnow,
+    ).toBe(true)
+    expect(
+      appSettingsSchema.parse({ pvqc, christmasSnow: false }).christmasSnow,
+    ).toBe(false)
+  })
+
+  it('雪量與風勢缺漏或不合法時退回預設，合法檔位照原樣保留', () => {
+    const defaults = appSettingsSchema.parse({ pvqc })
+    expect(defaults.snowAmount).toBe('default')
+    expect(defaults.snowWind).toBe('still')
+
+    const invalid = appSettingsSchema.parse({
+      pvqc,
+      snowAmount: 'mega',
+      snowWind: 'typhoon',
+    })
+    expect(invalid.snowAmount).toBe('default')
+    expect(invalid.snowWind).toBe('still')
+
+    for (const snowAmount of [
+      'sparse',
+      'light',
+      'default',
+      'heavy',
+      'blizzard',
+    ] as const) {
+      expect(appSettingsSchema.parse({ pvqc, snowAmount }).snowAmount).toBe(
+        snowAmount,
+      )
+    }
+    for (const snowWind of [
+      'still',
+      'calm',
+      'breeze',
+      'strong',
+      'gale',
+    ] as const) {
+      expect(appSettingsSchema.parse({ pvqc, snowWind }).snowWind).toBe(
+        snowWind,
       )
     }
   })

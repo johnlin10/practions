@@ -1,6 +1,11 @@
 import { SubjectConfig } from '../../../types/quiz-flows'
 import { QuestionTypeId } from '../../../types/questions'
-import type { BankGroup, BankMask, BankSort } from '../../../types/settings'
+import type {
+  BankGroup,
+  BankMask,
+  BankOptions,
+  BankSort,
+} from '../../../types/settings'
 
 // types
 export type LockStatus = 'none' | 'upcoming' | 'locked'
@@ -43,7 +48,7 @@ export const isSubjectLocked = (subject: SubjectConfig): boolean => {
  */
 export const getLockStatus = (
   subject: SubjectConfig,
-  currentTime: Date
+  currentTime: Date,
 ): LockStatusInfo => {
   // 如果科目不存在，則返回 none
   if (!subject?.lockTime) return { status: 'none' }
@@ -122,12 +127,13 @@ export const MASK_OPTIONS: { value: BankMask; label: string }[] = [
   { value: 'english', label: '英文' },
 ]
 // 「短到長」的圖示在 Bank.scss 上下翻轉，變成由短到長的線條
-export const SORT_OPTIONS: { value: BankSort; label: string; icon?: string }[] = [
-  { value: 'none', label: '預設' },
-  { value: 'short', label: '短到長', icon: 'sort' },
-  { value: 'alphabet', label: 'A→Z' },
-  { value: 'random', label: '隨機', icon: 'shuffle' },
-]
+export const SORT_OPTIONS: { value: BankSort; label: string; icon?: string }[] =
+  [
+    { value: 'none', label: '預設' },
+    { value: 'short', label: '短到長', icon: 'sort' },
+    { value: 'alphabet', label: 'A→Z' },
+    { value: 'random', label: '隨機', icon: 'shuffle' },
+  ]
 export const GROUP_OPTIONS: { value: BankGroup; label: string }[] = [
   { value: 'none', label: '不分組' },
   { value: 'twenty', label: '每 20 字' },
@@ -180,3 +186,9 @@ export const groupWords = <T>(
   }
   return groups
 }
+
+// 檢視方式彈窗的選項（一般題庫）
+export const CHOICE_VIEW_OPTIONS: { value: BankOptions; label: string }[] = [
+  { value: 'all', label: '全部選項' },
+  { value: 'answer', label: '只看正確答案' },
+]

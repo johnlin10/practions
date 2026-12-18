@@ -1,37 +1,79 @@
-// 隨手練與錯題複習：各一個淡色底、主題色邊框的區塊，由上而下是標題、選擇、設定摘要、開始
-.practice-section {
+// 只有當前題庫：隨手練、錯題複習各自一個區塊，下方是最近練習（同測驗頁 .single-quiz-home 的間距）
+.practice-home {
   display: flex;
   flex-direction: column;
   gap: 12px;
   margin-top: 24px;
+}
+
+// 每一列由上而下是標題、設定摘要、開始
+.practice-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 14px;
-  background: var(--practice-section-color);
-  border: 2px solid var(--practice-section-border-color);
-  border-radius: 16px;
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
 
   p {
     margin: 0;
   }
 
-  // 標題：藍色圖示方塊與深藍文字（錯題複習是橘色）
+  // 標題：藍色立體圖示方塊（錯題複習是橘色），文字同測驗頁卡片標題
   > .practice-section-title {
     display: flex;
     align-items: center;
     gap: 10px;
     font-size: 1.1rem;
     font-weight: 700;
-    color: var(--practice-section-text-color);
+    color: var(--text-color);
 
     > .practice-icon {
       display: flex;
       align-items: center;
       justify-content: center;
-      width: 30px;
+      // 底下有厚度，像斜著往下看，所以橫向比高度寬一點
+      width: 32px;
       height: 30px;
       font-size: 20px;
       color: var(--text-white);
       background: var(--primary-color);
-      border-radius: 5px;
+      // 立體效果同首頁學習循環的圖示（.learning-icon）：底下一條深色的厚度
+      border-radius: 8px;
+      box-shadow: 0 3px 0 var(--primary-dark-color);
+    }
+
+    // 標題旁的說明按鈕：深灰小圖示，不搶標題；點擊範圍比圖示大一圈
+    > .practice-info-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin-left: -6px;
+      padding: 0;
+      font-size: 18px;
+      color: var(--text-muted-color);
+      background: none;
+      border: none;
+      border-radius: 8px;
+      box-shadow: none;
+      translate: none;
+
+      > span {
+        font-size: inherit;
+      }
+
+      // 蓋掉全域 button 的 hover 外框與陰影、按下時的位移
+      &:not(:disabled):hover {
+        background: none;
+        border: none;
+        box-shadow: none;
+      }
+
+      &:not(:disabled):active {
+        transform: none;
+      }
     }
 
     // 錯題複習的待複習題數，靠右
@@ -46,36 +88,18 @@
     }
   }
 
-  // 題庫選擇器：名稱下方是這個題庫的掌握度
-  > .subject-picker {
-    border-radius: 12px;
-
-    .subject-mastery {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 0.75rem;
-      color: var(--foreground-600);
-
-      > .mastery-bar {
-        flex: 1 1 auto;
-        height: 5px;
-      }
-
-      > strong {
-        font-variant-numeric: tabular-nums;
-        color: var(--foreground-800);
-      }
-    }
+  > .practice-locked-note {
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: var(--foreground-600);
   }
 
-  // 設定摘要與「調整」：文字左緣對齊題庫名稱（選擇器的 12px 內距加 2px 外框）
+  // 設定摘要與「調整」：「調整」的按鈕內距抵掉，文字貼齊右緣
   > .practice-summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding-left: 14px;
 
     > p {
       font-size: 0.9rem;
@@ -101,8 +125,11 @@
       font-size: 1.15rem;
     }
 
+    // 全域 button:hover 會加上灰色外框與陰影（外框還會撐大按鈕），這裡要一起蓋掉
     &:not(:disabled):hover {
       background-color: color-mix(in srgb, currentColor 10%, transparent);
+      border: none;
+      box-shadow: none;
     }
 
     &:not(:disabled):active {
@@ -110,8 +137,9 @@
     }
   }
 
-  // 實心藍色按鈕，撐滿整排
-  > .practice-start-btn {
+  // 實心藍色按鈕，撐滿整排（錯題複習同尺寸、橘色）
+  > .practice-start-btn,
+  > .review-start-btn {
     justify-content: center;
     width: 100%;
     padding: 10px;
@@ -134,21 +162,12 @@
   }
 }
 
-// 錯題複習接在隨手練下方
-.practice-section + .practice-section {
-  margin-top: 16px;
-}
-
-// 錯題複習：橘色的底、邊框、標題與「調整」
+// 錯題複習：橘色的圖示、「調整」與開始按鈕
 .practice-section.review {
-  background: var(--review-section-color);
-  border-color: var(--review-section-border-color);
-
   > .practice-section-title {
-    color: var(--review-section-text-color);
-
     > .practice-icon {
       background: var(--review-color);
+      box-shadow: 0 3px 0 var(--review-dark-color);
     }
   }
 
@@ -156,61 +175,11 @@
     color: var(--review-text-color);
   }
 
-  // 待複習的科目：一個列表，每列是科目、題數與題型，右邊是開始按鈕
-  > .review-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    background: var(--background-color);
-    border: 2px solid var(--divider-color);
-    border-radius: 12px;
-
-    > li {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px;
-
-      &:not(:last-child) {
-        border-bottom: 2px solid var(--divider-color);
-      }
-
-      > p {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        gap: 4px;
-        min-width: 0;
-
-        > strong {
-          font-weight: 600;
-          color: var(--foreground-800);
-        }
-
-        > small {
-          font-size: 0.75rem;
-          line-height: 1.5;
-          color: var(--text-muted-color);
-        }
-      }
-    }
-  }
-
-  // 實心橘色按鈕；在圓角列表裡，圓角比外面的按鈕小一級
-  .review-start-btn {
-    flex-shrink: 0;
-    gap: 2px;
-    padding: 6px 10px 6px 14px;
-    font-weight: 600;
+  > .review-start-btn {
     color: var(--text-white);
     background-color: var(--review-color);
     border-color: var(--review-dark-color);
-    border-radius: 8px;
     box-shadow: 0 3px 0 var(--review-dark-color);
-
-    .material-symbols-rounded {
-      font-size: 1.25rem;
-    }
 
     &:not(:disabled):hover {
       background-color: var(--review-dark-color);
@@ -278,5 +247,85 @@
 
   > label.practice-option {
     cursor: pointer;
+  }
+}
+
+// 隨手練／錯題複習說明彈窗：說明文字＋外框列表（同上方設定彈窗的 .practice-settings）
+.practice-info {
+  // 上下各留 12px 讓開彈窗標題與按鈕的漸層；內容超過彈窗高度時自己捲動（Modal.scss）
+  padding: 12px 20px;
+  overflow-y: auto;
+  border-radius: 0;
+
+  p {
+    margin: 0;
+  }
+
+  > .practice-info-lead {
+    margin-bottom: 12px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--foreground-700);
+  }
+
+  > .practice-info-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 2px solid var(--divider-color);
+    border-radius: 12px;
+
+    > li {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px;
+
+      &:not(:last-child) {
+        border-bottom: 2px solid var(--divider-color);
+      }
+
+      > strong {
+        font-size: 0.95rem;
+        color: var(--foreground-900);
+      }
+
+      > span {
+        font-size: 0.8rem;
+        line-height: 1.6;
+        color: var(--text-muted-color);
+      }
+
+      // 最後一列是連到學習原理頁的連結，整列可點（同頁面上「查看全部紀錄」）
+      &:has(> .practice-info-link) {
+        padding: 0;
+      }
+
+      > .practice-info-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 12px;
+        font-size: 0.95rem;
+        color: var(--primary-text-color);
+        background: none;
+        border: none;
+        border-radius: 0 0 10px 10px;
+        box-shadow: none;
+        translate: none;
+
+        // 蓋掉全域 button 的 hover 外框與陰影、按下時的位移
+        &:not(:disabled):hover {
+          background: none;
+          border: none;
+          box-shadow: none;
+        }
+
+        &:not(:disabled):active {
+          transform: none;
+        }
+      }
+    }
   }
 }

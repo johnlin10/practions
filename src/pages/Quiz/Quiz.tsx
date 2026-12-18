@@ -1,10 +1,12 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react'
-import { useParams, Link, useLocation } from 'react-router-dom'
+import { useParams, Link, useLocation, Navigate } from 'react-router-dom'
 import './Quiz.scss'
 
 // components
 import Timer from '../../components/Timer/Timer'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
+import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
+import PVQCSetup from '@/pages/PVQC/PVQCSetup'
 import { snapshotAnswer } from '@/data/feedback'
 import PVQCWriteQuestion from './components/PVQCWriteQuestion'
 import PVQCReadQuestion from './components/PVQCReadQuestion'
@@ -12,13 +14,14 @@ import PVQCListenQuestion from './components/PVQCListenQuestion'
 import PVQCPronunciationQuestion from './components/PVQCPronunciationQuestion'
 import PVQCReadListenQuestion from './components/PVQCReadListenQuestion'
 import StandardQuestion from './components/StandardQuestion'
+import QuizStartCard from './components/QuizStartCard'
+import RecentRecords from '@/pages/History/ui/RecentRecords'
 import { OptionImage } from '../../components/QuestionImage/QuestionImage'
 
 // context
 import { useQuiz } from '../../context/QuizContext'
 
 // utils
-import { isSubjectLocked } from '../Bank/utils/bankHelpers'
 import {
   generatePVQCOptions,
   generatePVQCPronunciationOptions,
@@ -34,13 +37,15 @@ import {
 
 // data
 import { subjects } from '../../data/subjects'
-import {
-  subjectGroups,
-  SubjectGroup,
-  groupSubjects,
-} from '../../data/subject-groups'
 import { historyPath } from '../History/meta'
 import { getHistoryById } from '@/data/historyStore'
+import {
+  enrollSubject,
+  getEnrollment,
+  useActiveSubject,
+  useEnrollment,
+  useEnrollmentReady,
+} from '@/data/enrollmentStore'
 
 // utils
 import { speakEnglish, cancelSpeech, primeSpeech } from '../../utils/tts'
@@ -54,7 +59,7 @@ import {
   playRetryIntroSound,
   playStageNextSound,
 } from '../../utils/sound'
-import { isAutoSpeechMode, prepareQuizAudio } from '../../utils/quiz-audio'
+import { isAutoSpeechMode } from '../../utils/quiz-audio'
 import { QUIZ_MODES, needsCheckButton } from '../../types/quiz-modes'
 import {
   answerKey,
@@ -160,10 +165,6 @@ const confetti: React.CSSProperties[] = Array.from({ length: 36 }, () => ({
   animationDuration: `${1.6 + Math.random() * 1.2}s`,
 }))
 
-const quizSections = groupSubjects(
-  Object.values(subjects).filter((subject) => subject.quizOpen),
-)
-
 /** 即時回饋答對時的標題：依連對題數加上對應的簡短激勵語。 */
 function correctFeedbackTitle(streak: number): string {
   if (streak >= 10) return `太穩了！連續答對 ${streak} 題`
@@ -185,6 +186,9 @@ function Quiz(): React.ReactElement {
   const location = useLocation()
   // 取得科目資訊
   const subject = subjectId ? subjects[subjectId] || null : null
+  const enrollmentReady = useEnrollmentReady()
+  const enrollment = useEnrollment()
+  const activeSubject = useActiveSubject()
   // 預覽所有題目的狀態
   const [previewAllQuestions, setPreviewAllQuestions] = useState<boolean>(false)
   // 是否顯示「正在準備」畫面
@@ -250,7 +254,11 @@ function Quiz(): React.ReactElement {
             },
           ],
         }
-      : (location.state as any)?.customFlowConfig
+      : (location.state as { customFlowConfig?: QuizFlowConfig } | null)
+          ?.customFlowConfig
+  const returnTo: string | undefined = (
+    location.state as { returnTo?: string } | null
+  )?.returnTo
   const flowConfig = customFlowConfig ?? subject?.flowConfig
 
   // 僅在進入作答頁時監聽互動以維持作答音效 AudioContext，平時瀏覽其他頁面不建立音訊環境
@@ -816,22 +824,31 @@ function Quiz(): React.ReactElement {
       playCompleteSound(passed)
     }
 
+    const navigateAfterFinish = (recordId: string | null): void => {
+      // 直連 /quiz/:subjectId 交卷產生第一筆紀錄時，自動將該科加入清單避免孤兒紀錄
+      if (recordId && subject && getEnrollment().enrolled.length === 0) {
+        enrollSubject(subject.id, { activate: true })
+      }
+      if (exitTo) {
+        slideTo(returnTo ?? exitTo, 'jump')
+      } else if (returnTo) {
+        slideTo(returnTo, 'jump')
+      } else if (recordId) {
+        slideTo(
+          `${historyPath(quizState.flowConfig.flowMode)}/${recordId}`,
+          'jump',
+        )
+      } else {
+        slideTo(historyPath(quizState.flowConfig.flowMode), 'jump')
+      }
+    }
+
     if (!allAnswered) {
       if (force) {
         // 時間到，強制完成
         const recordId = finishQuiz()
         playExamFinishSound(recordId)
-        // 如果測驗完成，則導航到歷史頁面
-        if (exitTo) {
-          slideTo(exitTo, 'jump')
-        } else if (recordId) {
-          slideTo(
-            `${historyPath(quizState.flowConfig.flowMode)}/${recordId}`,
-            'jump',
-          )
-        } else {
-          slideTo(historyPath(quizState.flowConfig.flowMode), 'jump')
-        }
+        navigateAfterFinish(recordId)
       } else {
         // 時間未到，但未回答所有問題
         setPreviewAllQuestions(true)
@@ -842,17 +859,7 @@ function Quiz(): React.ReactElement {
       // 所有問題都已回答，可以完成測驗
       const recordId = finishQuiz()
       playExamFinishSound(recordId)
-      // 如果測驗完成，則導航到歷史頁面
-      if (exitTo) {
-        slideTo(exitTo, 'jump')
-      } else if (recordId) {
-        slideTo(
-          `${historyPath(quizState.flowConfig.flowMode)}/${recordId}`,
-          'jump',
-        )
-      } else {
-        slideTo(historyPath(quizState.flowConfig.flowMode), 'jump')
-      }
+      navigateAfterFinish(recordId)
     }
   }
 
@@ -1520,9 +1527,21 @@ function Quiz(): React.ReactElement {
               </Link>
             </div>
           )
+        ) : !enrollmentReady ? (
+          <h1>測驗</h1>
+        ) : !activeSubject ? (
+          <Navigate
+            to={
+              enrollment.onboardingCompleted
+                ? '/onboarding?mode=pick'
+                : '/onboarding'
+            }
+            replace
+          />
         ) : (
-          //* 如果沒有 subjectId，顯示科目列表
+          //* 沒有 subjectId：聚焦當前題庫的測驗主頁（PVQC 直接呈現官方／自訂設定）
           <>
+            <SubjectSwitcher />
             <h1 className="quiz-to-history">
               測驗
               <SlideLink to="/history" className="no-style">
@@ -1531,77 +1550,14 @@ function Quiz(): React.ReactElement {
               </SlideLink>
             </h1>
 
-            {/* PVQC 測驗入口：要先經過設定頁，所以整列是連結，以向右箭頭表示進到下一層 */}
-            <SlideLink className="pvqc-entry no-style" to="/pvqc">
-              <span className="pvqc-entry-title">
-                <span className="material-symbols-rounded">psychology</span>
-                PVQC
-              </span>
-              <span className="pvqc-entry-arrow material-symbols-rounded">
-                chevron_right
-              </span>
-            </SlideLink>
-
-            {/* 科目列表 */}
-            <div className="subject-list">
-              {quizSections.map(({ group, subjects: members }) => {
-                const cards = members.map((subject) => {
-                  // 計算總題數（所有階段的題數總和）
-                  const totalQuestions = subject.flowConfig.stages.reduce(
-                    (sum, stage) => sum + stage.questionCount,
-                    0,
-                  )
-
-                  return (
-                    <div key={subject.id} className="subject-card">
-                      <p className="subject-name">{subject.name}</p>
-                      <div className="subject-card-content">
-                        <div className="subject-info">
-                          <p>{totalQuestions} 題</p>
-                          <p>{subject.flowConfig.totalTimeLimit} 分鐘</p>
-                        </div>
-                        <button
-                          type="button"
-                          className="start-quiz-btn"
-                          aria-label={`開始${subject.name}測驗`}
-                          onClick={() => {
-                            if (isSubjectLocked(subject)) {
-                              void showAlert(
-                                '此科目目前處於鎖定狀態，無法完成測驗',
-                              )
-                              return
-                            }
-                            prepareQuizAudio(subject)
-                            slideTo(`/quiz/${subject.id}`, 'jump')
-                          }}
-                        >
-                          <span
-                            className="material-symbols-rounded fill"
-                            aria-hidden="true"
-                          >
-                            play_arrow
-                          </span>
-                          {/* 開始測驗 */}
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })
-
-                if (!group) return cards
-                const { title, showTitle = true }: SubjectGroup =
-                  subjectGroups[group]
-                return (
-                  <div
-                    key={group}
-                    className={`subject-group${showTitle ? ' has-title' : ''}`}
-                  >
-                    {showTitle && <h5>{title}</h5>}
-                    {cards}
-                  </div>
-                )
-              })}
-            </div>
+            {activeSubject.baseQuestionType === 'vocabulary' ? (
+              <PVQCSetup embeddedSubjectId={activeSubject.id} />
+            ) : (
+              <div className="single-quiz-home">
+                <QuizStartCard subject={activeSubject} />
+                <RecentRecords subjectId={activeSubject.id} scope="quiz" />
+              </div>
+            )}
           </>
         )}
         {/* 預覽所有題目的彈窗 */}

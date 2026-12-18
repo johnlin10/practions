@@ -375,7 +375,9 @@ export function analyzeSubject(
   subjectId: string,
   now = new Date(),
   prefs: SpellingPrefs = getSpellingPrefs(),
+  options?: { archived?: boolean },
 ): SubjectInsight | null {
+  const archived = options?.archived === true
   const subject = findSubject(subjectId)
   if (!subject) return null
   const past = history.filter((r) => new Date(r.date) <= now)
@@ -536,7 +538,7 @@ export function analyzeSubject(
       detail:
         '掌握的題目之後偶爾還會出現，幫你確認沒有忘記；答錯的話會回到錯題複習。',
     })
-  if (returned)
+  if (!archived && returned)
     headlines.push({
       kind: 'returned',
       title: v([
@@ -551,7 +553,7 @@ export function analyzeSubject(
       title: v(['最近越答越準了', '正確率明顯進步了']),
       detail: `測驗與隨手練的正確率，從 ${previous}% 進步到 ${recent}%。`,
     })
-  if (weekGain >= 5)
+  if (!archived && weekGain >= 5)
     headlines.push({
       kind: 'week-gain',
       title: v([

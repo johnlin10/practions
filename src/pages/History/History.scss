@@ -99,6 +99,11 @@ h1.history-title {
           -ms-transform: translateY(-50%);
           -o-transform: translateY(-50%);
 
+          // 錯題複習用橘色，同紀錄類型標籤
+          &.review {
+            color: var(--review-color);
+          }
+
           > .correct-total {
             margin-left: 2px;
             font-size: 1.1rem;
@@ -248,4 +253,94 @@ h1.history-title {
 .practice-label {
   font-weight: 600;
   color: var(--practice-text-color);
+}
+
+// ── 測驗頁、練習頁下方的最近紀錄（RecentRecords）──
+
+// 跟上方開始區塊多隔開一些：外層間距 12px 再加 12px，同紀錄頁各日期列表之間的 24px
+.recent-area {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+  border-radius: 0;
+}
+
+// 正確率折線：框外左上方標題同分組列表，線條同單題庫洞察頁的 .insight-card
+.recent-trend {
+  @include list-group.titled-list;
+  gap: 8px;
+  padding: 12px;
+
+  // 最近一次：數字加上跟上次比（升綠、降橘）
+  > .recent-trend-last {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+
+    > span {
+      font-size: 0.75rem;
+      color: var(--text-muted-color);
+    }
+
+    > strong {
+      font-size: 1.2rem;
+      line-height: 1.3;
+      color: var(--foreground-900);
+    }
+
+    > small {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted-color);
+
+      &.up {
+        color: var(--success-color);
+      }
+
+      &.down {
+        color: var(--warning-color);
+      }
+    }
+  }
+
+  > svg {
+    width: 100%;
+    height: 56px;
+
+    > polyline {
+      fill: none;
+      stroke: var(--primary-color);
+      stroke-width: 2.5;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+  }
+}
+
+// 測驗頁、練習頁的最近紀錄：列表同上方 .history-day
+.recent-records > .recent-records-empty {
+  padding: 12px;
+  font-size: 0.9rem;
+  color: var(--text-muted-color);
+}
+
+// 全部紀錄：同設定頁的列，整列可點
+.recent-records-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  font-size: 0.95rem;
+  color: var(--foreground-700);
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+
+  &:hover {
+    background-color: var(--fill-color);
+  }
+
+  > .material-symbols-rounded {
+    color: var(--text-muted-color);
+  }
 }

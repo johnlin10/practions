@@ -32,6 +32,7 @@ import {
   useWrongQuestions,
 } from '@/data/wrongQuestions'
 import { buildPracticeFlow } from '@/data/practice'
+import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
 import { playDetentSound } from '@/utils/sound'
 import { stuckKey, useStuckPractice } from './stuckPractice'
@@ -51,9 +52,28 @@ function SubjectInsight(): React.ReactElement {
   const history = useHistoryStore()
   const ready = useHistoryReady()
   const spellingPrefs = useSpellingPrefs()
+  const enrollment = useEnrollment()
+  const canonicalId = subject?.id ?? subjectId
+  const isArchived = !enrollment.enrolled.includes(canonicalId)
+  const archivedAtMs = enrollment.archivedAt[canonicalId]
+  const archivedDateLabel = archivedAtMs
+    ? new Date(archivedAtMs).toLocaleDateString('zh-TW', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      })
+    : null
+
   const insight = useMemo(
-    () => analyzeSubject(history, subjectId, undefined, spellingPrefs),
-    [history, subjectId, spellingPrefs],
+    () =>
+      analyzeSubject(
+        history,
+        subjectId,
+        isArchived && archivedAtMs ? new Date(archivedAtMs) : undefined,
+        spellingPrefs,
+        { archived: isArchived },
+      ),
+    [history, subjectId, isArchived, archivedAtMs, spellingPrefs],
   )
   // 練過「寫」：沒手動切過時，報考 Spelling 的開關自動打開
   const practicedWrite = useMemo(
@@ -108,13 +128,21 @@ function SubjectInsight(): React.ReactElement {
                 <div className="insight-kpi">
                   <span>掌握度</span>
                   <strong>{insight.mastery.percent}%</strong>
-                  <small
-                    className={insight.mastery.weekGain ? 'up' : undefined}
-                  >
-                    {insight.mastery.weekGain
-                      ? `本週 +${insight.mastery.weekGain} ${insight.mastery.unit}`
-                      : '本週持平'}
-                  </small>
+                  {isArchived ? (
+                    <small>
+                      {archivedDateLabel
+                        ? `已封存 · ${archivedDateLabel}`
+                        : '已封存'}
+                    </small>
+                  ) : (
+                    <small
+                      className={insight.mastery.weekGain ? 'up' : undefined}
+                    >
+                      {insight.mastery.weekGain
+                        ? `本週 +${insight.mastery.weekGain} ${insight.mastery.unit}`
+                        : '本週持平'}
+                    </small>
+                  )}
                 </div>
                 <div className="insight-kpi">
                   <span>正確率</span>
@@ -169,7 +197,11 @@ function SubjectInsight(): React.ReactElement {
                   </div>
                 )}
                 {shown.weakness && (
-                  <WeaknessRow line={shown.weakness} subjectId={subjectId} />
+                  <WeaknessRow
+                    line={shown.weakness}
+                    subjectId={subjectId}
+                    archived={isArchived}
+                  />
                 )}
               </div>
             )}
@@ -217,6 +249,7 @@ function SubjectInsight(): React.ReactElement {
               items={insight.stuck.slice(0, STUCK_LIMIT)}
               subjectId={subjectId}
               isVocabulary={isVocabulary}
+              archived={isArchived}
             />
           </section>
         )}
@@ -226,6 +259,18 @@ function SubjectInsight(): React.ReactElement {
             subjectId={subjectId}
             on={countsSpelling(subjectId, practicedWrite, spellingPrefs)}
           />
+        )}
+
+        {ready && isArchived && (
+          <div className="insight-unarchive-wrap">
+            <button
+              type="button"
+              className="insight-unarchive-btn"
+              onClick={() => enrollSubject(canonicalId, { activate: false })}
+            >
+              解除封存並加入我的題庫
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -571,10 +616,12 @@ function StuckList({
   items,
   subjectId,
   isVocabulary,
+  archived = false,
 }: {
   items: StuckItem[]
   subjectId: string
   isVocabulary: boolean
+  archived?: boolean
 }): React.ReactElement {
   const { count, practice } = useStuckPractice(subjectId, items)
 
@@ -587,7 +634,7 @@ function StuckList({
           </li>
         ))}
       </ol>
-      {count > 0 && (
+      {!archived && count > 0 && (
         <button type="button" className="insight-action" onClick={practice}>
           練習這 {count} {isVocabulary ? '個' : '題'}
         </button>
@@ -600,9 +647,11 @@ function StuckList({
 function WeaknessRow({
   line,
   subjectId,
+  archived = false,
 }: {
   line: InsightLine
   subjectId: string
+  archived?: boolean
 }): React.ReactElement {
   const slideTo = useSlideNavigate()
   const wrongGroups = useWrongQuestions()
@@ -618,7 +667,9 @@ function WeaknessRow({
       ? buildReviewFlow(group, reviewLimit)
       : buildPracticeFlow(subject, practiceLimit, practiceSpelling)
     prepareQuizAudio(subject, customFlowConfig)
-    slideTo(`/quiz/${subjectId}`, 'jump', { state: { customFlowConfig } })
+    slideTo(`/quiz/${subjectId}`, 'jump', {
+      state: { customFlowConfig, returnTo: `/me/subject/${subjectId}` },
+    })
   }
 
   return (
@@ -627,8 +678,10 @@ function WeaknessRow({
         <span className="insight-tag">待加強</span>
         <span>{line.title}</span>
       </div>
-      {line.advice && <p className="insight-advice">建議：{line.advice}</p>}
-      {line.action && (
+      {!archived && line.advice && (
+        <p className="insight-advice">建議：{line.advice}</p>
+      )}
+      {!archived && line.action && (
         <button type="button" className="insight-action" onClick={act}>
           {line.actionLabel}
         </button>

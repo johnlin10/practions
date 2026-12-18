@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import '../Bank.scss'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
 import Modal from '@/components/Modal/Modal'
+import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
 import MasteryBar, {
   MasteryModes,
   MasteryPercent,
   MasteryRing,
 } from '@/components/MasteryBar/MasteryBar'
+import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
 
 // utils
 import {
@@ -21,15 +23,13 @@ import {
   MASK_OPTIONS,
   SORT_OPTIONS,
   GROUP_OPTIONS,
+  CHOICE_VIEW_OPTIONS,
 } from '../utils/bankHelpers'
 import { shuffle } from '@/utils/pick-questions'
 
 // types
 import {
   Question,
-  SingleChoiceQuestion,
-  MultipleChoiceQuestion,
-  TrueFalseQuestion,
   VocabularyQuestion,
   QuestionTypeId,
   QUESTION_TYPE_LABELS,
@@ -40,10 +40,7 @@ import { SubjectConfig } from '../../../types/quiz-flows'
 import { subjects } from '../../../data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
-import {
-  OptionImage,
-  QuestionImages,
-} from '@/components/QuestionImage/QuestionImage'
+import QuestionView from '@/components/QuestionView/QuestionView'
 import { speakEnglish } from '../../../utils/tts'
 import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
@@ -65,11 +62,18 @@ const vocabularyOf = (subjectId?: string): VocabularyQuestion[] =>
  * [page] SingleBank page
  * 單一科目的題庫詳細頁面，顯示該科目的所有題目
  */
-const SingleBank: React.FC = () => {
-  // 取得科目 ID
-  const { subjectId } = useParams<SingleBankParams>()
+const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
+  embeddedSubjectId,
+}) => {
+  // 取得科目 ID（內嵌於 /bank 分頁時優先使用當前題庫）
+  const { subjectId: paramSubjectId } = useParams<SingleBankParams>()
+  const embedded = Boolean(embeddedSubjectId)
+  const subjectId = embeddedSubjectId ?? paramSubjectId
+  const enrollment = useEnrollment()
   // 導航
   const navigate = useNavigate()
+  // 從哪一頁點進來（如探索題庫），關閉時回去
+  const closeTo = (useLocation().state as { from?: string } | null)?.from
   const slideTo = useSlideNavigate()
   // 整頁，往下拉關閉時跟著手指移動
   const pageRef = useRef<HTMLDivElement>(null)
@@ -88,7 +92,7 @@ const SingleBank: React.FC = () => {
   // 當前時間
   const [currentTime, setCurrentTime] = useState<Date>(new Date())
   // 單字題庫的檢視方式（遮住、排序、分組），記在設定裡
-  const { bankMask, bankSort, bankGroup } = useSettingsStore()
+  const { bankMask, bankSort, bankGroup, bankOptions } = useSettingsStore()
   const [viewOpen, setViewOpen] = useState(false)
   // 隨機排序的順序：打開題庫時洗一次，再選一次「隨機」會重洗
   const [shuffledWords, setShuffledWords] = useState(() =>
@@ -135,138 +139,26 @@ const SingleBank: React.FC = () => {
     // 根據不同題型渲染不同格式
     switch (question.type) {
       case 'single_choice':
-        return renderSingleChoice(question as SingleChoiceQuestion)
       case 'multiple_choice':
-        return renderMultipleChoice(question as MultipleChoiceQuestion)
       case 'true_false':
-        return renderTrueFalse(question as TrueFalseQuestion)
+        return (
+          <QuestionView
+            key={question.id}
+            question={question}
+            compact={bankOptions === 'answer'}
+            action={
+              <QuestionReportButton
+                subjectId={subjectId}
+                questionId={question.id}
+              />
+            }
+          />
+        )
       case 'vocabulary':
         return renderVocabulary(question as VocabularyQuestion)
       default:
         return null
     }
-  }
-
-  /**
-   * [function] renderSingleChoice
-   * 渲染單選題
-   * @param {SingleChoiceQuestion} question - 單選題
-   * @returns {React.ReactNode} - 渲染單選題
-   */
-  const renderSingleChoice = (
-    question: SingleChoiceQuestion,
-  ): React.ReactNode => {
-    return (
-      <div key={question.id} className="question-item">
-        <div className="question-header">
-          <span className="question-number">#{question.id}</span>
-          <p className="question-text">{question.question}</p>
-          {subjectId && (
-            <QuestionReportButton
-              subjectId={subjectId}
-              questionId={question.id}
-            />
-          )}
-        </div>
-        <QuestionImages images={question.images} />
-        <div className="options">
-          {question.options.map((option, idx) => (
-            <div
-              key={idx}
-              className={`option ${
-                idx === question.correctIndex ? 'correct-answer' : ''
-              }`}
-            >
-              {String.fromCharCode(65 + idx)}.{' '}
-              <OptionImage name={question.optionImages?.[idx]} />
-              {option}
-            </div>
-          ))}
-        </div>
-        <div className="answer-info">
-          <span className="answer-label">正確答案：</span>
-          <span className="answer">
-            {String.fromCharCode(65 + question.correctIndex)}
-          </span>
-        </div>
-      </div>
-    )
-  }
-
-  /**
-   * [function] renderMultipleChoice
-   * 渲染多選題
-   * @param {MultipleChoiceQuestion} question - 多選題
-   * @returns {React.ReactNode} - 渲染多選題
-   */
-  const renderMultipleChoice = (
-    question: MultipleChoiceQuestion,
-  ): React.ReactNode => {
-    return (
-      <div key={question.id} className="question-item">
-        <div className="question-header">
-          <span className="question-number">#{question.id}</span>
-          <p className="question-text">{question.question}</p>
-          {subjectId && (
-            <QuestionReportButton
-              subjectId={subjectId}
-              questionId={question.id}
-            />
-          )}
-        </div>
-        <QuestionImages images={question.images} />
-        <div className="options">
-          {question.options.map((option, idx) => (
-            <div
-              key={idx}
-              className={`option ${
-                question.correctIndexes.includes(idx) ? 'correct-answer' : ''
-              }`}
-            >
-              {String.fromCharCode(65 + idx)}.{' '}
-              <OptionImage name={question.optionImages?.[idx]} />
-              {option}
-            </div>
-          ))}
-        </div>
-        <div className="answer-info">
-          <span className="answer-label">正確答案：</span>
-          <span className="answer">
-            {question.correctIndexes
-              .map((idx) => String.fromCharCode(65 + idx))
-              .join(', ')}
-          </span>
-        </div>
-      </div>
-    )
-  }
-
-  /**
-   * [function] renderTrueFalse
-   * 渲染是非題
-   * @param {TrueFalseQuestion} question - 是非題
-   * @returns {React.ReactNode} - 渲染是非題
-   */
-  const renderTrueFalse = (question: TrueFalseQuestion): React.ReactNode => {
-    return (
-      <div key={question.id} className="question-item">
-        <div className="question-header true-false">
-          <span className="question-number">#{question.id}</span>
-          {question.correctAnswer ? (
-            <span className="true-answer">O</span>
-          ) : (
-            <span className="false-answer">X</span>
-          )}
-          <p className="question-text">{question.question}</p>
-          {subjectId && (
-            <QuestionReportButton
-              subjectId={subjectId}
-              questionId={question.id}
-            />
-          )}
-        </div>
-      </div>
-    )
   }
 
   /**
@@ -482,12 +374,15 @@ const SingleBank: React.FC = () => {
    * @returns {void}
    */
   const handleClose = (): void => {
-    // 往下滑出（App.scss）
-    slideTo('/bank', 'down')
+    if (embedded) return
+    // 從探索題庫等頁面點進來時，關閉後回到原本的頁面
+    if (closeTo) slideTo(closeTo, 'down')
+    else if (enrollment.enrolled.length > 0) slideTo('/bank', 'down')
+    else slideTo('/', 'down')
   }
 
-  // 由底部滑入，所以在最上面往下拉也能關閉
-  useSwipeToClose(pageRef, handleClose)
+  // 直連第二層頁才啟用下拉關閉；內嵌 /bank 分頁保留 BottomNav、不下收
+  useSwipeToClose(pageRef, handleClose, !embedded)
 
   // 如果科目 ID 不存在，則顯示錯誤訊息
   if (!subjectId) {
@@ -524,33 +419,53 @@ const SingleBank: React.FC = () => {
   // 單字題庫：緊湊列表，可以遮住、排序、分組
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
   const vocabulary = vocabularyOf(subjectId)
-  const viewChanged =
-    bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
+  const viewChanged = isVocabulary
+    ? bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
+    : bankOptions !== 'all'
+
+  const isEnrolled = enrollment.enrolled.includes(subject.id)
+  const isArchived = Boolean(enrollment.archivedAt[subject.id])
+
+  const handleJoinFromDirect = (): void => {
+    if (!enrollment.onboardingCompleted) {
+      slideTo(`/onboarding?preselect=${subject.id}`, 'jump')
+      return
+    }
+    enrollSubject(subject.id, { activate: true })
+    slideTo('/bank', 'jump', { replace: true })
+  }
 
   // 渲染單一題庫頁面
   return (
-    <div className="single-bank" ref={pageRef}>
-      <button
-        type="button"
-        className="close-btn"
-        aria-label="關閉"
-        onClick={handleClose}
-      >
-        <span className="material-symbols-rounded" aria-hidden="true">
-          close
-        </span>
-      </button>
-      {/* 掌握度：題庫列表已經看得到，這裡做成左上角的按鈕，不跟題目混在一起 */}
+    <div
+      className={embedded ? 'page single-bank embedded' : 'single-bank'}
+      ref={pageRef}
+    >
+      {!embedded && (
+        <button
+          type="button"
+          className="close-btn"
+          aria-label="關閉"
+          onClick={handleClose}
+        >
+          <span className="material-symbols-rounded" aria-hidden="true">
+            close
+          </span>
+        </button>
+      )}
+      {/* 掌握度：直連時放左上角；內嵌 /bank 時放標題右側 */}
       {mastery && !isLocked && (
         <>
-          <button
-            className="mastery-btn"
-            onClick={() => setMasteryOpen(true)}
-            aria-label="查看掌握度"
-          >
-            <MasteryRing percent={masteryPercent(mastery)} />
-            <MasteryPercent percent={masteryPercent(mastery)} />
-          </button>
+          {!embedded && (
+            <button
+              className="mastery-btn"
+              onClick={() => setMasteryOpen(true)}
+              aria-label="查看掌握度"
+            >
+              <MasteryRing percent={masteryPercent(mastery)} />
+              <MasteryPercent percent={masteryPercent(mastery)} />
+            </button>
+          )}
           <Modal
             open={masteryOpen}
             onClose={() => setMasteryOpen(false)}
@@ -564,7 +479,6 @@ const SingleBank: React.FC = () => {
                 <strong>
                   <MasteryPercent percent={masteryPercent(mastery)} />
                 </strong>
-                {/* 單字題庫一個字有六種作答方式，總數不好理解，改看下方各作答方式 */}
                 {mastery.modes.length === 1 &&
                   `已掌握 ${mastery.mastered} / ${mastery.total} 題`}
               </p>
@@ -576,26 +490,52 @@ const SingleBank: React.FC = () => {
           </Modal>
         </>
       )}
-      <div className="single-bank-container">
-        <h2>
-          {subject.name}
-          {subject.lockTime && (
-            <>
-              {(() => {
-                const status = getLockStatus(subject, currentTime)
-                const locked = isSubjectLocked(subject)
-                if (status.status !== 'none' && status.time) {
-                  return (
-                    <span className={`lock-time ${locked ? 'locked' : ''}`}>
-                      {status.text} {formatLockTime(status.time)}{' '}
-                    </span>
-                  )
-                }
-                return null
-              })()}
-            </>
-          )}
-        </h2>
+      <div
+        className={
+          embedded
+            ? 'page-container single-bank-container'
+            : 'single-bank-container'
+        }
+      >
+        {embedded ? (
+          <>
+            <SubjectSwitcher />
+            <h1 className="bank-embedded-title">
+              題庫
+              {mastery && !isLocked && (
+                <button
+                  type="button"
+                  className="bank-inline-mastery"
+                  onClick={() => setMasteryOpen(true)}
+                  aria-label="查看掌握度"
+                >
+                  <MasteryRing percent={masteryPercent(mastery)} />
+                  <MasteryPercent percent={masteryPercent(mastery)} />
+                </button>
+              )}
+            </h1>
+          </>
+        ) : (
+          <h2>
+            {subject.name}
+            {subject.lockTime && (
+              <>
+                {(() => {
+                  const status = getLockStatus(subject, currentTime)
+                  const locked = isSubjectLocked(subject)
+                  if (status.status !== 'none' && status.time) {
+                    return (
+                      <span className={`lock-time ${locked ? 'locked' : ''}`}>
+                        {status.text} {formatLockTime(status.time)}{' '}
+                      </span>
+                    )
+                  }
+                  return null
+                })()}
+              </>
+            )}
+          </h2>
+        )}
 
         {/* 如果被鎖定，顯示鎖定訊息 */}
         {isLocked ? (
@@ -620,20 +560,15 @@ const SingleBank: React.FC = () => {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="search-input"
                 />
-                {isVocabulary && (
-                  <button
-                    className={`view-btn${viewChanged ? ' changed' : ''}`}
-                    aria-label="檢視方式"
-                    onClick={() => setViewOpen(true)}
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      tune
-                    </span>
-                  </button>
-                )}
+                <button
+                  className={`view-btn${viewChanged ? ' changed' : ''}`}
+                  aria-label="檢視方式"
+                  onClick={() => setViewOpen(true)}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    tune
+                  </span>
+                </button>
               </div>
               {/* 題型篩選（混合題型的題庫才有），跟著搜尋框固定在頂部 */}
               {questionTypes.length > 1 && (
@@ -658,42 +593,64 @@ const SingleBank: React.FC = () => {
             {/* 題目列表 */}
             <div className="questions-list">
               {/* 來源署名：放在列表裡，跟著題目捲動 */}
-              {subject.source && (
-                <p className="bank-source">{subject.source}</p>
+              {(subject.source || subject.details) && (
+                <div className="bank-source">
+                  {subject.source && <p>{subject.source}</p>}
+                  {subject.details?.map((line) => (
+                    <p key={line}>{line}</p>
+                  ))}
+                </div>
               )}
-              {isVocabulary
-                ? groupWords(
-                    sortWords(vocabulary, bankSort, shuffledWords),
-                    bankGroup,
-                  ).map(({ title, words }) => {
-                    // 搜尋時只留下有符合單字的組，組名不變
-                    const shown = words.filter(matchesSearch)
-                    if (!shown.length) return null
-                    return (
-                      <div
-                        key={title}
-                        className={`vocabulary-list${title ? ' has-title' : ''}`}
-                      >
-                        {title && <h5>{title}</h5>}
-                        {shown.map(renderVocabulary)}
-                      </div>
-                    )
-                  })
-                : getFilteredQuestions().map((question) =>
+              {isVocabulary ? (
+                groupWords(
+                  sortWords(vocabulary, bankSort, shuffledWords),
+                  bankGroup,
+                ).map(({ title, words }) => {
+                  // 搜尋時只留下有符合單字的組，組名不變
+                  const shown = words.filter(matchesSearch)
+                  if (!shown.length) return null
+                  return (
+                    <div
+                      key={title}
+                      className={`vocabulary-list${title ? ' has-title' : ''}`}
+                    >
+                      {title && <h5>{title}</h5>}
+                      {shown.map(renderVocabulary)}
+                    </div>
+                  )
+                })
+              ) : (
+                <div className="bank-questions">
+                  {getFilteredQuestions().map((question) =>
                     renderQuestionContent(question),
                   )}
+                </div>
+              )}
             </div>
 
-            {/* 單字題庫的檢視方式：點了立刻生效，背後的列表跟著變 */}
-            {isVocabulary && (
-              <Modal
-                open={viewOpen}
-                onClose={() => setViewOpen(false)}
-                title="檢視方式"
-                actions={
-                  <button onClick={() => setViewOpen(false)}>完成</button>
-                }
-              >
+            {/* 檢視方式：點了立刻生效，背後的列表跟著變 */}
+            <Modal
+              open={viewOpen}
+              onClose={() => setViewOpen(false)}
+              title="檢視方式"
+              actions={<button onClick={() => setViewOpen(false)}>完成</button>}
+            >
+              {!isVocabulary ? (
+                <div className="bank-view">
+                  <div>
+                    <h5>選項</h5>
+                    <SegmentedControl
+                      size="lg"
+                      label="選項"
+                      value={bankOptions}
+                      onChange={(value) =>
+                        updateSettings({ bankOptions: value })
+                      }
+                      options={CHOICE_VIEW_OPTIONS}
+                    />
+                  </div>
+                </div>
+              ) : (
                 <div className="bank-view">
                   <div>
                     <h5>遮住</h5>
@@ -731,9 +688,25 @@ const SingleBank: React.FC = () => {
                     />
                   </div>
                 </div>
-              </Modal>
-            )}
+              )}
+            </Modal>
           </>
+        )}
+
+        {/* 直連未加入的題庫：固定在頁面底部提示並可加入 */}
+        {!embedded && !isEnrolled && (
+          <div className="bank-preview-dock">
+            <div className="bank-preview-banner">
+              <span>{isArchived ? '這個題庫已封存' : '尚未加入我的題庫'}</span>
+              <button
+                type="button"
+                className="bank-preview-join-btn"
+                onClick={handleJoinFromDirect}
+              >
+                {isArchived ? '解除封存並加入' : '加入我的題庫'}
+              </button>
+            </div>
+          </div>
         )}
       </div>
     </div>

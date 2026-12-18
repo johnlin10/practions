@@ -1,0 +1,54 @@
+// 首頁頂端純平面聖誕燈串：兩條不同斜度的自然重力懸鏈線交叉＋各燈泡獨立慢速呼吸
+.christmas-lights {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  max-width: 820px;
+  pointer-events: none;
+  z-index: 5;
+  border-radius: 0;
+
+  > svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .christmas-lights-strand.back {
+    opacity: 0.78;
+  }
+
+  .christmas-lights-wire {
+    stroke: var(--border-strong-color);
+    opacity: 0.68;
+  }
+
+  .christmas-lights-cap {
+    fill: var(--foreground-500);
+  }
+
+  .christmas-lights-bulb {
+    animation-name: christmas-bulb-breathe;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+  }
+}
+
+@keyframes christmas-bulb-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-lights .christmas-lights-bulb {
+    animation: none;
+    opacity: 0.85;
+  }
+}

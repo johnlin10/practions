@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import './PVQCSetup.scss'
@@ -10,6 +11,7 @@ import { DEFAULT_SETTINGS, PVQC_LIMITS } from '../../types/settings'
 
 // components
 import Stepper from '../../components/Stepper/Stepper'
+import Switch from '../../components/Switch/Switch'
 import SegmentedControl from '../../components/SegmentedControl/SegmentedControl'
 import SubjectPicker from '../../components/SubjectPicker/SubjectPicker'
 import MasteryBar, {
@@ -26,6 +28,14 @@ import { subjects } from '../../data/subjects'
 import { masteryPercent, useMastery } from '../../data/mastery'
 import { showAlert, showConfirm } from '../../utils/dialog'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
+import { suggestPvqcMinutes } from '@/utils/quiz-plan'
+import {
+  setActiveSubject,
+  useActiveSubject,
+  useEnrollment,
+  useEnrollmentReady,
+} from '@/data/enrollmentStore'
+import { isSubjectLocked } from '../Bank/utils/bankHelpers'
 
 // 可用於 PVQC 的題庫：所有單字題庫
 const PVQC_SUBJECTS = Object.values(subjects).filter(
@@ -47,30 +57,84 @@ const PVQC_MODES = [
 
 /**
  * [page] PVQCSetup component
- * PVQC 測驗設定頁面
+ * PVQC 測驗設定：
+ * - embeddedSubjectId 有值時，內嵌於 /quiz 頁（當前題庫即為 PVQC）
+ * - 獨立造訪舊網址 /pvqc 時，自動導向 /quiz 或探索題庫
  */
-function PVQCSetup(): React.ReactElement {
-  // 導航：開始作答是跳到另一個獨立的頁面
+function PVQCSetup({
+  embeddedSubjectId,
+}: {
+  embeddedSubjectId?: string
+}): React.ReactElement {
   const slideTo = useSlideNavigate()
-  // PVQC 設定：自訂測驗的題數與時間直接存成偏好，下次進來沿用
+  const enrollmentReady = useEnrollmentReady()
+  const enrollment = useEnrollment()
+  const activeSubject = useActiveSubject()
+
+  // 舊網址 /pvqc 相容導向：若已加入 PVQC 題庫則切過去並導至 /quiz
+  useEffect(() => {
+    if (embeddedSubjectId || !enrollmentReady) return
+    if (activeSubject?.baseQuestionType === 'vocabulary') {
+      slideTo('/quiz', 'jump', { replace: true })
+      return
+    }
+    const enrolledPvqc = enrollment.enrolled.find(
+      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+    )
+    if (enrolledPvqc) {
+      setActiveSubject(enrolledPvqc)
+      slideTo('/quiz', 'jump', { replace: true })
+    }
+  }, [
+    embeddedSubjectId,
+    enrollmentReady,
+    activeSubject,
+    enrollment.enrolled,
+    slideTo,
+  ])
+
   const { pvqcSettings, updatePVQCSettings } = usePVQCSettings()
   const questionCount = pvqcSettings.defaultQuestionCount
-  const timePerStage = pvqcSettings.defaultTimePerStage
+  const autoTime = pvqcSettings.autoTime
+  // 自動建議開著時，時間跟著題數算；手動調時間就關掉自動建議
+  const timePerStage = autoTime
+    ? suggestPvqcMinutes(questionCount)
+    : pvqcSettings.defaultTimePerStage
   const isDefault =
     questionCount === DEFAULT_SETTINGS.pvqc.defaultQuestionCount &&
-    timePerStage === DEFAULT_SETTINGS.pvqc.defaultTimePerStage
-  // 設定模式：官方模擬 / 自訂測驗
+    autoTime === DEFAULT_SETTINGS.pvqc.autoTime
   const [setupMode, setSetupMode] = useState<SetupMode>('official')
-  // 選擇的科目題庫
-  const [subjectId, setSubjectId] = useState<string>(PVQC_SUBJECTS[0]?.id ?? '')
-  // 選題庫的彈窗清單
+  const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
+    embeddedSubjectId ?? PVQC_SUBJECTS[0]?.id ?? '',
+  )
+  const subjectId = embeddedSubjectId ?? selectedSubjectId
   const [pickerOpen, setPickerOpen] = useState(false)
-  // 目前科目的掌握度（沒做過的題庫沒有）
   const mastery = useMastery().get(subjectId)
-  // 官方模式：是否包含 Spelling 選考
   const [includeSpelling, setIncludeSpelling] = useState<boolean>(false)
-  // 選擇的測驗模式
   const [selectedModes, setSelectedModes] = useState<string[]>([])
+
+  if (!embeddedSubjectId) {
+    if (!enrollmentReady) return <div className="page" />
+    if (enrollment.enrolled.length === 0) {
+      return (
+        <Navigate
+          to={
+            enrollment.onboardingCompleted
+              ? '/onboarding?mode=pick'
+              : '/onboarding'
+          }
+          replace
+        />
+      )
+    }
+    const hasEnrolledPvqc = enrollment.enrolled.some(
+      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+    )
+    if (!hasEnrolledPvqc) {
+      return <Navigate to="/subjects?tab=catalog" replace />
+    }
+    return <div className="page" />
+  }
 
   /**
    * [function] toggleMode
@@ -94,6 +158,10 @@ function PVQCSetup(): React.ReactElement {
   const startPVQC = async (): Promise<void> => {
     const subject = subjects[subjectId]
     if (!subject) return
+    if (isSubjectLocked(subject)) {
+      void showAlert('此科目目前處於鎖定狀態，無法進行測驗')
+      return
+    }
     let flowConfig: QuizFlowConfig
 
     if (setupMode === 'official') {
@@ -160,8 +228,207 @@ function PVQCSetup(): React.ReactElement {
 
   // 官方模擬模式預覽資訊
   const officialPreview = buildOfficialFlow(includeSpelling)
+  const currentSubject = subjects[subjectId]
+  const locked = currentSubject ? isSubjectLocked(currentSubject) : false
 
-  // 渲染 PVQC 測驗設定頁面
+  const body = locked ? (
+    <div className="pvqc-setup-section">
+      <p className="setup-description">
+        這個題庫目前處於正式考試鎖定期間，暫時無法開始測驗。可點擊左上角的題庫名稱切換其他題庫。
+      </p>
+    </div>
+  ) : (
+    <>
+      {!embeddedSubjectId && (
+        <div className="pvqc-setup-section">
+          <SubjectPicker
+            subjects={PVQC_SUBJECTS}
+            value={PVQC_SUBJECTS.find((s) => s.id === subjectId)}
+            onChange={(s) => setSelectedSubjectId(s.id)}
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            detail={(s) => `${s.questions.length} 字`}
+          />
+        </div>
+      )}
+
+      {/* 掌握度：點開看各作答方式；內嵌於測驗頁時只在題庫頁顯示 */}
+      {mastery && !embeddedSubjectId && (
+        <div className="pvqc-setup-section">
+          <details className="pvqc-mastery">
+            <summary>
+              <span className="pvqc-mastery-title">
+                <span>掌握度</span>
+                <strong>
+                  <MasteryPercent percent={masteryPercent(mastery)} />
+                </strong>
+                <span className="material-symbols-rounded">expand_more</span>
+              </span>
+              <MasteryBar percent={masteryPercent(mastery)} />
+            </summary>
+            <MasteryModes modes={mastery.modes} />
+          </details>
+        </div>
+      )}
+
+      {/* 模式切換 */}
+      <SegmentedControl
+        className="setup-mode-switch"
+        size="lg"
+        label="設定模式"
+        value={setupMode}
+        onChange={setSetupMode}
+        options={[
+          { value: 'official', label: '官方模擬', icon: 'verified' },
+          { value: 'custom', label: '自訂測驗', icon: 'tune' },
+        ]}
+      />
+
+      {setupMode === 'official' ? (
+        <>
+          <div className="pvqc-setup-section">
+            <p className="setup-description">
+              依官方規範：每階段 100
+              題，時間到自動進入下一階段，未作答視為錯誤。
+              所有階段都需達到及格門檻才算整體通過。
+            </p>
+
+            <button
+              className={`spelling-toggle ${includeSpelling ? 'selected' : ''}`}
+              onClick={() => setIncludeSpelling(!includeSpelling)}
+              aria-pressed={includeSpelling}
+            >
+              <span className="material-symbols-rounded">
+                {includeSpelling ? 'check_box' : 'check_box_outline_blank'}
+              </span>
+              <div>
+                <h3>包含 Spelling 選考</h3>
+                <p>測驗一：看中拼英 / 20 分鐘 / 及格 40</p>
+              </div>
+            </button>
+
+            <div className="official-stages-preview">
+              {officialPreview.stages.map((stage, idx) => (
+                <div className="official-stage-row" key={stage.stageId}>
+                  <span className="stage-index">{idx + 1}</span>
+                  <span className="stage-label">{stage.label}</span>
+                  <span className="stage-meta">
+                    {stage.timeLimit} 分鐘 · {stage.questionCount} 題 · 及格{' '}
+                    {stage.passingScore}
+                  </span>
+                </div>
+              ))}
+              <div className="official-stage-total">
+                共 {officialPreview.stages.length} 階段，總時長{' '}
+                {officialPreview.totalTimeLimit} 分鐘
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="pvqc-setup-section">
+            <h2>選擇測驗類型（可複選）</h2>
+            <div className="mode-selection">
+              {PVQC_MODES.map((mode) => (
+                <button
+                  key={mode.id}
+                  className={`mode-card ${
+                    selectedModes.includes(mode.id) ? 'selected' : ''
+                  }`}
+                  onClick={() => toggleMode(mode.id)}
+                >
+                  <span className="material-symbols-rounded">
+                    {selectedModes.includes(mode.id)
+                      ? 'check_box'
+                      : 'check_box_outline_blank'}
+                  </span>
+                  <div>
+                    <h3>{mode.name}</h3>
+                    <p>{mode.desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pvqc-setup-section">
+            <h2>測驗設定</h2>
+            <div className="config-inputs">
+              <div className="config-row">
+                <p>每個測驗題數</p>
+                <Stepper
+                  label="每個測驗題數"
+                  value={questionCount}
+                  onChange={(v) =>
+                    updatePVQCSettings({ defaultQuestionCount: v })
+                  }
+                  {...PVQC_LIMITS.questionCount}
+                  unit="題"
+                />
+              </div>
+              <div className="config-row">
+                <p>
+                  每個測驗時間
+                  <small>{autoTime ? '依題數自動估計' : '手動設定'}</small>
+                </p>
+                <Stepper
+                  label="每個測驗時間"
+                  value={timePerStage}
+                  onChange={(v) =>
+                    updatePVQCSettings({
+                      autoTime: false,
+                      defaultTimePerStage: v,
+                    })
+                  }
+                  {...PVQC_LIMITS.timePerStage}
+                  unit="分鐘"
+                />
+              </div>
+              <label className="config-row">
+                <p>
+                  自動建議時間
+                  <small>依題數估計</small>
+                </p>
+                <Switch
+                  checked={autoTime}
+                  onChange={(value) =>
+                    updatePVQCSettings({
+                      autoTime: value,
+                      // 關掉時從目前看到的時間開始手動調
+                      defaultTimePerStage: timePerStage,
+                    })
+                  }
+                />
+              </label>
+              <div className="config-row">
+                <p>重置設定</p>
+                <button
+                  onClick={() => updatePVQCSettings(DEFAULT_SETTINGS.pvqc)}
+                  disabled={isDefault}
+                >
+                  恢復預設
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      <button
+        className="pvqc-start-button"
+        onClick={startPVQC}
+        disabled={isStartDisabled}
+      >
+        {setupMode === 'official' ? '開始官方模擬' : '開始測驗'}
+      </button>
+    </>
+  )
+
+  if (embeddedSubjectId) {
+    return <div className="pvqc-setup-page pvqc-embedded">{body}</div>
+  }
+
   return (
     <div className="page pvqc-setup-page">
       <div className="page-container">
@@ -171,171 +438,7 @@ function PVQCSetup(): React.ReactElement {
           </SlideLink>{' '}
           PVQC
         </h1>
-
-        <div className="pvqc-setup-section">
-          <SubjectPicker
-            subjects={PVQC_SUBJECTS}
-            value={PVQC_SUBJECTS.find((s) => s.id === subjectId)}
-            onChange={(s) => setSubjectId(s.id)}
-            open={pickerOpen}
-            onOpenChange={setPickerOpen}
-            detail={(s) => `${s.questions.length} 字`}
-          />
-
-          {/* 掌握度：點開看各作答方式 */}
-          {mastery && (
-            <details className="pvqc-mastery">
-              <summary>
-                <span className="pvqc-mastery-title">
-                  <span>掌握度</span>
-                  <strong>
-                    <MasteryPercent percent={masteryPercent(mastery)} />
-                  </strong>
-                  <span className="material-symbols-rounded">expand_more</span>
-                </span>
-                <MasteryBar percent={masteryPercent(mastery)} />
-              </summary>
-              <MasteryModes modes={mastery.modes} />
-            </details>
-          )}
-        </div>
-
-        {/* 模式切換 */}
-        <SegmentedControl
-          className="setup-mode-switch"
-          size="lg"
-          label="設定模式"
-          value={setupMode}
-          onChange={setSetupMode}
-          options={[
-            { value: 'official', label: '官方模擬', icon: 'verified' },
-            { value: 'custom', label: '自訂測驗', icon: 'tune' },
-          ]}
-        />
-
-        {setupMode === 'official' ? (
-          <>
-            <div className="pvqc-setup-section">
-              <p className="setup-description">
-                依官方規範：每階段 100
-                題，時間到自動進入下一階段，未作答視為錯誤。
-                所有階段都需達到及格門檻才算整體通過。
-              </p>
-
-              <button
-                className={`spelling-toggle ${includeSpelling ? 'selected' : ''}`}
-                onClick={() => setIncludeSpelling(!includeSpelling)}
-                aria-pressed={includeSpelling}
-              >
-                <span className="material-symbols-rounded">
-                  {includeSpelling ? 'check_box' : 'check_box_outline_blank'}
-                </span>
-                <div>
-                  <h3>包含 Spelling 選考</h3>
-                  <p>測驗一：看中拼英 / 20 分鐘 / 及格 40</p>
-                </div>
-              </button>
-
-              <div className="official-stages-preview">
-                {officialPreview.stages.map((stage, idx) => (
-                  <div className="official-stage-row" key={stage.stageId}>
-                    <span className="stage-index">{idx + 1}</span>
-                    <span className="stage-label">{stage.label}</span>
-                    <span className="stage-meta">
-                      {stage.timeLimit} 分鐘 · {stage.questionCount} 題 · 及格{' '}
-                      {stage.passingScore}
-                    </span>
-                  </div>
-                ))}
-                <div className="official-stage-total">
-                  共 {officialPreview.stages.length} 階段，總時長{' '}
-                  {officialPreview.totalTimeLimit} 分鐘
-                </div>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="pvqc-setup-section">
-              <h2>選擇測驗類型（可複選）</h2>
-              <div className="mode-selection">
-                {PVQC_MODES.map((mode) => (
-                  <button
-                    key={mode.id}
-                    className={`mode-card ${
-                      selectedModes.includes(mode.id) ? 'selected' : ''
-                    }`}
-                    onClick={() => toggleMode(mode.id)}
-                  >
-                    <span className="material-symbols-rounded">
-                      {selectedModes.includes(mode.id)
-                        ? 'check_box'
-                        : 'check_box_outline_blank'}
-                    </span>
-                    <div>
-                      <h3>{mode.name}</h3>
-                      <p>{mode.desc}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="pvqc-setup-section">
-              <h2>測驗設定</h2>
-              <div className="config-inputs">
-                <div className="config-row">
-                  <p>每個測驗題數</p>
-                  <Stepper
-                    label="每個測驗題數"
-                    value={questionCount}
-                    onChange={(v) =>
-                      updatePVQCSettings({ defaultQuestionCount: v })
-                    }
-                    {...PVQC_LIMITS.questionCount}
-                    unit="題"
-                  />
-                </div>
-                <div className="config-row">
-                  <p>每個測驗時間</p>
-                  <Stepper
-                    label="每個測驗時間"
-                    value={timePerStage}
-                    onChange={(v) =>
-                      updatePVQCSettings({ defaultTimePerStage: v })
-                    }
-                    {...PVQC_LIMITS.timePerStage}
-                    unit="分鐘"
-                  />
-                </div>
-                <div className="config-row">
-                  <p>重置設定</p>
-                  <button
-                    onClick={() =>
-                      updatePVQCSettings({
-                        defaultQuestionCount:
-                          DEFAULT_SETTINGS.pvqc.defaultQuestionCount,
-                        defaultTimePerStage:
-                          DEFAULT_SETTINGS.pvqc.defaultTimePerStage,
-                      })
-                    }
-                    disabled={isDefault}
-                  >
-                    恢復預設
-                  </button>
-                </div>
-              </div>
-            </div>
-          </>
-        )}
-
-        <button
-          className="pvqc-start-button"
-          onClick={startPVQC}
-          disabled={isStartDisabled}
-        >
-          {setupMode === 'official' ? '開始官方模擬' : '開始測驗'}
-        </button>
+        {body}
       </div>
     </div>
   )

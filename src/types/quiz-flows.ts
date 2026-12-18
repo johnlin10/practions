@@ -52,9 +52,11 @@ export interface SubjectConfig {
   name: string
   baseQuestionType: QuestionTypeId // 基礎題型
   flowConfig: QuizFlowConfig // 測驗流程配置
+  secondsPerQuestion?: number // 每題預估幾秒（建議測驗時間用）
   quizOpen: boolean
   lockTime?: string[]
   group?: SubjectGroupId // 所屬題組（見 data/subject-groups.ts）
   source?: string // 題庫來源署名
+  details?: string[] // 補充說明，每行一項（如證照、廠商系統）
   questions: Question[]
 }

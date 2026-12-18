@@ -1,0 +1,153 @@
+// 題庫與測驗紀錄共用的一題；外框與分隔線由外層列表負責
+.question-view {
+  padding: 12px;
+  // 全域 div 有 12px 圓角，分隔線兩端才不會彎
+  border-radius: 0;
+
+  &:not(:last-child) {
+    border-bottom: 2px solid var(--divider-color);
+  }
+
+  // 題號列：題號（左）、狀態與回報按鈕（右）
+  > .question-view-meta {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    border-radius: 0;
+
+    > .question-view-number {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-muted-color);
+    }
+
+    // 是非題答案：只放 O、X，字放大、跟題號垂直置中
+    > .question-view-tf {
+      font-size: 1.35rem;
+      font-weight: 700;
+      line-height: 1;
+
+      &.true {
+        color: var(--correct-text-color);
+      }
+      &.false {
+        color: var(--wrong-text-color);
+      }
+    }
+
+    // 狀態圖示比題號高 2px，上下各收 1px，不撐高這一列
+    > .question-view-status {
+      margin: -1px 0 -1px auto;
+    }
+
+    // 按鈕 32px、圖示 20px：上下右各往外推 6px，圖示跟題號到卡片邊緣的距離才會跟兩側一樣是 12px，
+    // 這一列的高度也只由題號決定
+    > .question-report-btn {
+      margin: -6px -6px -6px 0;
+    }
+  }
+
+  > .question-view-text {
+    // 題號列不再被按鈕撐高，這裡補回原本跟題目之間的距離
+    margin-top: 9px;
+    font-size: 1.05rem;
+    line-height: 1.6;
+    white-space: pre-line;
+    color: var(--text-color);
+  }
+
+  // 選項：照作答畫面的即時回饋（quiz-global.scss）
+  // 正確答案標綠、選錯的標紅，多選題漏選的正確答案只加綠框
+  > .question-view-options {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-top: 12px;
+    padding: 0 0 3px; // 留給最後一個選項的陰影
+    list-style: none;
+
+    > li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 9px 12px;
+      // 沒標示的選項只有外框；有顏色的才像按鈕一樣凸起
+      border: 2px solid var(--border-color);
+      border-radius: 12px;
+      background-color: var(--background-color);
+      font-size: 0.95rem;
+      line-height: 1.5;
+      color: var(--foreground-900);
+
+      > .letter {
+        flex-shrink: 0;
+        min-width: 1ch;
+        font-weight: 600;
+      }
+
+      > .text {
+        flex: 1;
+      }
+
+      &.correct,
+      &.missed {
+        color: var(--correct-text-color);
+        border-color: var(--correct-border-color);
+        box-shadow: 0 3px 0 var(--correct-border-color);
+      }
+
+      &.correct {
+        background-color: var(--correct-background-color);
+      }
+
+      &.wrong {
+        color: var(--wrong-text-color);
+        border-color: var(--wrong-border-color);
+        background-color: var(--wrong-background-color);
+        box-shadow: 0 3px 0 var(--wrong-border-color);
+      }
+
+      > .option-mark {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        align-self: center;
+        font-size: 0.8rem;
+        font-weight: 600;
+
+        > .material-symbols-rounded {
+          font-size: 1.25rem;
+        }
+      }
+    }
+  }
+
+  // 只看正確答案時展開其他選項：平面無框的文字按鈕
+  > .question-view-more {
+    display: inline-flex;
+    gap: 2px;
+    margin-top: 6px;
+    padding: 6px 3px;
+    border: none;
+    background: none;
+    box-shadow: none;
+    translate: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted-color);
+
+    > .material-symbols-rounded {
+      font-size: 1.2rem;
+    }
+
+    &:not(:disabled):hover,
+    &:not(:disabled):active {
+      border: none;
+      background: none;
+      box-shadow: none;
+      transform: none;
+      color: var(--foreground-800);
+    }
+  }
+}

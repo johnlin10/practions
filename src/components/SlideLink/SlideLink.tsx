@@ -17,6 +17,8 @@ function SlideLink({
   to,
   direction = 'push',
   onClick,
+  state,
+  replace,
   ...props
 }: SlideLinkProps): React.ReactElement {
   const slideTo = useSlideNavigate()
@@ -26,7 +28,7 @@ function SlideLink({
       onClick={(event) => {
         onClick?.(event)
         event.preventDefault()
-        slideTo(to, direction)
+        slideTo(to, direction, { state, replace })
       }}
       {...props}
     />
