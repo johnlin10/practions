@@ -316,6 +316,7 @@
 
   > li {
     --tone: var(--primary-color);
+    --tone-dark: var(--primary-dark-color);
     --tone-text: var(--practice-section-text-color);
     display: flex;
     align-items: flex-start;
@@ -323,6 +324,7 @@
 
     &.review {
       --tone: var(--review-color);
+      --tone-dark: var(--review-dark-color);
       --tone-text: var(--review-section-text-color);
     }
 
@@ -331,12 +333,14 @@
       flex-shrink: 0;
       align-items: center;
       justify-content: center;
-      width: 30px;
+      // 底下有厚度，像斜著往下看，所以橫向比高度寬一點
+      width: 32px;
       height: 30px;
       font-size: 20px;
       color: var(--text-white);
       background: var(--tone);
-      border-radius: 5px;
+      border-radius: 8px;
+      box-shadow: 0 3px 0 var(--tone-dark);
     }
 
     > p {

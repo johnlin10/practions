@@ -28,7 +28,41 @@ import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
 import { PRACTICE_LIMITS, REVIEW_LIMITS } from '@/types/settings'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { LEARNING_PATH } from '@/pages/Learning/meta'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
+
+// 說明彈窗的內容：[標題, 說明]，與學習原理頁（/learning）的說法一致
+const PRACTICE_INFO: [string, string][] = [
+  [
+    '優先出還沒掌握的題目',
+    '測驗跟正式考試一樣全隨機出題；隨手練會優先出還沒掌握的題目，偶爾穿插幾題已經會的，確認你還記得。',
+  ],
+  [
+    '不計時，每題馬上看對錯',
+    '每答一題就顯示對錯和正確答案，答錯的題目最後再練一次。',
+  ],
+  ['一樣算進掌握度與錯題', '作答會算進掌握度，答錯的題目會自動收進錯題複習。'],
+  [
+    '可調整題數',
+    '按「調整」可以設定每次的題數；單字題庫還能選擇是否包含 Spelling（看中拼英）。',
+  ],
+]
+
+const REVIEW_INFO: [string, string][] = [
+  ['不用自己整理錯題', '答錯的題目會自動收進這裡，按「開始複習」就能練。'],
+  [
+    '當天：答錯的最後再練一次',
+    '每答一題就顯示對錯和正確答案，答錯的最後再練一次。答對的題目，今天不會再出現。',
+  ],
+  [
+    '隔天再答對，就算掌握',
+    '隔天再答對一次，而且距離上次答對至少 8 小時，就算掌握。之後會在幾天後、一週後、兩週後再出現，確認你還記得；中途答錯就重新練起。',
+  ],
+  [
+    '可調整每次題數',
+    '按「調整」可以設定每次最多複習幾題；錯題多的時候，可以調高題數。',
+  ],
+]
 
 /**
  * [page] Practice page
@@ -48,6 +82,9 @@ function Practice(): React.ReactElement {
     'practice' | 'review' | null
   >(null)
   const closeSettings = (): void => setSettingsOpen(null)
+
+  const [infoOpen, setInfoOpen] = useState<'practice' | 'review' | null>(null)
+  const closeInfo = (): void => setInfoOpen(null)
 
   if (!enrollmentReady) {
     return (
@@ -123,12 +160,25 @@ function Practice(): React.ReactElement {
             <>
               {/* 隨手練 */}
               <div className="practice-section">
-                <p className="practice-section-title">
+                <div className="practice-section-title">
                   <span className="practice-icon material-symbols-rounded fill">
                     exercise
                   </span>
-                  隨手練
-                </p>
+                  <span>隨手練</span>
+                  <button
+                    type="button"
+                    className="practice-info-btn"
+                    onClick={() => setInfoOpen('practice')}
+                    aria-label="了解隨手練"
+                  >
+                    <span
+                      className="material-symbols-rounded"
+                      aria-hidden="true"
+                    >
+                      info
+                    </span>
+                  </button>
+                </div>
                 <div className="practice-summary">
                   <p>
                     {practiceLimit} 題
@@ -150,17 +200,30 @@ function Practice(): React.ReactElement {
 
               {/* 錯題複習：當前題庫的待複習錯題 */}
               <div className="practice-section review">
-                <p className="practice-section-title">
+                <div className="practice-section-title">
                   <span className="practice-icon material-symbols-rounded fill">
                     replay
                   </span>
-                  錯題複習
+                  <span>錯題複習</span>
+                  <button
+                    type="button"
+                    className="practice-info-btn"
+                    onClick={() => setInfoOpen('review')}
+                    aria-label="了解錯題複習"
+                  >
+                    <span
+                      className="material-symbols-rounded"
+                      aria-hidden="true"
+                    >
+                      info
+                    </span>
+                  </button>
                   {dueGroup && (
                     <span className="practice-section-count">
                       <strong>{dueGroup.items.length}</strong> 題待複習
                     </span>
                   )}
-                </p>
+                </div>
                 {!ready ? null : dueGroup ? (
                   <>
                     <div className="practice-summary">
@@ -262,6 +325,45 @@ function Practice(): React.ReactElement {
                 unit="題"
               />
             </div>
+          </div>
+        </Modal>
+        <Modal
+          open={infoOpen !== null}
+          onClose={closeInfo}
+          title={infoOpen === 'review' ? '錯題複習' : '隨手練'}
+          actions={<button onClick={closeInfo}>知道了</button>}
+        >
+          <div className="practice-info">
+            <p className="practice-info-lead">
+              {infoOpen === 'review'
+                ? '每天複習測驗和隨手練答錯的題目，直到真正記住。'
+                : '利用零碎時間練習，優先練還沒掌握的題目。'}
+            </p>
+            <ul className="practice-info-list">
+              {(infoOpen === 'review' ? REVIEW_INFO : PRACTICE_INFO).map(
+                ([title, text]) => (
+                  <li key={title}>
+                    <strong>{title}</strong>
+                    <span>{text}</span>
+                  </li>
+                ),
+              )}
+              <li>
+                <button
+                  type="button"
+                  className="practice-info-link"
+                  onClick={() => {
+                    closeInfo()
+                    slideTo(LEARNING_PATH, 'jump')
+                  }}
+                >
+                  了解 Practions 如何幫你記住
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    chevron_right
+                  </span>
+                </button>
+              </li>
+            </ul>
           </div>
         </Modal>
       </div>
