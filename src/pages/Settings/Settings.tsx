@@ -318,7 +318,7 @@ function Settings(): React.ReactElement {
             <>
               <div className="settings-list-group continued">
                 <label className="settings-list-group-item action">
-                  <p>聖誕下雪效果</p>
+                  <p>聖誕彩蛋</p>
                   <Switch
                     checked={appSettings.christmasSnow}
                     onChange={(christmasSnow) =>

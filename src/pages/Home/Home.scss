@@ -23,6 +23,15 @@
       display: inline-flex;
       margin-bottom: 16px;
       border-radius: 0;
+      transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+
+      &.is-festive {
+        cursor: pointer;
+
+        &:active {
+          transform: scale(0.94);
+        }
+      }
 
       > .home-logo {
         width: 72px;
@@ -55,6 +64,25 @@
     p {
       font-size: 1rem;
       color: var(--text-faint-color);
+    }
+
+    > .home-christmas-greeting {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+
+      .tone-red {
+        color: var(--christmas-red);
+      }
+
+      .tone-green {
+        color: var(--christmas-green);
+      }
+
+      .tone-gold {
+        color: var(--christmas-gold);
+      }
     }
 
     // 導航列上方的捲動提示（純文字，不套用全域按鈕外框）

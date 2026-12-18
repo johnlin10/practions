@@ -33,6 +33,44 @@ export interface ExtraSnowSurface {
 const surfaces = new Map<string, ExtraSnowSurface>()
 const persistedSurfaceIslands = new Map<string, SnowIsland[]>()
 
+export interface SnowBurstRequest {
+  x: number
+  y: number
+}
+
+const pendingBursts: SnowBurstRequest[] = []
+
+/** 觸發一次小撮星芒與碎雪噴發（例如點擊首頁 Logo）；若附帶 surfaceId 會順便輕微震落該表面積雪。 */
+export function emitSnowBurst(
+  x: number,
+  y: number,
+  surfaceId?: string,
+): void {
+  pendingBursts.push({ x, y })
+  if (surfaceId) {
+    const surface = surfaces.get(surfaceId)
+    if (surface) {
+      let changed = false
+      for (let i = 0; i < surface.islands.length; i++) {
+        const heights = surface.islands[i].heights
+        for (let k = 0; k < heights.length; k++) {
+          if (heights[k] > 0.3) {
+            heights[k] *= 0.72
+            changed = true
+          }
+        }
+        surface.islands[i].overload *= 0.5
+      }
+      if (changed) surface.dirty = true
+    }
+  }
+}
+
+export function drainSnowBursts(): SnowBurstRequest[] {
+  if (pendingBursts.length === 0) return []
+  return pendingBursts.splice(0, pendingBursts.length)
+}
+
 export function registerSnowSurface(surface: ExtraSnowSurface): void {
   surfaces.set(surface.id, surface)
 }

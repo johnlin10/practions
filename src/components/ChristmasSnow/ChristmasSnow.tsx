@@ -27,6 +27,7 @@ import {
 } from './snowPhysics'
 import {
   clearAllExtraSnowSurfaces,
+  drainSnowBursts,
   drawIslandCaps,
   getSnowSurfaces,
   markAllSnowSurfacesDirty,
@@ -48,6 +49,18 @@ interface TrackedTab {
   el: HTMLElement
   left: number
   right: number
+}
+
+interface SnowSparkle {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  size: number
+  life: number
+  maxLife: number
+  angle: number
+  spin: number
 }
 
 // 導覽列按鈕 CSS transition 為 0.35s，互動後持續追蹤 450ms 確保貼齊終點
@@ -128,6 +141,36 @@ function measureNavIslands(
     layouts,
     trackedTabs,
   }
+}
+
+/** 繪製點擊 Logo 時飄出的純平面四角星芒（隨生命週期平滑縮小消散）。 */
+function drawSparkle(
+  ctx: CanvasRenderingContext2D,
+  sparkle: SnowSparkle,
+  colors: SnowColors,
+): void {
+  const progress = sparkle.life / sparkle.maxLife
+  const scale = progress < 0.2 ? progress / 0.2 : 1 - (progress - 0.2) / 0.8
+  const r = sparkle.size * Math.max(0, scale)
+  if (r <= 0.3) return
+  const inner = r * 0.32
+
+  ctx.save()
+  ctx.translate(sparkle.x, sparkle.y)
+  ctx.rotate(sparkle.angle)
+  ctx.beginPath()
+  ctx.moveTo(0, -r)
+  ctx.lineTo(inner, -inner)
+  ctx.lineTo(r, 0)
+  ctx.lineTo(inner, inner)
+  ctx.lineTo(0, r)
+  ctx.lineTo(-inner, inner)
+  ctx.lineTo(-r, 0)
+  ctx.lineTo(-inner, -inner)
+  ctx.closePath()
+  ctx.fillStyle = colors.fill
+  ctx.fill()
+  ctx.restore()
 }
 
 /** 繪製雪崩滑落的單顆純平面碎雪塊。 */
@@ -256,6 +299,7 @@ function ChristmasSnow({
   const capsDirtyRef = useRef<boolean>(true)
   const flakesRef = useRef<Snowflake[]>([])
   const chunksRef = useRef<SnowChunk[]>([])
+  const sparklesRef = useRef<SnowSparkle[]>([])
   const snowAmountRef = useRef<SnowAmount>(settings.snowAmount)
   const snowWindRef = useRef<SnowWind>(settings.snowWind)
   const currentWindRef = useRef<WindProfile>({
@@ -276,6 +320,7 @@ function ChristmasSnow({
       persistedIslands = []
       islandsRef.current = []
       chunksRef.current = []
+      sparklesRef.current = []
       clearAllExtraSnowSurfaces()
     }
   }, [settings.christmasSnow])
@@ -555,11 +600,66 @@ function ChristmasSnow({
         capChanged = true
       }
 
+      // 處理點擊首頁 Logo 觸發的星芒與小撮碎雪噴發
+      const bursts = drainSnowBursts()
+      for (let b = 0; b < bursts.length; b++) {
+        const { x, y } = bursts[b]
+        for (let c = 0; c < 6; c++) {
+          const angle = -Math.PI * 0.15 - Math.random() * Math.PI * 0.7
+          const speed = 35 + Math.random() * 55
+          chunksRef.current.push({
+            x: x + (Math.random() - 0.5) * 34,
+            y: y + (Math.random() - 0.5) * 8,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 18,
+            radius: 2 + Math.random() * 2.2,
+          })
+        }
+        if (chunksRef.current.length > MAX_ACTIVE_CHUNKS) {
+          chunksRef.current.splice(
+            0,
+            chunksRef.current.length - MAX_ACTIVE_CHUNKS,
+          )
+        }
+        for (let sp = 0; sp < 6; sp++) {
+          const angle = -Math.PI * 0.08 - Math.random() * Math.PI * 0.84
+          const speed = 28 + Math.random() * 44
+          sparklesRef.current.push({
+            x: x + (Math.random() - 0.5) * 42,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 12,
+            size: 4.5 + Math.random() * 3.5,
+            life: 0,
+            maxLife: 0.55 + Math.random() * 0.35,
+            angle: Math.random() * Math.PI,
+            spin: (Math.random() < 0.5 ? -1 : 1) * (1.2 + Math.random() * 1.4),
+          })
+        }
+        if (sparklesRef.current.length > 36) {
+          sparklesRef.current.splice(0, sparklesRef.current.length - 36)
+        }
+      }
+
       if (chunksRef.current.length > 0) {
         stepChunks(chunksRef.current, dt, viewportH, windProfile.wind)
       }
 
-      // 繪製飄雪與雪崩碎雪塊畫布
+      const sparkles = sparklesRef.current
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const sp = sparkles[i]
+        sp.life += dt
+        if (sp.life >= sp.maxLife) {
+          sparkles.splice(i, 1)
+          continue
+        }
+        sp.vy += 45 * dt
+        sp.x += sp.vx * dt
+        sp.y += sp.vy * dt
+        sp.angle += sp.spin * dt
+      }
+
+      // 繪製飄雪、碎雪塊與星芒畫布
       fallCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
       fallCtx.clearRect(0, 0, viewportW, viewportH)
       const colors = colorsRef.current
@@ -570,6 +670,9 @@ function ChristmasSnow({
       const chunks = chunksRef.current
       for (let i = 0; i < chunks.length; i++) {
         drawChunk(fallCtx, chunks[i], colors)
+      }
+      for (let i = 0; i < sparkles.length; i++) {
+        drawSparkle(fallCtx, sparkles[i], colors)
       }
 
       // 導覽列積雪層僅在高度或抬升有變動時重繪，穩態時零額外繪製開銷

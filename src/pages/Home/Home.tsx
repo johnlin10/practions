@@ -7,12 +7,29 @@ import packageJson from '../../../package.json'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import Logo from '@/components/Logo/Logo'
 import Wordmark from '@/components/Logo/Wordmark'
+import ChristmasLights from '@/components/ChristmasSnow/ChristmasLights'
 import LogoSnowCap from '@/components/ChristmasSnow/LogoSnowCap'
 import TitleSnowCap from '@/components/ChristmasSnow/TitleSnowCap'
+import { emitSnowBurst } from '@/components/ChristmasSnow/snowSurfaces'
 import { useEnrollment } from '@/data/enrollmentStore'
+import { useSettingsStore } from '@/data/settingsStore'
+import { isSnowSeason, useReducedMotion } from '@/utils/snow'
 
 // 合作聯絡信箱（與設定頁相同）
 const CONTACT_EMAIL = 'contact@practions.app'
+
+// 12 月首頁副標「Merry Christmas」逐字穿插聖誕三色（紅、金、綠），跳過空白讓 M 紅、C 綠自然錯開
+const CHRISTMAS_GREETING_TONES = ['red', 'gold', 'green'] as const
+const CHRISTMAS_GREETING_CHARS = (() => {
+  let colorIndex = 0
+  return Array.from('Merry Christmas').map((char) => {
+    if (char === ' ') return { char, tone: null }
+    const tone =
+      CHRISTMAS_GREETING_TONES[colorIndex % CHRISTMAS_GREETING_TONES.length]
+    colorIndex += 1
+    return { char, tone }
+  })
+})()
 
 // 能做什麼：Practions 的主要功能，點了直接打開那一頁
 const features = [
@@ -69,6 +86,9 @@ const conveniences = [
 function Home(): React.ReactElement {
   const enrollment = useEnrollment()
   const hasEnrolled = enrollment.enrolled.length > 0
+  const { christmasSnow } = useSettingsStore()
+  const reducedMotion = useReducedMotion()
+  const christmasActive = christmasSnow && isSnowSeason()
   const logoWrapRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const onboardingTarget = enrollment.onboardingCompleted
@@ -106,6 +126,18 @@ function Home(): React.ReactElement {
     return () => clearInterval(intervalId)
   }, [])
 
+  //* 點擊首頁 Logo：十二月彩蛋開啟時輕微震落積雪並飄出星芒與小雪花
+  const handleLogoClick = (): void => {
+    if (!christmasActive || reducedMotion) return
+    const rect = logoWrapRef.current?.getBoundingClientRect()
+    if (!rect) return
+    emitSnowBurst(
+      rect.left + rect.width * 0.5,
+      rect.top + rect.height * 0.18,
+      'home-logo',
+    )
+  }
+
   //* 標題點擊事件
   const handleTitleClick = (): void => {
     // 重新整理頁面
@@ -122,7 +154,12 @@ function Home(): React.ReactElement {
   return (
     <div className="home-container">
       <div className="home-header">
-        <div ref={logoWrapRef} className="home-logo-wrap">
+        <ChristmasLights />
+        <div
+          ref={logoWrapRef}
+          className={`home-logo-wrap${christmasActive ? ' is-festive' : ''}`}
+          onClick={handleLogoClick}
+        >
           <Logo className="home-logo" />
           <LogoSnowCap wrapRef={logoWrapRef} />
         </div>
@@ -134,6 +171,19 @@ function Home(): React.ReactElement {
           <TitleSnowCap headingRef={titleRef} />
         </div>
         <p>Practice Questions</p>
+        {christmasActive && (
+          <p className="home-christmas-greeting">
+            {CHRISTMAS_GREETING_CHARS.map(({ char, tone }, idx) =>
+              tone ? (
+                <span key={idx} className={`tone-${tone}`}>
+                  {char}
+                </span>
+              ) : (
+                <React.Fragment key={idx}>{char}</React.Fragment>
+              ),
+            )}
+          </p>
+        )}
 
         <button className="scroll-hint" onClick={handleScrollHintClick}>
           認識 Practions
