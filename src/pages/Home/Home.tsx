@@ -13,7 +13,11 @@ import TitleSnowCap from '@/components/ChristmasSnow/TitleSnowCap'
 import { emitSnowBurst } from '@/components/ChristmasSnow/snowSurfaces'
 import { useEnrollment } from '@/data/enrollmentStore'
 import { useSettingsStore } from '@/data/settingsStore'
-import { isSnowSeason, useReducedMotion } from '@/utils/snow'
+import {
+  isChristmasGreetingSeason,
+  isSnowSeason,
+  useReducedMotion,
+} from '@/utils/snow'
 
 // 合作聯絡信箱（與設定頁相同）
 const CONTACT_EMAIL = 'contact@practions.app'
@@ -89,6 +93,7 @@ function Home(): React.ReactElement {
   const { christmasSnow } = useSettingsStore()
   const reducedMotion = useReducedMotion()
   const christmasActive = christmasSnow && isSnowSeason()
+  const showChristmasGreeting = christmasSnow && isChristmasGreetingSeason()
   const logoWrapRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const onboardingTarget = enrollment.onboardingCompleted
@@ -171,7 +176,7 @@ function Home(): React.ReactElement {
           <TitleSnowCap headingRef={titleRef} />
         </div>
         <p>Practice Questions</p>
-        {christmasActive && (
+        {showChristmasGreeting && (
           <p className="home-christmas-greeting">
             {CHRISTMAS_GREETING_CHARS.map(({ char, tone }, idx) =>
               tone ? (

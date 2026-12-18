@@ -13,6 +13,12 @@ export function isDecember(date: Date = new Date()): boolean {
   return date.getMonth() === 11
 }
 
+/** 指定日期是否為聖誕祝福期間（12/24–12/26）。 */
+export function isChristmasGreetingDate(date: Date = new Date()): boolean {
+  const day = date.getDate()
+  return date.getMonth() === 11 && day >= 24 && day <= 26
+}
+
 /** 同步網址參數 ?snow=1 / ?snow=0 至 sessionStorage，方便非 12 月預覽測試。 */
 export function syncSnowPreviewFromUrl(
   search: string = typeof window !== 'undefined' ? window.location.search : '',
@@ -37,6 +43,11 @@ export function syncSnowPreviewFromUrl(
 /** 目前是否處於聖誕下雪期間（12 月或啟用預覽參數）。 */
 export function isSnowSeason(date: Date = new Date()): boolean {
   return isDecember(date) || syncSnowPreviewFromUrl()
+}
+
+/** 目前是否顯示「Merry Christmas」祝福文字（12/24–12/26 或啟用預覽參數）。 */
+export function isChristmasGreetingSeason(date: Date = new Date()): boolean {
+  return isChristmasGreetingDate(date) || syncSnowPreviewFromUrl()
 }
 
 /** 判斷聖誕下雪效果是否應該啟用。 */

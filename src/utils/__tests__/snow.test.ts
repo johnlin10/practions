@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  isChristmasGreetingDate,
+  isChristmasGreetingSeason,
   isChristmasSnowActive,
   isDecember,
   isSnowSeason,
@@ -38,5 +40,18 @@ describe('snow season utils', () => {
     expect(isChristmasSnowActive(false, false, dec)).toBe(false)
     expect(isChristmasSnowActive(true, true, dec)).toBe(false)
     expect(isChristmasSnowActive(true, false, july)).toBe(false)
+  })
+
+  it('Merry Christmas 僅在 12/24–12/26 顯示，?snow=1 預覽仍可觸發', () => {
+    expect(isChristmasGreetingDate(new Date(2026, 11, 23, 23, 59))).toBe(false)
+    expect(isChristmasGreetingDate(new Date(2026, 11, 24, 0, 0))).toBe(true)
+    expect(isChristmasGreetingDate(new Date(2026, 11, 25, 12, 0))).toBe(true)
+    expect(isChristmasGreetingDate(new Date(2026, 11, 26, 23, 59))).toBe(true)
+    expect(isChristmasGreetingDate(new Date(2026, 11, 27, 0, 0))).toBe(false)
+
+    const dec18 = new Date(2026, 11, 18)
+    expect(isChristmasGreetingSeason(dec18)).toBe(false)
+    expect(syncSnowPreviewFromUrl('?snow=1')).toBe(true)
+    expect(isChristmasGreetingSeason(dec18)).toBe(true)
   })
 })
