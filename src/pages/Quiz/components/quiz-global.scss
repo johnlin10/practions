@@ -1,3 +1,5 @@
+@use '../../../styles/motion' as m;
+
 .question-block {
   h3 {
     margin: 12px 0;
@@ -256,6 +258,11 @@ p.question-prompt {
     border-color: var(--wrong-border-color);
     background-color: var(--wrong-background-color);
     box-shadow: 0 3px 0 var(--wrong-border-color);
+    animation: quiz-option-wrong-nudge m.$dur-feedback ease-out;
+
+    > .option-mark {
+      animation: quiz-mark-fade m.$dur-micro ease-out both;
+    }
   }
 
   > .option-mark {
@@ -270,6 +277,165 @@ p.question-prompt {
     > .material-symbols-rounded {
       font-size: 1.25rem;
     }
+  }
+}
+
+// 即時回饋答對（.outcome-correct）：正確選項做清楚的立體彈起＋微縮放＋柔和外環確認，勾勾 80ms 後彈入
+// 用 backwards（不用 both），動畫播完釋放 transform，確保發音題揭曉後點擊重聽仍能正常呈現 :active 下壓感
+.question-slot.outcome-correct
+  .question-block
+  > div.question-content
+  > div.options.revealed
+  button.correct {
+  animation: quiz-option-correct-lift m.dur(0.4s) m.$ease-out-quint backwards;
+
+  > .option-mark {
+    animation: quiz-mark-pop m.dur(0.3s) m.$ease-out-pop m.dur(0.08s) both;
+  }
+}
+
+// 即時回饋答錯（.outcome-wrong）：選錯微晃後，延遲 140ms 才柔和點亮正解與漏選項
+.question-slot.outcome-wrong
+  .question-block
+  > div.question-content
+  > div.options.revealed
+  button {
+  &.correct {
+    animation: quiz-option-spotlight-correct m.dur(0.3s) m.$ease-settle
+      m.dur(0.14s) backwards;
+  }
+
+  &.missed {
+    animation: quiz-option-spotlight-missed m.dur(0.3s) m.$ease-settle
+      m.dur(0.14s) backwards;
+  }
+
+  &.correct > .option-mark,
+  &.missed > .option-mark {
+    animation: quiz-mark-pop m.dur(0.22s) m.$ease-out-pop m.dur(0.18s) both;
+  }
+}
+
+@keyframes quiz-option-correct-lift {
+  0% {
+    transform: translateY(3px) scale(0.985);
+    box-shadow:
+      0 0 0 var(--correct-border-color),
+      0 0 0 0 color-mix(in srgb, var(--correct-border-color) 42%, transparent);
+  }
+  42% {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow:
+      0 7px 0 var(--correct-border-color),
+      0 0 0 6px color-mix(in srgb, var(--correct-border-color) 0%, transparent);
+  }
+  74% {
+    transform: translateY(1px) scale(0.996);
+    box-shadow:
+      0 2px 0 var(--correct-border-color),
+      0 0 0 6px transparent;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 3px 0 var(--correct-border-color);
+  }
+}
+
+@keyframes quiz-option-wrong-nudge {
+  0% {
+    transform: translateX(0);
+  }
+  22% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  76% {
+    transform: translateX(-2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes quiz-option-spotlight-correct {
+  0% {
+    color: var(--foreground-900);
+    background-color: var(--background-color);
+    border-color: var(--border-color);
+    box-shadow: 0 3px 0 var(--border-color);
+    transform: translateY(0);
+  }
+  55% {
+    color: var(--correct-text-color);
+    background-color: var(--correct-background-color);
+    border-color: var(--correct-border-color);
+    box-shadow: 0 4.5px 0 var(--correct-border-color);
+    transform: translateY(-1.5px);
+  }
+  100% {
+    color: var(--correct-text-color);
+    background-color: var(--correct-background-color);
+    border-color: var(--correct-border-color);
+    box-shadow: 0 3px 0 var(--correct-border-color);
+    transform: translateY(0);
+  }
+}
+
+@keyframes quiz-option-spotlight-missed {
+  0% {
+    color: var(--foreground-900);
+    border-color: var(--border-color);
+    box-shadow: 0 3px 0 var(--border-color);
+    transform: translateY(0);
+  }
+  55% {
+    color: var(--correct-text-color);
+    border-color: var(--correct-border-color);
+    box-shadow: 0 4.5px 0 var(--correct-border-color);
+    transform: translateY(-1.5px);
+  }
+  100% {
+    color: var(--correct-text-color);
+    border-color: var(--correct-border-color);
+    box-shadow: 0 3px 0 var(--correct-border-color);
+    transform: translateY(0);
+  }
+}
+
+@keyframes quiz-mark-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes quiz-mark-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .question-block > div.question-content > div.options.revealed button,
+  .question-block
+    > div.question-content
+    > div.options.revealed
+    button
+    > .option-mark {
+    animation: none !important;
   }
 }
 

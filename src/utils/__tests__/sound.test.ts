@@ -18,6 +18,7 @@ import {
   playPerfectSound,
   playRetryIntroSound,
   playStageNextSound,
+  playSummaryStepSound,
   playSwitchSound,
   playTabSound,
   unlockSound,
@@ -170,6 +171,8 @@ describe('sound', () => {
     playFeedbackSound(true, 3)
     playRetryIntroSound()
     playStageNextSound()
+    playSummaryStepSound('first')
+    playSummaryStepSound('retry')
     playCompleteSound(true)
     playPerfectSound()
 
@@ -217,6 +220,8 @@ describe('sound', () => {
       playFeedbackSound(false)
       playRetryIntroSound()
       playStageNextSound()
+      playSummaryStepSound('first')
+      playSummaryStepSound('retry')
       playCompleteSound(true)
       playCompleteSound(false)
       playPerfectSound()

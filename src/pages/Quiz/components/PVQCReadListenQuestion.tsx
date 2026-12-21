@@ -9,6 +9,7 @@ interface Props {
   currentAnswer?: string
   // 即時回饋：已檢查，鎖定答案並標出對錯（仍可點選項重聽發音）
   reveal?: boolean
+  passive?: boolean
   onSubmit: (questionId: string, answer: string) => void
 }
 
@@ -21,6 +22,7 @@ function PVQCReadListenQuestion({
   pronunciationOptions,
   currentAnswer,
   reveal = false,
+  passive = false,
   onSubmit,
 }: Props) {
   const [isPlaying, setIsPlaying] = useState([false, false, false, false])
@@ -40,12 +42,13 @@ function PVQCReadListenQuestion({
     }
   }, [question.id, currentAnswer, pronunciationOptions])
 
-  // 元件卸載時清理語音合成
+  // 元件卸載時清理語音合成（離場快照不干擾新題語音）
   useEffect(() => {
+    if (passive) return
     return () => {
       cancelSpeech()
     }
-  }, [])
+  }, [passive])
 
   const playAudio = (index: number) => {
     setIsPlaying((prev) => {

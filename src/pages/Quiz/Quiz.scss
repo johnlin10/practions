@@ -1,5 +1,6 @@
 @use '../../styles/fade';
 @use '../../styles/list-group';
+@use '../../styles/motion' as m;
 
 // 作答畫面固定全螢幕，不跟著整頁捲動（其餘頁面都是整頁捲動）
 .quiz-page {
@@ -26,11 +27,22 @@
       background: var(--background-color);
       flex: 1;
       min-height: 0;
-      padding: 0 0;
+      padding: 0 0 var(--feedback-lift, 0px);
       border-radius: 5px;
-      overflow: hidden;
+      // 保留頂部連對火焰的火星往上飄散不裁切，水平換題裁切交由 .question-stage 處理
+      overflow: visible;
+      transition: padding-bottom m.dur(0.24s) m.$ease-out-quint;
 
       > .question-header {
+        transition:
+          opacity m.dur(0.18s) ease,
+          transform m.dur(0.22s) m.$ease-in-exit;
+
+        &.exiting {
+          opacity: 0;
+          transform: translateY(-6px);
+        }
+
         // 進度條，計時器在右側
         > .quiz-progress-row {
           display: flex;
@@ -60,14 +72,19 @@
             gap: 6px;
             height: 14px;
 
+            &.pulsing > div.active {
+              animation: quiz-progress-pulse m.dur(0.32s) m.$ease-out-pop;
+            }
+
             > div {
               flex: 0 0 14px;
               min-width: 0;
               // 換階段時，目前階段收成小格、下一段展開
-              transition: flex 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+              transition: flex 0.3s m.$ease-out-quint;
               background: var(--fill-color);
               border-radius: 7px;
               overflow: hidden;
+              transform-origin: center;
 
               &.active {
                 flex: 1 1 0;
@@ -79,56 +96,63 @@
                 background: var(--primary-color);
                 border-radius: 7px;
                 overflow: hidden;
-                transition: width 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+                transition: width m.$dur-progress m.$ease-out-quint;
 
-                // 連對答對推進時，從左到右掃過一道極淡高光
+                // 每次答對推進時，從左到右掃過一道柔和亮光；連對 >= 5 轉微暖金高光
                 > .quiz-progress-shimmer {
                   position: absolute;
                   inset: 0;
                   background: linear-gradient(
                     90deg,
                     transparent 0%,
-                    rgba(255, 255, 255, 0.48) 50%,
+                    rgba(255, 255, 255, 0.52) 50%,
                     transparent 100%
                   );
-                  animation: quiz-progress-shimmer 0.55s
-                    cubic-bezier(0.23, 1, 0.32, 1) forwards;
+                  animation: quiz-progress-shimmer m.dur(0.55s) m.$ease-out-quint
+                    forwards;
                   pointer-events: none;
+
+                  &.hot {
+                    background: linear-gradient(
+                      90deg,
+                      transparent 0%,
+                      rgba(255, 236, 179, 0.72) 50%,
+                      transparent 100%
+                    );
+                  }
                 }
               }
             }
           }
 
-          // 即時回饋連對標記（取代無計時器時的右側空位，連對 ≥ 2 顯示，≥ 5 轉暖橘）
+          // 即時回饋連對標記（搭配 2D StreakFlame，連對 ≥ 2 顯示，≥ 5 轉暖橘，≥ 10 強化外框）
           > .quiz-streak {
             flex-shrink: 0;
             display: inline-flex;
             align-items: center;
-            gap: 2px;
-            padding: 3px 9px 3px 6px;
-            font-size: 0.85rem;
+            gap: 4px;
+            padding: 3px 10px 3px 7px;
+            font-size: 0.86rem;
             font-weight: 700;
             font-variant-numeric: tabular-nums;
             line-height: 1;
             color: var(--primary-text-color);
             background: var(--primary-background-color);
             border-radius: 999px;
-            // 右緣貼齊 .question-section（overflow: hidden），以右側中心為原點縮放才不會被裁切
+            overflow: visible;
             transform-origin: right center;
-            animation: quiz-streak-pop 0.32s cubic-bezier(0.23, 1, 0.32, 1);
-
-            > .material-symbols-rounded {
-              font-size: 1rem;
-              color: var(--primary-color);
-            }
+            animation: quiz-streak-pop m.dur(0.3s) m.$ease-out-pop;
 
             &.hot {
               color: var(--review-text-color);
               background: var(--review-background-color);
+            }
 
-              > .material-symbols-rounded {
-                color: var(--review-color);
-              }
+            &.blazing {
+              color: var(--review-text-color);
+              background: var(--review-background-color);
+              box-shadow: inset 0 0 0 1.5px
+                color-mix(in srgb, var(--review-color) 40%, transparent);
             }
           }
         }
@@ -145,11 +169,79 @@
         }
       }
 
+      // 題目雙槽舞台：
+      // - 窄螢幕（≤ 688px）：左右延伸 24px 貼齊螢幕邊緣，卡片直接滑出／滑入螢幕外，不露裁切硬邊
+      // - 寬螢幕（> 688px）：左右延伸 64px 並加上 56px 漸層羽化遮罩，卡片跨出 640px 欄位時自然融入背景，不硬切也不在空白處憑空消失
+      > .question-stage {
+        --stage-bleed: 24px;
+        --slide-gap: 48px;
+        position: relative;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin: 0 calc(var(--stage-bleed) * -1);
+        padding: 0 var(--stage-bleed);
+        overflow: hidden;
+        border-radius: 0;
+
+        @media (min-width: 689px) {
+          --stage-bleed: 64px;
+          --slide-gap: 72px;
+          -webkit-mask-image: linear-gradient(
+            to right,
+            transparent 0,
+            black 56px,
+            black calc(100% - 56px),
+            transparent 100%
+          );
+          mask-image: linear-gradient(
+            to right,
+            transparent 0,
+            black 56px,
+            black calc(100% - 56px),
+            transparent 100%
+          );
+        }
+
+        &.round-exiting {
+          animation: quiz-round-question-out m.$dur-round-out m.$ease-in-exit
+            forwards;
+          pointer-events: none;
+        }
+
+        > .question-slot {
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+          width: 100%;
+          border-radius: 0;
+
+          &.entering {
+            animation: quiz-question-in-right m.$dur-slide m.$ease-out-quint
+              both;
+          }
+
+          &.exiting {
+            position: absolute;
+            inset: 0 var(--stage-bleed);
+            width: auto;
+            pointer-events: none;
+            animation: quiz-question-out-left m.$dur-slide m.$ease-out-quint
+              forwards;
+          }
+        }
+      }
+
       .question-block {
         display: flex;
         flex-direction: column;
         justify-content: space-between;
         height: 100%;
+        // 左右擴出 8px 內外距緩衝：overflow-y: auto 會強制裁切水平溢出，留足空間讓答錯 ±5px 微晃不被裁切
+        margin: 0 -8px;
+        padding: 0 8px;
         border-radius: 0;
         // 可以縮到題號列下方剩下的高度，否則附圖的原始高度會把選項推出畫面；
         // 縮到最小仍放不下時（小螢幕、附圖的題目）可以捲動，題號列不會跟著捲走
@@ -609,21 +701,15 @@ h1.quiz-to-history {
     --accent-dark: var(--orange-600);
   }
 
-  > .quiz-preparing-icon {
+  > .quiz-preparing-emblem {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 72px;
-    height: 72px;
-    font-size: 40px;
-    color: var(--text-white);
-    background: var(--accent);
-    border-radius: 18px;
-    box-shadow: 0 4px 0 var(--accent-dark);
+    border-radius: 0;
   }
 
   > .quiz-preparing-name {
-    margin-top: 10px;
+    margin-top: 4px;
     font-size: 1.4rem;
     font-weight: 700;
     color: var(--foreground-900);
@@ -689,6 +775,47 @@ h1.quiz-to-history {
   }
 }
 
+@keyframes quiz-progress-pulse {
+  0% {
+    transform: scaleY(1);
+  }
+  45% {
+    transform: scaleY(1.16);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes quiz-question-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-100% - var(--slide-gap, 48px)));
+  }
+}
+
+@keyframes quiz-question-in-right {
+  from {
+    transform: translateX(calc(100% + var(--slide-gap, 48px)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes quiz-round-question-out {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+}
+
 @keyframes quiz-streak-pop {
   0% {
     opacity: 0.7;
@@ -708,9 +835,13 @@ h1.quiz-to-history {
   .quiz-preparing,
   .quiz-container > .question-section,
   .quiz-container > .quiz-navigation,
+  .quiz-progress.pulsing > div.active,
   .quiz-progress-shimmer,
-  .quiz-streak {
-    animation: none;
+  .quiz-streak,
+  .question-stage.round-exiting,
+  .question-slot.entering,
+  .question-slot.exiting {
+    animation: none !important;
   }
 
   .quiz-preparing:not(.downloading) > .quiz-preparing-bar > div {
@@ -815,7 +946,13 @@ h1.quiz-to-history {
   background-color: var(--correct-background-color);
   border-top: 2px solid var(--correct-border-color);
   border-radius: 0;
-  animation: quiz-feedback-in 0.2s ease-out;
+  animation: quiz-feedback-in m.dur(0.24s) m.$ease-out-quint both;
+
+  // 結果列由下彈出（0~240ms，180ms 時已推進超過 94% 進入視野），
+  // 內部 2D 圓章延後至 +180ms 才彈出並手繪勾／叉，避免在滑出途中就播完
+  .mg-feedback-badge {
+    --fb-delay: #{m.dur(0.18s)};
+  }
 
   &.wrong {
     --feedback-text: var(--wrong-text-color);
@@ -825,6 +962,11 @@ h1.quiz-to-history {
     border-top-color: var(--wrong-border-color);
   }
 
+  &.exiting {
+    animation: quiz-feedback-out m.$dur-exit-fast m.$ease-in-exit forwards;
+    pointer-events: none;
+  }
+
   > .quiz-feedback-title {
     display: flex;
     align-items: center;
@@ -832,18 +974,8 @@ h1.quiz-to-history {
     font-size: 1.25rem;
     font-weight: 700;
     color: var(--feedback-text);
-
-    > .material-symbols-rounded {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      font-size: 22px;
-      color: var(--text-white);
-      background-color: var(--feedback-btn);
-      border-radius: 50%;
-    }
+    animation: quiz-feedback-content-in m.dur(0.22s) m.$ease-settle m.dur(0.14s)
+      both;
 
     // 回報這題：靠右，顏色跟著答對／答錯
     > .question-report-btn {
@@ -853,12 +985,14 @@ h1.quiz-to-history {
     }
   }
 
-  // 正確答案：每個選項一行（多選依序列出），太長時在結果列內捲動
+  // 正確答案：每個選項一行（多選依序列出），太長時在結果列內捲動；面板到位後（+220ms）才柔和上浮
   > .quiz-feedback-answer {
     display: flex;
     flex-direction: column;
     gap: 6px;
     color: var(--feedback-text);
+    animation: quiz-feedback-content-in m.dur(0.26s) m.$ease-settle m.dur(0.22s)
+      both;
 
     > p {
       font-size: 0.85rem;
@@ -948,18 +1082,42 @@ h1.quiz-to-history {
 
 @keyframes quiz-feedback-in {
   from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes quiz-feedback-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes quiz-feedback-content-in {
+  from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .quiz-feedback {
-    animation: none;
+  .quiz-feedback,
+  .quiz-feedback > .quiz-feedback-title,
+  .quiz-feedback > .quiz-feedback-answer {
+    animation: none !important;
   }
 }
 
-// 再練一次之前的過渡畫面
+// 再練一次之前的過渡畫面與結算畫面（上方改為多圖層 2D 向量圖章）
 .quiz-retry-intro {
   display: flex;
   flex-direction: column;
@@ -968,33 +1126,42 @@ h1.quiz-to-history {
   gap: 12px;
   height: 100%;
   text-align: center;
-  animation: quiz-enter 0.35s ease-out;
 
-  > .quiz-retry-intro-icon {
+  &.exiting {
+    animation: quiz-intro-exit m.$dur-micro m.$ease-in-exit forwards;
+    pointer-events: none;
+  }
+
+  > .quiz-retry-intro-emblem {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 72px;
-    height: 72px;
-    font-size: 40px;
-    color: var(--text-white);
-    background: var(--review-color);
-    border-radius: 18px;
-    box-shadow: 0 4px 0 var(--orange-600);
+    border-radius: 0;
   }
 
   > .quiz-retry-intro-title {
-    margin-top: 10px;
+    margin-top: 2px;
     font-size: 1.4rem;
     font-weight: 700;
     color: var(--foreground-900);
+    animation: quiz-stagger-up m.dur(0.28s) m.$ease-settle m.dur(0.07s) both;
   }
 
   > .quiz-retry-intro-text {
     color: var(--text-muted-color);
+    animation: quiz-stagger-up m.dur(0.28s) m.$ease-settle m.dur(0.13s) both;
+
+    b.first,
+    b.retry {
+      display: inline-block;
+    }
+
+    b.highlight-pop {
+      animation: quiz-number-pop m.dur(0.26s) m.$ease-out-pop;
+    }
   }
 
-  > .quiz-retry-intro-btn {
+  .quiz-retry-intro-btn {
     justify-content: center;
     width: 100%;
     max-width: 320px;
@@ -1039,6 +1206,16 @@ h1.quiz-to-history {
       }
     }
   }
+
+  // 進場位移放在外層 wrapper 上，不直接套在 <button>（避免 forwards 鎖住 transform 蓋掉 :active 按壓位移）
+  > .quiz-retry-intro-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    border-radius: 0;
+    animation: quiz-stagger-up m.dur(0.3s) m.$ease-settle m.dur(0.19s) both;
+  }
 }
 
 // 結算畫面按「查看結果」後淡出再交卷
@@ -1050,12 +1227,7 @@ h1.quiz-to-history {
 
 // 隨手練的結算畫面用藍色（錯題複習是橘色）；再練一次的過渡畫面維持橘色
 .quiz-retry-intro.practice {
-  > .quiz-retry-intro-icon {
-    background: var(--primary-color);
-    box-shadow: 0 4px 0 var(--primary-dark-color);
-  }
-
-  > .quiz-retry-intro-btn:not(.quiz-retry-intro-exit) {
+  .quiz-retry-intro-btn:not(.quiz-retry-intro-exit) {
     background-color: var(--primary-color);
     border-color: var(--primary-dark-color);
     box-shadow: 0 4px 0 var(--primary-dark-color);
@@ -1072,15 +1244,9 @@ h1.quiz-to-history {
   }
 }
 
-// 完美作答（沿用再練一次過渡畫面的版型）
-// 圖示先輕微抖動蓄力（0.4～1.2 秒），再放大到最大（1.4 秒）噴出彩帶後彈回；跟 playPerfectSound 的時間點對齊
-.quiz-perfect > .quiz-retry-intro-icon {
-  animation: quiz-perfect-charge 1.75s linear both;
-}
-
-// 「查看結果」等圖示動畫播完才淡入（只動透明度，不蓋掉按下時的位移）
+// 完美作答：「查看結果／退出」等 2D 星冕綻放動畫播完才淡入（只動透明度，不蓋掉按下時的位移）
 .quiz-perfect > .quiz-retry-intro-btn {
-  animation: quiz-perfect-btn 0.4s ease-out 1.9s both;
+  animation: quiz-perfect-btn m.dur(0.4s) ease-out m.dur(1.85s) both;
 }
 
 @keyframes quiz-perfect-btn {
@@ -1090,13 +1256,15 @@ h1.quiz-to-history {
   }
 }
 
-// 複習完成（沒有全對）：藍色是第一次答對、橘色是再練答對
+// 複習完成／練習完成（分段雙色推進：先藍後橘）
 .quiz-summary {
   > .quiz-summary-count {
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: 1.75rem;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: var(--foreground-900);
+    animation: quiz-stagger-up m.dur(0.28s) m.$ease-settle m.dur(0.11s) both;
 
     > span {
       font-size: 1rem;
@@ -1106,6 +1274,7 @@ h1.quiz-to-history {
   }
 
   > .quiz-summary-bar {
+    position: relative;
     display: flex;
     width: 100%;
     max-width: 320px;
@@ -1113,10 +1282,13 @@ h1.quiz-to-history {
     overflow: hidden;
     background: var(--fill-color);
     border-radius: 7px;
+    animation: quiz-stagger-up m.dur(0.28s) m.$ease-settle m.dur(0.14s) both;
 
     // 兩段相接處不能有圓角（全域 div 有圓角），外圍的圓角由外框裁切
     > div {
+      height: 100%;
       border-radius: 0;
+      transition: width m.$dur-progress m.$ease-out-quint;
     }
 
     > .first {
@@ -1125,6 +1297,19 @@ h1.quiz-to-history {
 
     > .retry {
       background: var(--review-color);
+    }
+
+    > .complete-shimmer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.58) 50%,
+        transparent 100%
+      );
+      animation: quiz-progress-shimmer m.dur(0.65s) m.$ease-out-quint forwards;
+      pointer-events: none;
     }
   }
 
@@ -1137,8 +1322,76 @@ h1.quiz-to-history {
   }
 
   > .quiz-summary-message {
-    margin-top: 12px;
+    margin-top: 10px;
     color: var(--foreground-700);
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity m.dur(0.28s) m.$ease-settle,
+      transform m.dur(0.28s) m.$ease-settle;
+
+    &.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  > .quiz-summary-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    margin-top: 16px;
+    border-radius: 0;
+    opacity: 0;
+    transform: translateY(8px);
+    transition:
+      opacity m.dur(0.28s) m.$ease-settle,
+      transform m.dur(0.28s) m.$ease-settle;
+
+    &.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    > .quiz-retry-intro-btn {
+      margin-top: 0;
+    }
+  }
+}
+
+@keyframes quiz-stagger-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes quiz-intro-exit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes quiz-number-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -1333,9 +1586,22 @@ h1.quiz-to-history {
 
 @media (prefers-reduced-motion: reduce) {
   .quiz-retry-intro,
-  .quiz-perfect > .quiz-retry-intro-icon,
+  .quiz-retry-intro.exiting,
+  .quiz-retry-intro > .quiz-retry-intro-title,
+  .quiz-retry-intro > .quiz-retry-intro-text,
+  .quiz-retry-intro > .quiz-retry-intro-actions,
+  .quiz-summary > .quiz-summary-count,
+  .quiz-summary > .quiz-summary-bar,
+  .quiz-summary > .quiz-summary-bar > .complete-shimmer,
   .quiz-perfect > .quiz-retry-intro-btn {
-    animation: none;
+    animation: none !important;
+  }
+
+  .quiz-summary > .quiz-summary-message,
+  .quiz-summary > .quiz-summary-actions {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 
   .quiz-perfect-confetti {

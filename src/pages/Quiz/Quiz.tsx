@@ -17,6 +17,14 @@ import StandardQuestion from './components/StandardQuestion'
 import QuizStartCard from './components/QuizStartCard'
 import RecentRecords from '@/pages/History/ui/RecentRecords'
 import { OptionImage } from '../../components/QuestionImage/QuestionImage'
+import {
+  CompleteEmblem,
+  FeedbackBadge,
+  PerfectEmblem,
+  PreparingEmblem,
+  RetryEmblem,
+  StreakFlame,
+} from '@/components/MotionGraphics'
 
 // context
 import { useQuiz } from '../../context/QuizContext'
@@ -58,6 +66,7 @@ import {
   playPerfectSound,
   playRetryIntroSound,
   playStageNextSound,
+  playSummaryStepSound,
 } from '../../utils/sound'
 import { isAutoSpeechMode } from '../../utils/quiz-audio'
 import { QUIZ_MODES, needsCheckButton } from '../../types/quiz-modes'
@@ -173,6 +182,25 @@ function correctFeedbackTitle(streak: number): string {
   return '答對了！'
 }
 
+const prefersReducedMotion = (): boolean =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+interface ExitingQuestionSnapshot {
+  id: number
+  node: React.ReactElement
+  scrollTop: number
+  outcomeClass: string
+}
+
+interface ExitingFeedbackSnapshot {
+  id: number
+  correct: boolean
+  title: string
+  question: Question
+  answer: Parameters<typeof snapshotAnswer>[1]
+}
+
 /**
  * [page] Quiz page
  * 測驗頁面，支援科目選擇、PVQC 測驗和標準測驗，並提供預覽所有題目的功能
@@ -213,6 +241,43 @@ function Quiz(): React.ReactElement {
   // 錯題複習做完：交卷前先顯示結算畫面（第一輪全對是完美作答），按「查看結果」淡出後交卷
   const [finished, setFinished] = useState(false)
   const [leaving, setLeaving] = useState(false)
+  // 即時回饋動畫狀態：進度條每次答對推進高光／脈動、雙槽左右換題、結果列退場、輪次退場前搖與分段雙色結算
+  const [progressPulseSeq, setProgressPulseSeq] = useState(0)
+  const [progressPulsing, setProgressPulsing] = useState(false)
+  const [slideSeq, setSlideSeq] = useState(0)
+  const [exitingQuestion, setExitingQuestion] =
+    useState<ExitingQuestionSnapshot | null>(null)
+  const [exitingFeedback, setExitingFeedback] =
+    useState<ExitingFeedbackSnapshot | null>(null)
+  const [roundTransition, setRoundTransition] = useState<
+    'to-retry' | 'to-summary' | null
+  >(null)
+  const [retryIntroExiting, setRetryIntroExiting] = useState(false)
+  const [summaryFirstPct, setSummaryFirstPct] = useState(0)
+  const [summaryRetryPct, setSummaryRetryPct] = useState(0)
+  const [summaryDisplayCount, setSummaryDisplayCount] = useState(0)
+  const [summaryPopFirst, setSummaryPopFirst] = useState(false)
+  const [summaryPopRetry, setSummaryPopRetry] = useState(false)
+  const [summaryShimmer, setSummaryShimmer] = useState(false)
+  const [summaryFooterVisible, setSummaryFooterVisible] = useState(false)
+  const [feedbackLift, setFeedbackLift] = useState(0)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const navRef = useRef<HTMLDivElement>(null)
+  const feedbackRef = useRef<HTMLDivElement>(null)
+  const transitionTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([])
+  const summaryRafRef = useRef<number | null>(null)
+  const finishedSoundedRef = useRef(false)
+
+  const clearTransitionTimers = (): void => {
+    transitionTimersRef.current.forEach(clearTimeout)
+    transitionTimersRef.current = []
+    if (summaryRafRef.current !== null) {
+      cancelAnimationFrame(summaryRafRef.current)
+      summaryRafRef.current = null
+    }
+  }
+
+  useEffect(() => () => clearTransitionTimers(), [])
 
   // 取得測驗上下文
   const {
@@ -314,6 +379,17 @@ function Quiz(): React.ReactElement {
     setPrepareStage(null)
     setPrepareFadingOut(false)
     setRetryIntroDone(null)
+    setFinished(false)
+    setLeaving(false)
+    setProgressPulseSeq(0)
+    setProgressPulsing(false)
+    setSlideSeq(0)
+    setExitingQuestion(null)
+    setExitingFeedback(null)
+    setRoundTransition(null)
+    setRetryIntroExiting(false)
+    clearTransitionTimers()
+    finishedSoundedRef.current = false
     retrySoundedRound.current = null
     soundedKey.current = ''
 
@@ -591,9 +667,13 @@ function Quiz(): React.ReactElement {
     // 聽力或朗讀還沒播完就作答時先停掉：iPhone 播系統語音期間會把其他聲音壓小，答對／答錯音效會聽不清楚
     cancelSpeech()
     playFeedbackSound(currentFeedback, streak)
-  }, [subject, preparing, currentKey, currentFeedback, streak])
+    if (instant && currentFeedback) {
+      setProgressPulseSeq((n) => n + 1)
+      setProgressPulsing(true)
+    }
+  }, [subject, preparing, instant, currentKey, currentFeedback, streak])
 
-  // 進入「再練一次」錯題過渡畫面時播放輕快過渡音（每輪只播一次）
+  // 進入「再練一次」錯題過渡畫面時播放輕快過渡音（每輪只播一次；留 60ms 與 2D 圖章彈出對拍）
   useEffect(() => {
     if (
       !subject ||
@@ -603,15 +683,66 @@ function Quiz(): React.ReactElement {
     )
       return
     retrySoundedRound.current = retryRoundKey
-    playRetryIntroSound()
+    if (prefersReducedMotion()) {
+      playRetryIntroSound()
+      return
+    }
+    const timer = setTimeout(() => {
+      playRetryIntroSound()
+    }, 60)
+    return () => clearTimeout(timer)
   }, [subject, preparing, showRetryIntro, retryRoundKey])
+
+  const feedbackOpen =
+    instant &&
+    !preparing &&
+    !finished &&
+    !showRetryIntro &&
+    roundTransition === null &&
+    currentFeedback !== undefined &&
+    !!currentQuestion
+
+  // 結果列（fixed bottom: 0）出現時動態量測實際高度，將題目區底部平順抬升至結果列上緣上方 8px，不遮擋任何選項
+  useEffect(() => {
+    if (!feedbackOpen) {
+      setFeedbackLift(0)
+      return
+    }
+    const updateLift = () => {
+      const fbEl = feedbackRef.current
+      const containerEl = containerRef.current
+      if (!fbEl || !containerEl) return
+      const fbHeight = fbEl.getBoundingClientRect().height
+      const containerBottomGap = Math.max(
+        0,
+        window.innerHeight - containerEl.getBoundingClientRect().bottom,
+      )
+      const navHeight = navRef.current?.getBoundingClientRect().height ?? 0
+      const lift = Math.max(
+        0,
+        Math.ceil(fbHeight - (containerBottomGap + navHeight) + 8),
+      )
+      setFeedbackLift(lift)
+    }
+    updateLift()
+    const observer = new ResizeObserver(updateLift)
+    if (feedbackRef.current) observer.observe(feedbackRef.current)
+    if (containerRef.current) observer.observe(containerRef.current)
+    window.addEventListener('resize', updateLift)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateLift)
+    }
+  }, [feedbackOpen, currentKey])
 
   // 題目超出畫面時可以捲動：上面還有內容就在題號列下方、下面還有內容就在底部按鈕上方顯示漸層；換題時回到最上面
   const sectionRef = useRef<HTMLDivElement>(null)
   const [moreAbove, setMoreAbove] = useState(false)
   const [moreBelow, setMoreBelow] = useState(false)
   useEffect(() => {
-    const block = sectionRef.current?.querySelector('.question-block')
+    const block = sectionRef.current?.querySelector(
+      '.question-slot:not(.exiting) .question-block',
+    )
     if (!block) {
       setMoreAbove(false)
       setMoreBelow(false)
@@ -703,12 +834,200 @@ function Quiz(): React.ReactElement {
     return { first, retry, total, rate, perfect: first === total, message }
   })()
 
-  // 按「繼續」：全部做完就交卷
+  // 結算畫面登場後的分段雙色進度條推進與音效對拍（完美作答直接播蓄力綻放音）
+  useEffect(() => {
+    if (!finished || finishedSoundedRef.current) return
+    finishedSoundedRef.current = true
+
+    if (summary.perfect) {
+      playPerfectSound()
+      return
+    }
+
+    const total = Math.max(summary.total, 1)
+    if (prefersReducedMotion()) {
+      setSummaryFirstPct((summary.first / total) * 100)
+      setSummaryRetryPct((summary.retry / total) * 100)
+      setSummaryDisplayCount(summary.first + summary.retry)
+      setSummaryPopFirst(false)
+      setSummaryPopRetry(false)
+      setSummaryShimmer(false)
+      setSummaryFooterVisible(true)
+      playCompleteSound(summary.rate >= 0.7)
+      return
+    }
+
+    setSummaryFirstPct(0)
+    setSummaryRetryPct(0)
+    setSummaryDisplayCount(0)
+    setSummaryPopFirst(false)
+    setSummaryPopRetry(false)
+    setSummaryShimmer(false)
+    setSummaryFooterVisible(false)
+
+    const animateCounter = (from: number, to: number, durationMs: number) => {
+      if (from === to || durationMs <= 0) {
+        setSummaryDisplayCount(to)
+        return
+      }
+      const start = performance.now()
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / durationMs)
+        const eased = 1 - Math.pow(1 - t, 3)
+        setSummaryDisplayCount(Math.round(from + (to - from) * eased))
+        if (t < 1) {
+          summaryRafRef.current = requestAnimationFrame(tick)
+        } else {
+          summaryRafRef.current = null
+        }
+      }
+      summaryRafRef.current = requestAnimationFrame(tick)
+    }
+
+    let cursor = 200
+    if (summary.first > 0) {
+      const tFirst = setTimeout(() => {
+        setSummaryFirstPct((summary.first / total) * 100)
+        setSummaryPopFirst(true)
+        animateCounter(0, summary.first, 380)
+        playSummaryStepSound('first')
+      }, cursor)
+      transitionTimersRef.current.push(tFirst)
+      cursor += 460
+    }
+
+    if (summary.retry > 0) {
+      const tRetry = setTimeout(() => {
+        setSummaryRetryPct((summary.retry / total) * 100)
+        setSummaryPopRetry(true)
+        animateCounter(summary.first, summary.first + summary.retry, 360)
+        playSummaryStepSound('retry')
+      }, cursor)
+      transitionTimersRef.current.push(tRetry)
+      cursor += 420
+    }
+
+    const tDone = setTimeout(() => {
+      if (summary.first + summary.retry === summary.total && summary.total > 0) {
+        setSummaryShimmer(true)
+      }
+      playCompleteSound(summary.rate >= 0.7)
+      setSummaryFooterVisible(true)
+    }, cursor)
+    transitionTimersRef.current.push(tDone)
+  }, [finished, summary.first, summary.perfect, summary.rate, summary.retry, summary.total])
+
+  // 按「繼續」：
+  // - 本輪還有下一題：舊題往左滑出、新題從右滑入，同時底部結果列往下收起
+  // - 本輪最後一題（即將進「再練一次」或「結算概況」）：先走 380ms 退場前搖留白再登場
   const handleContinue = (): void => {
-    if (continueFeedback() !== 'finish') return
-    setFinished(true)
-    if (summary.perfect) playPerfectSound()
-    else playCompleteSound(summary.rate >= 0.7)
+    if (roundTransition !== null) return
+    // 先停掉本題殘留的重聽語音，再開始滑入下一題（離場快照採 passive 模式，卸載時不會誤殺新題語音）
+    cancelSpeech()
+
+    const reduced = prefersReducedMotion()
+    const isLastInRound =
+      quizState.currentQuestionIndex >= quizState.currentQuestions.length - 1
+    const snapshotFeedback = (): ExitingFeedbackSnapshot | null => {
+      if (currentFeedback === undefined || !currentQuestion) return null
+      return {
+        id: slideSeq + 1,
+        correct: currentFeedback,
+        title: currentFeedback ? correctFeedbackTitle(streak) : '答錯了',
+        question: currentQuestion,
+        answer: quizState.answers[currentKey]?.answer,
+      }
+    }
+
+    if (isLastInRound) {
+      const willRetry =
+        !isRetryStage(quizState.currentStage.stageId) &&
+        (quizState.sequenceStages
+          ? quizState.currentQuestions.some(
+              (q, i) =>
+                quizState.feedback[
+                  answerKey(quizState.sequenceStages![i].stageId, q.id)
+                ] === false,
+            )
+          : (
+              quizState.allStagesQuestions[quizState.currentStage.stageId] ?? []
+            ).some(
+              (q) =>
+                quizState.feedback[
+                  answerKey(quizState.currentStage.stageId, q.id)
+                ] === false,
+            ))
+      const willFinish =
+        !willRetry && (!!quizState.sequenceStages || !hasNextStage())
+
+      if (willRetry || willFinish) {
+        if (reduced) {
+          if (continueFeedback() === 'finish') setFinished(true)
+          return
+        }
+        const fbSnap = snapshotFeedback()
+        if (fbSnap) setExitingFeedback(fbSnap)
+        setRoundTransition(willRetry ? 'to-retry' : 'to-summary')
+        const timer = setTimeout(() => {
+          setRoundTransition(null)
+          setExitingFeedback(null)
+          if (continueFeedback() === 'finish') {
+            setFinished(true)
+          }
+        }, 380)
+        transitionTimersRef.current.push(timer)
+        return
+      }
+    }
+
+    if (!reduced) {
+      const nextSeq = slideSeq + 1
+      const prevNode = renderQuestionByMode(true)
+      const activeBlock = sectionRef.current?.querySelector(
+        '.question-slot:not(.exiting) .question-block',
+      )
+      if (prevNode) {
+        setExitingQuestion({
+          id: nextSeq,
+          node: prevNode,
+          scrollTop: activeBlock?.scrollTop ?? 0,
+          outcomeClass:
+            currentFeedback === true
+              ? 'outcome-correct'
+              : currentFeedback === false
+                ? 'outcome-wrong'
+                : '',
+        })
+      }
+      const fbSnap = snapshotFeedback()
+      if (fbSnap) setExitingFeedback(fbSnap)
+      setSlideSeq(nextSeq)
+      const timer = setTimeout(() => {
+        setExitingQuestion((curr) => (curr?.id === nextSeq ? null : curr))
+        setExitingFeedback((curr) => (curr?.id === nextSeq ? null : curr))
+      }, 380)
+      transitionTimersRef.current.push(timer)
+    }
+
+    if (continueFeedback() === 'finish') {
+      setFinished(true)
+    }
+  }
+
+  // 從「再練一次」過渡頁按「繼續」：柔和微縮淡出 180ms 後滑入重練第一題
+  const handleStartRetry = (): void => {
+    if (retryIntroExiting) return
+    if (prefersReducedMotion()) {
+      setRetryIntroDone(retryRoundKey)
+      return
+    }
+    setRetryIntroExiting(true)
+    const timer = setTimeout(() => {
+      setRetryIntroExiting(false)
+      setSlideSeq((n) => n + 1)
+      setRetryIntroDone(retryRoundKey)
+    }, 180)
+    transitionTimersRef.current.push(timer)
   }
 
   // 結算畫面淡出後才交卷；「退出」交卷後回練習頁，不進結果詳情
@@ -732,8 +1051,6 @@ function Quiz(): React.ReactElement {
     cancelSpeech()
     if (skipListening() !== 'finish') return
     setFinished(true)
-    if (summary.perfect) playPerfectSound()
-    else playCompleteSound(summary.rate >= 0.7)
   }
   // 隨手練的結算畫面用藍色（Quiz.scss）
   const practiceClass = isPractice ? ' practice' : ''
@@ -951,8 +1268,10 @@ function Quiz(): React.ReactElement {
     setPreviewAllQuestions(false)
   }
 
-  //* 根據模式渲染題目
-  const renderQuestionByMode = (): React.ReactElement | null => {
+  //* 根據模式渲染題目（passive 為 true 時供換題離場快照使用，不觸發自動朗讀／焦點／卸載停音）
+  const renderQuestionByMode = (
+    passive = false,
+  ): React.ReactElement | null => {
     const { currentStage, currentQuestions, currentQuestionIndex, answers } =
       quizState
     const question = currentQuestions[currentQuestionIndex]
@@ -977,6 +1296,7 @@ function Quiz(): React.ReactElement {
               question={vocabQuestion}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
+              passive={passive}
               onSubmit={submitAnswer}
               onNext={instant ? checkAnswer : handleNext}
             />
@@ -1004,6 +1324,7 @@ function Quiz(): React.ReactElement {
               mode={currentStage.mode as any}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
+              passive={passive}
               onSubmit={(id, answer) => submitAnswer(id, answer)}
             />
           )
@@ -1016,6 +1337,7 @@ function Quiz(): React.ReactElement {
               pronunciationOptions={pvqcOptionsCache[question.id] || []}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
+              passive={passive}
               onSubmit={submitAnswer}
             />
           )
@@ -1028,6 +1350,7 @@ function Quiz(): React.ReactElement {
               pronunciationOptions={pvqcOptionsCache[question.id] || []}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
+              passive={passive}
               onSubmit={submitAnswer}
             />
           )
@@ -1038,6 +1361,7 @@ function Quiz(): React.ReactElement {
               key={answerKey(currentStage.stageId, question.id)}
               question={question}
               currentAnswer={currentAnswer}
+              passive={passive}
               onSubmit={(id, answer) => submitAnswer(id, answer)}
             />
           )
@@ -1054,6 +1378,7 @@ function Quiz(): React.ReactElement {
         currentAnswer={currentAnswer}
         typeLabel={isMixed ? QUESTION_TYPE_LABELS[question.type] : undefined}
         reveal={reveal}
+        passive={passive}
         onSubmit={(id, answer) => submitAnswer(id, answer)}
       />
     )
@@ -1061,9 +1386,15 @@ function Quiz(): React.ReactElement {
   return (
     <div className={`page${subjectId ? ' quiz-page' : ''}`}>
       <div
+        ref={containerRef}
         className={`page-container${subjectId ? ' quiz-container' : ''}${
           subjectId && instant && !preparing ? ' instant-feedback' : ''
         }`}
+        style={
+          feedbackLift > 0
+            ? ({ '--feedback-lift': `${feedbackLift}px` } as React.CSSProperties)
+            : undefined
+        }
       >
         {subjectId ? (
           subject && preparing ? (
@@ -1084,13 +1415,14 @@ function Quiz(): React.ReactElement {
                     } as React.CSSProperties)
               }
             >
-              <span className="quiz-preparing-icon material-symbols-rounded fill">
-                {flowConfig?.flowMode === 'review'
-                  ? 'replay'
-                  : flowConfig?.flowMode === 'practice'
-                    ? 'exercise'
-                    : 'assignment_turned_in'}
-              </span>
+              <div className="quiz-preparing-emblem">
+                <PreparingEmblem
+                  variant={
+                    flowConfig?.flowMode === 'review' ? 'review' : 'practice'
+                  }
+                  size={92}
+                />
+              </div>
               <p className="quiz-preparing-name">{subject.name}</p>
               <p className="quiz-preparing-meta">
                 {(() => {
@@ -1140,9 +1472,12 @@ function Quiz(): React.ReactElement {
                 className={`quiz-retry-intro quiz-perfect${practiceClass}${leaving ? ' leaving' : ''}`}
                 role="status"
               >
-                <span className="quiz-retry-intro-icon material-symbols-rounded">
-                  celebration
-                </span>
+                <div className="quiz-retry-intro-emblem">
+                  <PerfectEmblem
+                    variant={isPractice ? 'practice' : 'review'}
+                    size={116}
+                  />
+                </div>
                 <p className="quiz-retry-intro-title">完美作答</p>
                 <p className="quiz-retry-intro-text">
                   {summary.total} 題全部一次答對
@@ -1163,75 +1498,112 @@ function Quiz(): React.ReactElement {
               </div>
             </>
           ) : subject && finished ? (
-            //* 複習完成：藍色是第一次答對、橘色是再練答對
+            //* 複習完成：藍色是第一次答對、橘色是再練答對（分段雙色進度條推進）
             <div
               className={`quiz-retry-intro quiz-summary${practiceClass}${leaving ? ' leaving' : ''}`}
               role="status"
             >
-              <span className="quiz-retry-intro-icon material-symbols-rounded">
-                task_alt
-              </span>
+              <div className="quiz-retry-intro-emblem">
+                <CompleteEmblem
+                  variant={isPractice ? 'practice' : 'review'}
+                  full={summary.first + summary.retry === summary.total}
+                  size={104}
+                />
+              </div>
               <p className="quiz-retry-intro-title">
                 {isPractice ? '練習完成' : '複習完成'}
               </p>
               <p className="quiz-summary-count">
-                {summary.first + summary.retry}
+                {summaryDisplayCount}
                 <span> / {summary.total} 題</span>
               </p>
               <div className="quiz-summary-bar" aria-hidden>
                 <div
                   className="first"
-                  style={{ width: `${(summary.first / summary.total) * 100}%` }}
+                  style={{ width: `${summaryFirstPct}%` }}
                 />
                 <div
                   className="retry"
-                  style={{ width: `${(summary.retry / summary.total) * 100}%` }}
+                  style={{ width: `${summaryRetryPct}%` }}
                 />
+                {summaryShimmer && <span className="complete-shimmer" />}
               </div>
               <p className="quiz-retry-intro-text">
-                第一次答對 <b className="first">{summary.first}</b> 題，再練答對{' '}
-                <b className="retry">{summary.retry}</b> 題
+                第一次答對{' '}
+                <b
+                  className={`first${summaryPopFirst ? ' highlight-pop' : ''}`}
+                >
+                  {summary.first}
+                </b>{' '}
+                題，再練答對{' '}
+                <b
+                  className={`retry${summaryPopRetry ? ' highlight-pop' : ''}`}
+                >
+                  {summary.retry}
+                </b>{' '}
+                題
               </p>
-              <p className="quiz-summary-message">{summary.message}</p>
-              <button
-                className="quiz-retry-intro-btn"
-                onClick={() => handleLeave()}
-                autoFocus
+              <p
+                className={`quiz-summary-message${
+                  summaryFooterVisible ? ' visible' : ''
+                }`}
               >
-                查看結果
-              </button>
-              <button
-                className="quiz-retry-intro-btn quiz-retry-intro-exit"
-                onClick={() => handleLeave('/practice')}
+                {summary.message}
+              </p>
+              <div
+                className={`quiz-summary-actions${
+                  summaryFooterVisible ? ' visible' : ''
+                }`}
               >
-                退出
-              </button>
+                <button
+                  className="quiz-retry-intro-btn"
+                  onClick={() => handleLeave()}
+                  autoFocus
+                >
+                  查看結果
+                </button>
+                <button
+                  className="quiz-retry-intro-btn quiz-retry-intro-exit"
+                  onClick={() => handleLeave('/practice')}
+                >
+                  退出
+                </button>
+              </div>
             </div>
           ) : subject && showRetryIntro ? (
             //* 再練一次的過渡畫面
-            <div className="quiz-retry-intro" role="status">
-              <span className="quiz-retry-intro-icon material-symbols-rounded">
-                replay
-              </span>
+            <div
+              className={`quiz-retry-intro${
+                retryIntroExiting ? ' exiting' : ''
+              }`}
+              role="status"
+            >
+              <div className="quiz-retry-intro-emblem">
+                <RetryEmblem size={102} />
+              </div>
               <p className="quiz-retry-intro-title">再練一次</p>
               <p className="quiz-retry-intro-text">
                 剛剛答錯的 {quizState.currentQuestions.length}{' '}
                 題，再練一次加深印象
               </p>
-              <button
-                className="quiz-retry-intro-btn"
-                onClick={() => setRetryIntroDone(retryRoundKey)}
-                autoFocus
-              >
-                繼續
-              </button>
+              <div className="quiz-retry-intro-actions">
+                <button
+                  className="quiz-retry-intro-btn"
+                  onClick={handleStartRetry}
+                  autoFocus
+                >
+                  繼續
+                </button>
+              </div>
             </div>
           ) : subject ? (
             //* 如果有 subjectId，顯示測驗頁面
             <>
               <div className="question-section" ref={sectionRef}>
                 <div
-                  className={`question-header${moreAbove ? ' more-above' : ''}`}
+                  className={`question-header${moreAbove ? ' more-above' : ''}${
+                    roundTransition ? ' exiting' : ''
+                  }`}
                 >
                   {/* 進度條（當前階段完成的比例），計時器在右側；再練一次時改橘色 */}
                   <div className="quiz-progress-row">
@@ -1240,7 +1612,10 @@ function Quiz(): React.ReactElement {
                       <span> / {quizState.currentQuestions.length}</span>
                     </p>
                     <div
-                      className={`quiz-progress${retrying ? ' retry' : ''}`}
+                      className={`quiz-progress${retrying ? ' retry' : ''}${
+                        progressPulsing ? ' pulsing' : ''
+                      }`}
+                      onAnimationEnd={() => setProgressPulsing(false)}
                       role="progressbar"
                       aria-label="作答進度"
                       aria-valuemin={0}
@@ -1253,29 +1628,38 @@ function Quiz(): React.ReactElement {
                           className={segment.active ? 'active' : undefined}
                         >
                           <div style={{ width: `${segment.fill * 100}%` }}>
-                            {instant && segment.active && streak >= 2 && (
-                              <span
-                                key={streak}
-                                className="quiz-progress-shimmer"
-                                aria-hidden="true"
-                              />
-                            )}
+                            {instant &&
+                              segment.active &&
+                              progressPulseSeq > 0 && (
+                                <span
+                                  key={progressPulseSeq}
+                                  className={`quiz-progress-shimmer${
+                                    streak >= 5 ? ' hot' : ''
+                                  }`}
+                                  aria-hidden="true"
+                                />
+                              )}
                           </div>
                         </div>
                       ))}
                     </div>
                     {instant && streak >= 2 && (
                       <div
-                        key={streak}
-                        className={`quiz-streak${streak >= 5 ? ' hot' : ''}`}
+                        key={`streak-${streak >= 10 ? 'blazing' : streak >= 5 ? 'hot' : 'warm'}`}
+                        className={`quiz-streak${
+                          streak >= 10
+                            ? ' blazing'
+                            : streak >= 5
+                              ? ' hot'
+                              : ''
+                        }`}
                         aria-label={`連續答對 ${streak} 題`}
                       >
-                        <span
-                          className="material-symbols-rounded fill"
-                          aria-hidden="true"
-                        >
-                          local_fire_department
-                        </span>
+                        <StreakFlame
+                          streak={streak}
+                          surgeKey={progressPulseSeq}
+                          size={18}
+                        />
                         <span>{streak}</span>
                       </div>
                     )}
@@ -1359,13 +1743,52 @@ function Quiz(): React.ReactElement {
                   })()}
                 </div>
 
-                {/* 題目渲染系統 */}
-                {renderQuestionByMode()}
+                {/* 題目渲染系統：雙槽舞台支援即時回饋換題左右滑動與輪次退場前搖 */}
+                <div
+                  className={`question-stage${
+                    roundTransition ? ' round-exiting' : ''
+                  }`}
+                >
+                  {exitingQuestion && (
+                    <div
+                      key={`out-${exitingQuestion.id}`}
+                      className={`question-slot exiting${
+                        exitingQuestion.outcomeClass
+                          ? ` ${exitingQuestion.outcomeClass}`
+                          : ''
+                      }`}
+                      aria-hidden="true"
+                      ref={(el) => {
+                        const block = el?.querySelector('.question-block')
+                        if (block && exitingQuestion.scrollTop > 0) {
+                          block.scrollTop = exitingQuestion.scrollTop
+                        }
+                      }}
+                    >
+                      {exitingQuestion.node}
+                    </div>
+                  )}
+                  <div
+                    key={instant ? `in-${slideSeq}` : 'static'}
+                    className={`question-slot${
+                      instant && slideSeq > 0 ? ' entering' : ''
+                    }${
+                      instant && currentFeedback === true
+                        ? ' outcome-correct'
+                        : instant && currentFeedback === false
+                          ? ' outcome-wrong'
+                          : ''
+                    }`}
+                  >
+                    {renderQuestionByMode()}
+                  </div>
+                </div>
               </div>
 
               {instant ? (
                 //* 即時回饋：檢查按鈕或結果列（不能回上一題，也沒有題目總覽）
                 <div
+                  ref={navRef}
                   className={`quiz-navigation${moreBelow ? ' more-below' : ''}`}
                 >
                   {/* 結果列浮在畫面上，檢查按鈕留在原位（停用）撐住版面，題目才不會跳動 */}
@@ -1391,46 +1814,81 @@ function Quiz(): React.ReactElement {
                       檢查
                     </button>
                   )}
-                  {currentFeedback !== undefined && currentQuestion && (
-                    <div
-                      className={`quiz-feedback ${
-                        currentFeedback ? 'correct' : 'wrong'
-                      }`}
-                      role="status"
-                    >
-                      <p className="quiz-feedback-title">
-                        <span className="material-symbols-rounded">
-                          {currentFeedback ? 'check' : 'close'}
-                        </span>
-                        {currentFeedback
-                          ? correctFeedbackTitle(streak)
-                          : '答錯了'}
-                        {subject && (
-                          <QuestionReportButton
-                            subjectId={subject.id}
-                            questionId={currentQuestion.id}
-                            answer={snapshotAnswer(
-                              currentQuestion,
-                              quizState.answers[currentKey]?.answer,
-                            )}
-                          />
-                        )}
-                      </p>
-                      {!currentFeedback && (
-                        <div className="quiz-feedback-answer">
-                          <p>正確答案</p>
-                          <CorrectAnswers question={currentQuestion} />
-                        </div>
-                      )}
-                      <button
-                        className="quiz-feedback-btn"
-                        onClick={handleContinue}
-                        autoFocus
+                  {(() => {
+                    const activeFeedback =
+                      roundTransition === null &&
+                      currentFeedback !== undefined &&
+                      currentQuestion
+                        ? {
+                            key: `fb-${currentKey}`,
+                            correct: currentFeedback,
+                            title: currentFeedback
+                              ? correctFeedbackTitle(streak)
+                              : '答錯了',
+                            question: currentQuestion,
+                            answer: quizState.answers[currentKey]?.answer,
+                            exiting: false,
+                          }
+                        : exitingFeedback
+                          ? {
+                              key: `fb-out-${exitingFeedback.id}`,
+                              correct: exitingFeedback.correct,
+                              title: exitingFeedback.title,
+                              question: exitingFeedback.question,
+                              answer: exitingFeedback.answer,
+                              exiting: true,
+                            }
+                          : null
+
+                    if (!activeFeedback) return null
+                    return (
+                      <div
+                        ref={activeFeedback.exiting ? undefined : feedbackRef}
+                        key={activeFeedback.key}
+                        className={`quiz-feedback ${
+                          activeFeedback.correct ? 'correct' : 'wrong'
+                        }${activeFeedback.exiting ? ' exiting' : ''}`}
+                        role={activeFeedback.exiting ? undefined : 'status'}
+                        aria-hidden={activeFeedback.exiting || undefined}
                       >
-                        繼續
-                      </button>
-                    </div>
-                  )}
+                        <p className="quiz-feedback-title">
+                          <FeedbackBadge
+                            correct={activeFeedback.correct}
+                            size={32}
+                          />
+                          {activeFeedback.title}
+                          {subject && !activeFeedback.exiting && (
+                            <QuestionReportButton
+                              subjectId={subject.id}
+                              questionId={activeFeedback.question.id}
+                              answer={snapshotAnswer(
+                                activeFeedback.question,
+                                activeFeedback.answer,
+                              )}
+                            />
+                          )}
+                        </p>
+                        {!activeFeedback.correct && (
+                          <div className="quiz-feedback-answer">
+                            <p>正確答案</p>
+                            <CorrectAnswers
+                              question={activeFeedback.question}
+                            />
+                          </div>
+                        )}
+                        <button
+                          className="quiz-feedback-btn"
+                          onClick={
+                            activeFeedback.exiting ? undefined : handleContinue
+                          }
+                          disabled={activeFeedback.exiting}
+                          autoFocus={!activeFeedback.exiting}
+                        >
+                          繼續
+                        </button>
+                      </div>
+                    )
+                  })()}
                 </div>
               ) : (
                 /* 測驗導航 */

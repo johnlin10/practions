@@ -31,6 +31,7 @@ interface Props {
   typeLabel?: string
   // 即時回饋：已檢查，鎖定作答並標出對錯
   reveal?: boolean
+  passive?: boolean
   onSubmit: (
     questionId: string,
     answer: string | number | number[] | boolean,
@@ -52,6 +53,7 @@ function StandardQuestion({
   currentAnswer,
   typeLabel,
   reveal = false,
+  passive = false,
   onSubmit,
 }: Props) {
   // 選擇的答案
@@ -125,7 +127,7 @@ function StandardQuestion({
 
   // 開啟自動朗讀時，若作答途中切到背景再回來，趁使用者互動重新解鎖對應音訊管道
   useEffect(() => {
-    if (!showReadAloud || !autoReadAloud) return
+    if (passive || !showReadAloud || !autoReadAloud) return
     const prime = () => {
       if (subjectId && hasCachedAudioPack(subjectId)) {
         primeAudioPackPlayback()
@@ -142,7 +144,7 @@ function StandardQuestion({
         window.removeEventListener(type, prime, { capture: true })
       }
     }
-  }, [showReadAloud, autoReadAloud, subjectId])
+  }, [passive, showReadAloud, autoReadAloud, subjectId])
 
   // 當題目切換或已存在的答案改變時，更新 selectedAnswer
   useEffect(() => {
@@ -152,7 +154,7 @@ function StandardQuestion({
 
   // 換題或進入題目時，若開啟自動朗讀則延遲片刻後自動開始；切換或關閉設定時停止朗讀
   useEffect(() => {
-    if (!showReadAloud || !autoReadAloud || reveal) return
+    if (passive || !showReadAloud || !autoReadAloud || reveal) return
 
     const timer = setTimeout(() => {
       startReading()
@@ -167,21 +169,23 @@ function StandardQuestion({
     showReadAloud,
     autoReadAloud,
     reveal,
+    passive,
     startReading,
     stopReading,
   ])
 
   // 即時回饋顯示對錯結果時停止進行中的朗讀，避免蓋過答題回饋音效（之後仍可手動重聽）
   useEffect(() => {
-    if (reveal) stopReading()
-  }, [reveal, stopReading])
+    if (!passive && reveal) stopReading()
+  }, [reveal, passive, stopReading])
 
-  // 元件卸載（換題、離開測驗、進入結算或再練一次畫面）時清理語音合成
+  // 元件卸載（換題、離開測驗、進入結算或再練一次畫面）時清理語音合成（離場快照不干擾新題）
   useEffect(() => {
+    if (passive) return
     return () => {
       stopReading()
     }
-  }, [stopReading])
+  }, [passive, stopReading])
 
   /**
    * [function] renderSingleChoice

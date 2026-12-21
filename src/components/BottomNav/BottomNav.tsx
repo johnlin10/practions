@@ -20,7 +20,6 @@ interface NavigationLink {
  */
 function BottomNav(): React.ReactElement {
   const pathname = useLocation().pathname
-  const [showNavigate, setShowNavigate] = useState<boolean>(false)
   const enrollment = useEnrollment()
   const ready = useEnrollmentReady()
   const hasEnrolled = enrollment.enrolled.length > 0
@@ -96,22 +95,17 @@ function BottomNav(): React.ReactElement {
     slideTo(path, index > activeIndex ? 'tab-forward' : 'tab-back')
   }
 
-  useEffect(() => {
-    const hideNavigatePaths = [
-      '/quiz/',
-      '/history/',
-      '/practice/history/',
-      '/bank/',
-      '/guide/',
-      '/onboarding',
-      '/subjects',
-    ]
-    if (hideNavigatePaths.some((path) => pathname.startsWith(path))) {
-      setShowNavigate(false)
-    } else {
-      setShowNavigate(true)
-    }
-  }, [pathname])
+  // 跟著網址同步算出，不放在 effect 裡：換頁轉場（flushSync）拍新畫面時就已經是對的狀態。
+  // 晚一幀才收起的話，飄雪（有 view-transition-name）會在轉場中途卸載，iOS Safari 會因此中止整個轉場
+  const showNavigate = ![
+    '/quiz/',
+    '/history/',
+    '/practice/history/',
+    '/bank/',
+    '/guide/',
+    '/onboarding',
+    '/subjects',
+  ].some((path) => pathname.startsWith(path))
 
   // 題庫是往下滑的長清單：往下捲時收起導覽列讓出空間，往上捲就回來
   const [scrollHidden, setScrollHidden] = useState<boolean>(false)

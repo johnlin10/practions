@@ -1,3 +1,5 @@
+@use '../../../styles/motion' as m;
+
 .pvqc-write-question {
   > .question-content {
     > input[type='text'] {
@@ -9,16 +11,22 @@
       border-radius: 12px;
       border: 2px solid var(--border-color);
       font-size: 1rem;
+      transition:
+        border-color m.dur(0.2s) ease,
+        background-color m.dur(0.2s) ease,
+        color m.dur(0.2s) ease;
 
       &:focus {
         border-color: var(--primary-color);
       }
 
-      // 即時回饋：已檢查
+      // 即時回饋：已檢查（答對微彈＋確認外環、答錯克制微晃）
       &.correct {
         color: var(--correct-text-color);
         border-color: var(--correct-border-color);
         background-color: var(--correct-background-color);
+        animation: quiz-input-correct-lift m.dur(0.38s) m.$ease-out-quint
+          backwards;
       }
 
       &.wrong {
@@ -26,7 +34,37 @@
         border-color: var(--wrong-border-color);
         background-color: var(--wrong-background-color);
         text-decoration: line-through;
+        animation: quiz-option-wrong-nudge m.$dur-feedback ease-out;
       }
+    }
+  }
+}
+
+@keyframes quiz-input-correct-lift {
+  0% {
+    transform: translateY(2px) scale(0.99);
+    box-shadow: 0 0 0 0
+      color-mix(in srgb, var(--correct-border-color) 42%, transparent);
+  }
+  44% {
+    transform: translateY(-3px) scale(1.015);
+    box-shadow: 0 0 0 6px
+      color-mix(in srgb, var(--correct-border-color) 0%, transparent);
+  }
+  75% {
+    transform: translateY(1px) scale(0.998);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pvqc-write-question > .question-content > input[type='text'] {
+    &.correct,
+    &.wrong {
+      animation: none;
     }
   }
 }

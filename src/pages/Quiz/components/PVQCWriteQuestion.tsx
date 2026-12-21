@@ -1,5 +1,5 @@
 import { VocabularyQuestion } from '../../../types/questions'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { isSpelledRight } from '../../../utils/scoring'
 import './PVQCWriteQuestion.scss'
 
@@ -8,6 +8,7 @@ interface Props {
   currentAnswer?: string
   // 即時回饋：已檢查，鎖定輸入並標出對錯
   reveal?: boolean
+  passive?: boolean
   onSubmit: (questionId: string, answer: string) => void
   onNext?: () => void
 }
@@ -26,17 +27,28 @@ function PVQCWriteQuestion({
   question,
   currentAnswer,
   reveal = false,
+  passive = false,
   onSubmit,
   onNext,
 }: Props) {
   // 輸入框的值
   const [input, setInput] = useState(currentAnswer || '')
+  const inputRef = useRef<HTMLInputElement>(null)
 
   // 當題目切換時，更新輸入框內容
   useEffect(() => {
     // 設置輸入框的值
     setInput(currentAnswer || '')
   }, [question.id, currentAnswer])
+
+  // 以 preventScroll 聚焦，避免題目從右側滑入途中觸發瀏覽器橫向捲動偏移
+  useEffect(() => {
+    if (passive || reveal) return
+    const timer = setTimeout(() => {
+      inputRef.current?.focus({ preventScroll: true })
+    }, 360)
+    return () => clearTimeout(timer)
+  }, [question.id, reveal, passive])
 
   /**
    * [function] handleNext
@@ -55,6 +67,7 @@ function PVQCWriteQuestion({
       <div className="question-content">
         <div className="word-card">{question.chinese}</div>
         <input
+          ref={inputRef}
           type="text"
           aria-label="輸入英文單字"
           className={
@@ -74,7 +87,6 @@ function PVQCWriteQuestion({
           }}
           onKeyDown={(e) => e.key === 'Enter' && handleNext()}
           placeholder="輸入英文單字"
-          autoFocus
         />
       </div>
     </div>

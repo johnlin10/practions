@@ -745,6 +745,21 @@ export function playStageNextSound(): void {
 }
 
 /**
+ * 結算概況雙色進度條分段推進點綴音（溫潤低音量木琴單音）：
+ * - kind === 'first'（藍色第一次答對推進）：柔和 D5 起音
+ * - kind === 'retry'（橘色再練答對接力推進）：往上跳至 F#5，呼應「補回來了」的上行感
+ */
+export function playSummaryStepSound(kind: 'first' | 'retry'): void {
+  withAudio((c) => {
+    if (kind === 'first') {
+      marimbaNote(c, 440, 0, 0.22, 0.12, 0.85)
+    } else {
+      marimbaNote(c, 523.25, 0, 0.24, 0.14, 0.95)
+    }
+  })
+}
+
+/**
  * 測驗／練習結算完成音：
  * - passed 為 true（及格或達 70% 以上）：正向 G 大調木琴四音收尾。
  * - passed 為 false：柔和中性的兩音結束，代表告一段落。

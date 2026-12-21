@@ -16,7 +16,11 @@ import { getStageDisplayName } from '../../../utils/detailed-results'
 import { speakEnglish } from '../../../utils/tts'
 
 // data
-import { getHistoryById, useHistoryReady } from '@/data/historyStore'
+import {
+  getHistoryById,
+  useHistoryReady,
+  useHistoryStore,
+} from '@/data/historyStore'
 import { retryCorrectKeys, reviewSummary } from '@/data/wrongQuestions'
 
 // types
@@ -81,8 +85,6 @@ function SingleHistory(): React.ReactElement {
     (location.pathname.startsWith('/practice/')
       ? '/practice/history'
       : '/history')
-  // 歷史記錄
-  const [record, setRecord] = useState<HistoryRecord | null>(null)
   // 是否只顯示錯誤題目
   const [showWrongOnly, setShowWrongOnly] = useState<boolean>(false)
   // 是否按題號排序
@@ -90,23 +92,31 @@ function SingleHistory(): React.ReactElement {
 
   // 登入中的雲端紀錄到達前不判斷「找不到」
   const ready = useHistoryReady()
+  const historyList = useHistoryStore()
 
-  // 獲取歷史記錄
+  // 同步讀取該筆紀錄：View Transition（flushSync）截圖當下就能直接渲染完整內容，不會先拍到「載入中...」再閃現
+  const record = useMemo<HistoryRecord | null>(() => {
+    if (!ready || !id) return null
+    const selected =
+      historyList.find((item) => item.id === id) ?? getHistoryById(id)
+    if (!selected?.subject?.id) return null
+    const subject = findSubject(selected.subject.id)
+    if (subject && isSubjectLocked(subject)) return null
+    return selected
+  }, [historyList, ready, id])
+
+  // 驗證紀錄完整性與定時檢查科目鎖定（僅處理副作用與導頁）
   useEffect(() => {
     if (!ready) return
-    // 從資料層依 id 取得記錄
     const selectedRecord = getHistoryById(id ?? '')
 
-    // 如果找不到指定 ID 的歷史記錄，則顯示錯誤訊息
     if (!selectedRecord) {
-      // 顯示錯誤訊息
       console.warn('找不到指定的歷史記錄:', id)
       navigate(base)
       void showAlert('找不到此歷史記錄')
       return
     }
 
-    // 確保 subject 資料存在
     if (!selectedRecord.subject || !selectedRecord.subject.id) {
       console.warn('歷史記錄中的 subject 資料不完整:', selectedRecord)
       navigate(base)
@@ -114,28 +124,15 @@ function SingleHistory(): React.ReactElement {
       return
     }
 
-    /**
-     * [function] checkLockStatus
-     * 檢查科目是否鎖定
-     * @returns {void}
-     */
     const checkLockStatus = (): void => {
-      // 取得科目
       const subject = findSubject(selectedRecord.subject.id)
-      // 如果科目存在且被鎖定，則顯示錯誤訊息
       if (subject && isSubjectLocked(subject)) {
         navigate(base)
         void showAlert('此科目目前處於鎖定狀態，無法查看歷史紀錄')
-        return
       }
     }
-    // 檢查科目是否鎖定
     checkLockStatus()
-    // 每 5 秒檢查一次科目是否鎖定
     const intervalId = setInterval(checkLockStatus, 5000)
-    // 設定歷史記錄
-    setRecord(selectedRecord)
-    // 清除每 5 秒檢查一次科目是否鎖定
     return () => clearInterval(intervalId)
   }, [id, navigate, ready, base])
 

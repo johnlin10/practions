@@ -1,0 +1,28 @@
+// 全站共用動態語彙（Motion System Tokens）
+// 支援透過 CSS 變數 --motion-scale 動態縮放時長（預設為 1，展示頁慢動作檢視時可放大）
+
+// --- 曲線（Easing Curves） ---
+// 招牌物理減速：換題左右推進、底部結果列推入、進度條推進（與全站分頁、按鈕一致）
+$ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
+
+// 克制微彈（回彈幅度僅約 4~6%，有彈性但不誇張活潑）：答對立體微抬、勾勾徽章、過渡頁圖示登場
+$ease-out-pop: cubic-bezier(0.22, 1.28, 0.36, 1);
+
+// 柔和落定：答錯後延遲點亮正解、次要文字與按鈕浮現
+$ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+
+// 俐落退場加速：底部結果列收起、本輪最後一題滑出
+$ease-in-exit: cubic-bezier(0.4, 0, 1, 1);
+
+// --- 時長階層（Duration Scale，乘上 --motion-scale 方便慢動作檢視） ---
+@function dur($seconds) {
+  @return calc(#{$seconds} * var(--motion-scale, 1));
+}
+
+$dur-micro: dur(0.18s); // 標記浮現、微幅狀態響應
+$dur-exit-fast: dur(0.22s); // 底部結果列往下收回
+$dur-feedback: dur(0.26s); // 答對回彈、答錯微晃、底部結果列滑入
+$dur-round-out: dur(0.3s); // 本輪最後一題退場
+$dur-pop: dur(0.34s); // 過渡／結算頁主圖示登場
+$dur-slide: dur(0.36s); // 換題左右平行滑動
+$dur-progress: dur(0.42s); // 進度條與結算雙色條推進

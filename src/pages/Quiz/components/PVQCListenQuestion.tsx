@@ -10,6 +10,8 @@ interface Props {
   currentAnswer?: string
   // 即時回饋：已檢查，鎖定作答並標出對錯
   reveal?: boolean
+  // 換題離場快照：純視覺呈現，不自動播放音訊、卸載時也不呼叫 cancelSpeech 以免中斷新題語音
+  passive?: boolean
   onSubmit: (questionId: string, answer: string) => void
 }
 
@@ -30,6 +32,7 @@ function PVQCListenQuestion({
   mode,
   currentAnswer,
   reveal = false,
+  passive = false,
   onSubmit,
 }: Props) {
   // 選擇的選項
@@ -59,8 +62,9 @@ function PVQCListenQuestion({
     })
   }, [question.english])
 
-  // 當題目切換時，重置狀態並自動播放。
+  // 當題目切換時，重置狀態並自動播放（離場快照不觸發）。
   useEffect(() => {
+    if (passive) return
     setHasPlayed(false)
     setIsPlaying(false)
     cancelSpeech()
@@ -70,10 +74,11 @@ function PVQCListenQuestion({
     }, 250)
 
     return () => clearTimeout(t)
-  }, [question.id, playAudio])
+  }, [question.id, playAudio, passive])
 
   // 元件卸載時清理語音合成；作答聽力題期間若切到背景再回來，趁互動重新解鎖語音合成
   useEffect(() => {
+    if (passive) return
     const events = ['pointerup', 'touchend', 'keydown'] as const
     for (const type of events) {
       window.addEventListener(type, primeSpeech, { capture: true })
@@ -84,7 +89,7 @@ function PVQCListenQuestion({
       }
       cancelSpeech()
     }
-  }, [])
+  }, [passive])
 
   // 當題目或答案改變時，更新已選擇的選項
   useEffect(() => {

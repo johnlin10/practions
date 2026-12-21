@@ -321,6 +321,18 @@ function MySubjects(): React.ReactElement {
                 renderCatalogGroup(section.title, section.subjects),
               )
             )}
+            <div className="my-subjects-coming-soon">
+              <span
+                className="material-symbols-rounded my-subjects-coming-soon-icon"
+                aria-hidden="true"
+              >
+                library_add
+              </span>
+              <div className="my-subjects-coming-soon-body">
+                <strong>自訂題庫功能敬請期待</strong>
+                <p>未來將支援自行建立題庫，讓你練習自己的題目與筆記。</p>
+              </div>
+            </div>
           </div>
         )}
       </div>

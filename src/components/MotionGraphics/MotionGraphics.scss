@@ -1,0 +1,1219 @@
+@use '../../styles/motion' as m;
+
+// ============================================================================
+// Practions 2D 向量動效系統（Multi-Layer 2D Vector Motion Graphics System）
+// - 所有元件皆為獨立多圖層 SVG 骨架，非「色塊底板＋字型圖示」
+// - 統一吃 --motion-scale（支援慢動作逐幀檢視）與 prefers-reduced-motion 無障礙降級
+// ============================================================================
+
+.mg-svg {
+  display: block;
+  overflow: visible;
+  user-select: none;
+  pointer-events: none;
+  flex-shrink: 0;
+
+  * {
+    transform-box: view-box;
+  }
+}
+
+// ============================================================================
+// 1. 連對火焰（StreakFlame）：單色平面剪影 + 負空間鏤空火芯錯相跳動 + 平面圓點火星
+// ============================================================================
+.mg-flame {
+  --flame-outer: var(--primary-color);
+  --flame-spark: var(--primary-color);
+
+  &.hot {
+    --flame-outer: var(--review-color);
+    --flame-spark: var(--review-color);
+  }
+
+  &.blazing {
+    --flame-outer: var(--orange-600);
+    --flame-spark: var(--review-color);
+
+    :root[data-theme='dark'] & {
+      --flame-outer: var(--orange-400);
+      --flame-spark: var(--orange-300);
+    }
+  }
+
+  // 每次連對 +1 的點燃竄升彈性形變（Squash & Stretch）
+  .mg-flame-surge {
+    transform-origin: 14px 27px;
+    animation: mg-flame-ignite m.dur(0.42s) m.$ease-out-pop both;
+  }
+
+  // 外焰持續搖曳
+  .mg-flame-outer {
+    transform-origin: 14px 27px;
+    fill: var(--flame-outer);
+    animation: mg-flame-sway-outer m.dur(1.25s) ease-in-out infinite alternate;
+  }
+
+  // 負空間鏤空內芯（與外焰相位錯開，只有單層顏色卻有真實火苗動態，18px 下依然乾淨）
+  .mg-flame-cutout {
+    transform-origin: 14px 26.8px;
+    animation: mg-flame-core-flicker m.dur(0.76s) ease-in-out m.dur(-0.25s)
+      infinite alternate;
+  }
+
+  // 點燃瞬間爆開的波紋環（進入火熱連對時出現）
+  .mg-flame-ring {
+    transform-origin: 14px 19px;
+    stroke: var(--flame-spark);
+    fill: none;
+    animation: mg-flame-ring-burst m.dur(0.46s) m.$ease-out-quint forwards;
+  }
+
+  // 點燃瞬間噴出的兩顆俐落圓點火星
+  .mg-flame-burst-spark {
+    fill: var(--flame-spark);
+    transform-origin: 14px 16px;
+    animation: mg-flame-spark-burst m.dur(0.5s) m.$ease-out-quint forwards;
+
+    &.s1 {
+      --dx: -7px;
+      --dy: -11px;
+    }
+    &.s2 {
+      --dx: 7px;
+      --dy: -11px;
+      animation-delay: m.dur(0.05s);
+    }
+  }
+
+  // 火熱狀態持續往上飄升的微小圓點火星
+  .mg-flame-ember {
+    fill: var(--flame-spark);
+
+    &.e1 {
+      animation: mg-flame-ember-rise-l m.dur(1.6s) ease-out infinite;
+    }
+    &.e2 {
+      animation: mg-flame-ember-rise-r m.dur(1.85s) ease-out m.dur(-0.9s)
+        infinite;
+    }
+  }
+
+  &.hot,
+  &.blazing {
+    .mg-flame-outer {
+      animation-duration: m.dur(0.96s);
+    }
+    .mg-flame-cutout {
+      animation-duration: m.dur(0.58s);
+    }
+  }
+}
+
+@keyframes mg-flame-ignite {
+  0% {
+    transform: scale(0.78, 0.72);
+  }
+  42% {
+    transform: scale(0.9, 1.26) translateY(-1.5px);
+  }
+  72% {
+    transform: scale(1.07, 0.94);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes mg-flame-sway-outer {
+  0% {
+    transform: rotate(-3.2deg) scale(0.98, 1.03) skewX(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg) scale(1.02, 0.97);
+  }
+  100% {
+    transform: rotate(3.4deg) scale(0.98, 1.04) skewX(1.8deg);
+  }
+}
+
+@keyframes mg-flame-core-flicker {
+  0% {
+    transform: rotate(4deg) scale(0.9, 1.1) translateY(-0.5px);
+  }
+  100% {
+    transform: rotate(-4deg) scale(1.08, 0.9) translateY(0.5px);
+  }
+}
+
+@keyframes mg-flame-ring-burst {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.45);
+    stroke-width: 3;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+    stroke-width: 0.8;
+  }
+}
+
+@keyframes mg-flame-spark-burst {
+  0% {
+    opacity: 0.95;
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, -12px)) scale(0.2);
+  }
+}
+
+@keyframes mg-flame-ember-rise-l {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.5);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translate(-1.5px, -3px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-4px, -13px) scale(0.2);
+  }
+}
+
+@keyframes mg-flame-ember-rise-r {
+  0% {
+    opacity: 0;
+    transform: translate(0, 2px) scale(0.5);
+  }
+  25% {
+    opacity: 0.95;
+    transform: translate(1.5px, -3px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4.5px, -14px) scale(0.2);
+  }
+}
+
+@keyframes mg-flame-ember-rise-c {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translate(0.5px, -5px) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-1px, -16px) scale(0.15);
+  }
+}
+
+// ============================================================================
+// 2. 底部結果列 2D 勾叉圓章（FeedbackBadge）：支援 --fb-delay，等結果列彈出到位後才演出
+// ============================================================================
+.mg-feedback-badge {
+  --fb-delay: 0s;
+  width: 32px;
+  height: 32px;
+
+  .mg-fb-ripple {
+    transform-origin: 16px 16px;
+    fill: none;
+    stroke: var(--green-600);
+    opacity: 0;
+    animation: mg-fb-ripple-out m.dur(0.46s) m.$ease-out-quint
+      calc(var(--fb-delay) + #{m.dur(0.05s)}) forwards;
+  }
+
+  .mg-fb-disc {
+    transform-origin: 16px 16px;
+  }
+
+  &.correct .mg-fb-disc {
+    fill: var(--feedback-btn, var(--green-700));
+    animation: mg-fb-disc-pop m.dur(0.28s) m.$ease-out-pop var(--fb-delay) both;
+  }
+
+  &.wrong .mg-fb-disc {
+    fill: var(--feedback-btn, var(--red-600));
+    animation: mg-fb-disc-settle m.dur(0.22s) m.$ease-settle var(--fb-delay)
+      both;
+  }
+
+  .mg-fb-check {
+    fill: none;
+    stroke: var(--text-white);
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: mg-stroke-draw m.dur(0.26s) m.$ease-out-quint
+      calc(var(--fb-delay) + #{m.dur(0.08s)}) forwards;
+  }
+
+  .mg-fb-cross-1,
+  .mg-fb-cross-2 {
+    fill: none;
+    stroke: var(--text-white);
+    stroke-width: 2.7;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: mg-stroke-draw m.dur(0.17s) m.$ease-out-quint forwards;
+  }
+
+  .mg-fb-cross-1 {
+    animation-delay: calc(var(--fb-delay) + #{m.dur(0.05s)});
+  }
+  .mg-fb-cross-2 {
+    animation-delay: calc(var(--fb-delay) + #{m.dur(0.12s)});
+  }
+}
+
+@keyframes mg-fb-disc-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mg-fb-disc-settle {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mg-fb-ripple-out {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+    stroke-width: 2.5;
+  }
+  16% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.48);
+    stroke-width: 0.6;
+  }
+}
+
+@keyframes mg-stroke-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+// ============================================================================
+// 3. 「再練一次」2D 向量圖章（RetryEmblem）：雙軌回旋箭頭繪製 + 中央錯題小卡翻面回正
+// ============================================================================
+.mg-retry-emblem {
+  width: 100px;
+  height: 100px;
+
+  .mg-ground-shadow {
+    fill: var(--foreground-100);
+    transform-origin: 60px 108px;
+    animation:
+      mg-shadow-in m.dur(0.36s) m.$ease-out-quint both,
+      mg-shadow-breathe m.dur(2.8s) ease-in-out m.dur(0.7s) infinite alternate;
+  }
+
+  .mg-retry-float {
+    transform-origin: 60px 56px;
+    animation: mg-idle-float m.dur(2.8s) ease-in-out m.dur(0.7s) infinite
+      alternate;
+  }
+
+  // 柔和淡橘底光圓盤（非硬框方塊，軌道與星點會破出邊緣）
+  .mg-retry-halo {
+    fill: var(--review-background-color);
+    transform-origin: 60px 56px;
+    animation: mg-halo-pop m.dur(0.34s) m.$ease-out-pop both;
+  }
+
+  // 向外擴散的回旋波紋
+  .mg-retry-ripple {
+    fill: none;
+    stroke: var(--review-color);
+    opacity: 0;
+    transform-origin: 60px 56px;
+    animation: mg-emblem-ripple m.dur(0.62s) m.$ease-out-quint m.dur(0.18s)
+      forwards;
+  }
+
+  // 中央立體迷你題卡：從傾斜背面翻轉扶正，並點亮題目列
+  .mg-retry-card-wrap {
+    transform-origin: 60px 56px;
+    animation: mg-retry-card-flip m.dur(0.48s) m.$ease-out-pop m.dur(0.08s) both;
+  }
+
+  .mg-retry-card-lip {
+    fill: var(--orange-300);
+    :root[data-theme='dark'] & {
+      fill: var(--orange-700);
+    }
+  }
+
+  .mg-retry-card-face {
+    fill: var(--background-color);
+    stroke: var(--review-color);
+    stroke-width: 2.5;
+    :root[data-theme='dark'] & {
+      fill: var(--gray-900);
+    }
+  }
+
+  .mg-retry-card-line {
+    stroke: var(--foreground-200);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+
+    &.accent {
+      stroke: var(--review-color);
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      animation: mg-stroke-draw m.dur(0.28s) m.$ease-out-quint m.dur(0.34s)
+        forwards;
+    }
+  }
+
+  .mg-retry-card-dot {
+    fill: var(--review-color);
+    transform-origin: 51px 49px;
+    animation: mg-fb-disc-pop m.dur(0.26s) m.$ease-out-pop m.dur(0.3s) both;
+  }
+
+  // 外層粗實回旋軌道弧線 + 箭頭（逆時針旋轉過衝卡位）
+  .mg-retry-orbit {
+    transform-origin: 60px 56px;
+    animation: mg-retry-orbit-spin m.dur(0.56s) m.$ease-out-pop m.dur(0.04s)
+      both;
+  }
+
+  .mg-retry-arc-shadow {
+    fill: none;
+    stroke: var(--orange-600);
+    stroke-width: 6.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: mg-stroke-draw m.dur(0.42s) m.$ease-out-quint m.dur(0.06s)
+      forwards;
+  }
+
+  .mg-retry-arc {
+    fill: none;
+    stroke: var(--review-color);
+    stroke-width: 6.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: mg-stroke-draw m.dur(0.42s) m.$ease-out-quint m.dur(0.06s)
+      forwards;
+  }
+
+  .mg-retry-arrow {
+    fill: var(--review-color);
+    transform-origin: 31px 34px;
+    animation: mg-retry-arrow-pop m.dur(0.28s) m.$ease-out-pop m.dur(0.24s) both;
+  }
+
+  .mg-retry-arrow-lip {
+    fill: var(--orange-600);
+    transform-origin: 31px 36px;
+    animation: mg-retry-arrow-pop m.dur(0.28s) m.$ease-out-pop m.dur(0.24s) both;
+  }
+
+  // 尾端動能軌跡圓點
+  .mg-retry-spark {
+    fill: var(--orange-400);
+    transform-origin: 60px 56px;
+
+    &.d1 {
+      animation: mg-spark-pop-fade m.dur(0.55s) m.$ease-out-quint m.dur(0.26s)
+        both;
+      --tx: 10px;
+      --ty: -8px;
+    }
+    &.d2 {
+      animation: mg-spark-pop-fade m.dur(0.55s) m.$ease-out-quint m.dur(0.32s)
+        both;
+      --tx: -11px;
+      --ty: 8px;
+    }
+    &.d3 {
+      fill: var(--review-color);
+      transform-origin: 95px 30px;
+      animation:
+        mg-fb-disc-pop m.dur(0.3s) m.$ease-out-pop m.dur(0.36s) both,
+        mg-twinkle m.dur(2.2s) ease-in-out m.dur(0.8s) infinite alternate;
+    }
+  }
+}
+
+@keyframes mg-retry-card-flip {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) rotate(-18deg) scale(0.45, 0.82);
+  }
+  58% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(5deg) scale(1.06, 1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1, 1);
+  }
+}
+
+@keyframes mg-retry-orbit-spin {
+  0% {
+    transform: rotate(105deg) scale(0.86);
+  }
+  68% {
+    transform: rotate(-8deg) scale(1.03);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes mg-retry-arrow-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(25deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.16) rotate(-4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+// ============================================================================
+// 4. 「練習完成／複習完成」2D 向量獎章（CompleteEmblem）：3D 圓章 + 外環閉合 + 破框大勾勾 + 星芒
+// ============================================================================
+.mg-complete-emblem {
+  --emblem-main: var(--primary-color);
+  --emblem-dark: var(--primary-dark-color);
+  --emblem-halo: var(--primary-background-color);
+  --emblem-accent: var(--blue-300);
+  width: 104px;
+  height: 104px;
+
+  &.review {
+    --emblem-main: var(--review-color);
+    --emblem-dark: var(--orange-600);
+    --emblem-halo: var(--review-background-color);
+    --emblem-accent: var(--orange-300);
+  }
+
+  .mg-ground-shadow {
+    fill: var(--foreground-100);
+    transform-origin: 60px 110px;
+    animation:
+      mg-shadow-in m.dur(0.36s) m.$ease-out-quint both,
+      mg-shadow-breathe m.dur(3s) ease-in-out m.dur(0.85s) infinite alternate;
+  }
+
+  .mg-complete-float {
+    transform-origin: 60px 56px;
+    animation: mg-idle-float m.dur(3s) ease-in-out m.dur(0.85s) infinite
+      alternate;
+  }
+
+  .mg-complete-ripple {
+    fill: none;
+    stroke: var(--emblem-main);
+    opacity: 0;
+    transform-origin: 60px 56px;
+    animation: mg-emblem-ripple m.dur(0.65s) m.$ease-out-quint m.dur(0.24s)
+      forwards;
+  }
+
+  // 外圈閉合進度環
+  .mg-complete-ring-track {
+    fill: none;
+    stroke: var(--emblem-halo);
+    stroke-width: 3.5;
+    transform-origin: 60px 56px;
+    animation: mg-halo-pop m.dur(0.32s) m.$ease-out-pop both;
+  }
+
+  .mg-complete-ring-progress {
+    fill: none;
+    stroke: var(--emblem-main);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    transform-origin: 60px 56px;
+    transform: rotate(-90deg);
+    animation: mg-stroke-draw m.dur(0.48s) m.$ease-out-quint m.dur(0.1s)
+      forwards;
+  }
+
+  // 3D 立體圓形獎章本體
+  .mg-complete-medal {
+    transform-origin: 60px 56px;
+    animation: mg-medal-pop m.dur(0.38s) m.$ease-out-pop both;
+  }
+
+  .mg-complete-rim {
+    fill: var(--emblem-dark);
+  }
+
+  .mg-complete-face {
+    fill: var(--emblem-main);
+  }
+
+  // 純白平面大勾勾（以頂面圓心 60, 54 為原點微彈 + 筆畫刷出）
+  .mg-complete-check-group {
+    transform-origin: 60px 54px;
+    animation: mg-check-group-pop m.dur(0.34s) m.$ease-out-pop m.dur(0.2s) both;
+  }
+
+  .mg-complete-check {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 7.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: mg-stroke-draw m.dur(0.28s) m.$ease-out-quint m.dur(0.18s)
+      forwards;
+  }
+
+  // 四周幾何四角星芒與亮點
+  .mg-complete-star {
+    fill: var(--emblem-main);
+
+    &.gold {
+      fill: var(--christmas-gold, #eeb84b);
+    }
+
+    &.s1 {
+      transform-origin: 18px 30px;
+      animation:
+        mg-fb-disc-pop m.dur(0.32s) m.$ease-out-pop m.dur(0.34s) both,
+        mg-twinkle m.dur(2.1s) ease-in-out m.dur(0.8s) infinite alternate;
+    }
+    &.s2 {
+      transform-origin: 103px 26px;
+      animation:
+        mg-fb-disc-pop m.dur(0.32s) m.$ease-out-pop m.dur(0.4s) both,
+        mg-twinkle m.dur(2.5s) ease-in-out m.dur(1.1s) infinite alternate;
+    }
+    &.s3 {
+      transform-origin: 98px 84px;
+      animation:
+        mg-fb-disc-pop m.dur(0.32s) m.$ease-out-pop m.dur(0.46s) both,
+        mg-twinkle m.dur(1.9s) ease-in-out m.dur(0.95s) infinite alternate;
+    }
+    &.d1 {
+      fill: var(--emblem-accent);
+      animation: mg-spark-pop-fade m.dur(0.55s) m.$ease-out-quint m.dur(0.3s)
+        both;
+      --tx: -10px;
+      --ty: 8px;
+    }
+    &.d2 {
+      fill: var(--emblem-accent);
+      animation: mg-spark-pop-fade m.dur(0.55s) m.$ease-out-quint m.dur(0.36s)
+        both;
+      --tx: 10px;
+      --ty: -10px;
+    }
+  }
+}
+
+@keyframes mg-medal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.62);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mg-check-group-pop {
+  0% {
+    transform: scale(0.9);
+  }
+  65% {
+    transform: scale(1.09);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mg-sheen-sweep {
+  from {
+    transform: translateX(-86px) rotate(24deg);
+  }
+  to {
+    transform: translateX(86px) rotate(24deg);
+  }
+}
+
+// ============================================================================
+// 5. 「完美作答」2D 向量星冕獎章（PerfectEmblem）：對拍 playPerfectSound 三段式音樂！
+//    - 0.35s ~ 1.07s：6 顆音階能量光點逐顆點亮聚攏，星章核心漸進顫動蓄能
+//    - 1.18s ~ 1.38s：D 大調預備和弦往內壓縮聚力（scale 0.80）
+//    - 1.40s：G 大調和弦綻放！八芒金冠展開 + 8 道幾何放射光束 + 雙層震波環
+//    - 1.48s / 1.56s：對準兩聲高音玻璃泛音彈出 4 顆四角星芒，隨後持續漂浮閃爍
+// ============================================================================
+.mg-perfect-emblem {
+  --perf-main: var(--primary-color);
+  --perf-dark: var(--primary-dark-color);
+  --perf-gold: #f59e0b;
+  --perf-gold-dark: #c97805;
+  --perf-gold-light: #fde68a;
+  width: 116px;
+  height: 116px;
+
+  &.review {
+    --perf-main: var(--review-color);
+    --perf-dark: var(--orange-600);
+  }
+
+  .mg-ground-shadow {
+    fill: var(--foreground-100);
+    transform-origin: 66px 122px;
+    animation:
+      mg-shadow-in m.dur(0.35s) m.$ease-out-quint both,
+      mg-shadow-breathe m.dur(3s) ease-in-out m.dur(1.9s) infinite alternate;
+  }
+
+  .mg-perfect-float {
+    transform-origin: 66px 62px;
+    animation: mg-idle-float m.dur(3s) ease-in-out m.dur(1.9s) infinite alternate;
+  }
+
+  // 6 顆木琴音階蓄力軌道群組（0.35s 起旋轉加速，1.18s 向中心聚攏吸收，1.40s 消散轉化為綻放）
+  .mg-perfect-charge-orbit {
+    transform-origin: 66px 62px;
+    animation: mg-perfect-orbit-gather m.dur(1.42s) ease-in-out both;
+  }
+
+  .mg-perfect-charge-node {
+    fill: var(--perf-gold);
+    opacity: 0;
+
+    @for $i from 0 through 5 {
+      &.n#{$i} {
+        animation: mg-perfect-node-ignite
+          m.dur(1.06s - $i * 0.12s)
+          m.$ease-out-pop
+          m.dur(0.35s + $i * 0.12s)
+          both;
+      }
+    }
+  }
+
+  // 核心星章蓄力 → 壓縮 → 1.40s 大綻放
+  .mg-perfect-core-rig {
+    transform-origin: 66px 62px;
+    animation: mg-perfect-core-choreo m.dur(1.82s) linear both;
+  }
+
+  // 1.40s 綻放才展開的外層金色八角星芒冠冕
+  .mg-perfect-crown {
+    transform-origin: 66px 62px;
+    animation: mg-perfect-crown-bloom m.dur(0.52s) m.$ease-out-pop m.dur(1.38s)
+      both;
+  }
+
+  .mg-perfect-crown-dark {
+    fill: var(--perf-gold-dark);
+  }
+
+  .mg-perfect-crown-face {
+    fill: var(--perf-gold);
+  }
+
+  .mg-perfect-medal-rim {
+    fill: var(--perf-dark);
+  }
+
+  .mg-perfect-medal-face {
+    fill: var(--perf-main);
+  }
+
+  .mg-perfect-inner-star {
+    fill: #ffffff;
+    transform-origin: 66px 60px;
+    transform: scale(0.88);
+    animation: mg-perfect-star-spin m.dur(0.5s) m.$ease-out-pop m.dur(1.38s)
+      forwards;
+  }
+
+  // 1.40s 雙層震波光環與 8 道放射光束（綻放前維持 opacity: 0，避免 backwards 填滿時提前露出靜止圓框）
+  .mg-perfect-shockwave-1 {
+    fill: none;
+    stroke: var(--perf-gold);
+    opacity: 0;
+    transform-origin: 66px 62px;
+    animation: mg-perfect-wave m.dur(0.66s) m.$ease-out-quint m.dur(1.4s)
+      forwards;
+  }
+
+  .mg-perfect-shockwave-2 {
+    fill: none;
+    stroke: var(--perf-main);
+    opacity: 0;
+    transform-origin: 66px 62px;
+    animation: mg-perfect-wave m.dur(0.76s) m.$ease-out-quint m.dur(1.47s)
+      forwards;
+  }
+
+  .mg-perfect-ray {
+    stroke: var(--perf-gold);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    opacity: 0;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    animation: mg-perfect-ray-shoot m.dur(0.56s) m.$ease-out-quint m.dur(1.4s)
+      forwards;
+
+    &:nth-child(even) {
+      stroke: var(--perf-main);
+      animation-delay: m.dur(1.44s);
+    }
+  }
+
+  // 1.48s & 1.56s 對拍高音玻璃泛音的四角星芒
+  .mg-perfect-sparkle {
+    fill: var(--perf-gold);
+
+    &.sp1 {
+      transform-origin: 18px 34px;
+      animation:
+        mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(1.48s) both,
+        mg-twinkle m.dur(2s) ease-in-out m.dur(1.9s) infinite alternate;
+    }
+    &.sp2 {
+      transform-origin: 114px 30px;
+      animation:
+        mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(1.48s) both,
+        mg-twinkle m.dur(2.3s) ease-in-out m.dur(2.1s) infinite alternate;
+    }
+    &.sp3 {
+      fill: var(--perf-main);
+      transform-origin: 110px 92px;
+      animation:
+        mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(1.56s) both,
+        mg-twinkle m.dur(1.85s) ease-in-out m.dur(2s) infinite alternate;
+    }
+    &.sp4 {
+      fill: var(--perf-main);
+      transform-origin: 22px 90px;
+      animation:
+        mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(1.56s) both,
+        mg-twinkle m.dur(2.4s) ease-in-out m.dur(2.2s) infinite alternate;
+    }
+  }
+}
+
+@keyframes mg-perfect-orbit-gather {
+  0%,
+  20% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  82% {
+    transform: rotate(150deg) scale(0.92);
+    opacity: 1;
+  }
+  97% {
+    transform: rotate(225deg) scale(0.34);
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotate(240deg) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes mg-perfect-node-ignite {
+  0% {
+    opacity: 0;
+    r: 1.5px;
+  }
+  22% {
+    opacity: 1;
+    r: 5.2px;
+  }
+  45%,
+  88% {
+    opacity: 1;
+    r: 4.2px;
+  }
+  100% {
+    opacity: 0;
+    r: 2px;
+  }
+}
+
+// 核心骨架：0~0.35s 登場 → 0.35~1.15s 漸強蓄能微顫 → 1.18~1.38s 往內壓縮（Squash 0.80）→ 1.40s 爆發彈開（1.24）→ 1.82s 落定
+@keyframes mg-perfect-core-choreo {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) translateY(10px);
+  }
+  16% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  24% {
+    transform: translate(-0.8px, 0.4px) scale(0.99);
+  }
+  32% {
+    transform: translate(0.9px, -0.5px) scale(0.98);
+  }
+  40% {
+    transform: translate(-1.2px, -0.6px) rotate(-1deg) scale(0.97);
+  }
+  48% {
+    transform: translate(1.4px, 0.8px) rotate(1.2deg) scale(0.96);
+  }
+  56% {
+    transform: translate(-1.7px, 0.6px) rotate(-1.5deg) scale(0.94);
+  }
+  64% {
+    transform: translate(1.9px, -0.9px) rotate(1.6deg) scale(0.92);
+  }
+  // 1.18s ~ 1.38s (65% ~ 76%)：D 大調預備和弦壓縮聚力！
+  75% {
+    transform: translate(0, 2px) rotate(-6deg) scale(0.79);
+  }
+  // 1.40s ~ 1.52s (77% ~ 85%)：G 大調爆發綻放！
+  84% {
+    transform: translate(0, -3px) rotate(2deg) scale(1.22);
+  }
+  92% {
+    transform: translate(0, 0.5px) rotate(-0.5deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mg-perfect-crown-bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-32deg);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.1) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes mg-perfect-star-spin {
+  0% {
+    transform: scale(0.88);
+  }
+  62% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes mg-perfect-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.62);
+    stroke-width: 3.8;
+  }
+  16% {
+    opacity: 0.78;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+    stroke-width: 0.6;
+  }
+}
+
+@keyframes mg-perfect-ray-shoot {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 24;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -24;
+  }
+}
+
+// ============================================================================
+// 6. 「正在準備題目」2D 向量洗牌題卡（PreparingEmblem）：三張立體迷你題卡交替整牌抽題
+// ============================================================================
+.mg-preparing-emblem {
+  --prep-main: var(--primary-color);
+  --prep-dark: var(--primary-dark-color);
+  --prep-halo: var(--primary-background-color);
+  width: 92px;
+  height: 92px;
+
+  &.review {
+    --prep-main: var(--review-color);
+    --prep-dark: var(--orange-600);
+    --prep-halo: var(--review-background-color);
+  }
+
+  .mg-prep-halo {
+    fill: var(--prep-halo);
+    transform-origin: 56px 56px;
+    animation: mg-prep-halo-breathe m.dur(1.6s) ease-in-out infinite alternate;
+  }
+
+  .mg-prep-card-back {
+    transform-origin: 56px 64px;
+    animation: mg-prep-card-left m.dur(1.6s) ease-in-out infinite;
+  }
+
+  .mg-prep-card-mid {
+    transform-origin: 56px 64px;
+    animation: mg-prep-card-right m.dur(1.6s) ease-in-out infinite;
+  }
+
+  .mg-prep-card-front {
+    transform-origin: 56px 62px;
+    animation: mg-prep-card-hero m.dur(1.6s) m.$ease-out-quint infinite;
+  }
+
+  .mg-prep-surface-back {
+    fill: var(--fill-color);
+    stroke: var(--border-color);
+    stroke-width: 2.2;
+  }
+
+  .mg-prep-surface-front {
+    fill: var(--background-color);
+    stroke: var(--prep-main);
+    stroke-width: 2.6;
+    :root[data-theme='dark'] & {
+      fill: var(--gray-900);
+    }
+  }
+
+  .mg-prep-lip {
+    fill: var(--prep-dark);
+  }
+
+  .mg-prep-badge {
+    fill: var(--prep-main);
+  }
+
+  .mg-prep-line {
+    stroke: var(--foreground-200);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+
+    &.active {
+      stroke: var(--prep-main);
+    }
+  }
+}
+
+@keyframes mg-prep-halo-breathe {
+  from {
+    transform: scale(0.95);
+  }
+  to {
+    transform: scale(1.04);
+  }
+}
+
+@keyframes mg-prep-card-left {
+  0%,
+  100% {
+    transform: translate(-10px, 2px) rotate(-11deg);
+  }
+  50% {
+    transform: translate(-16px, -2px) rotate(-17deg);
+  }
+}
+
+@keyframes mg-prep-card-right {
+  0%,
+  100% {
+    transform: translate(10px, 2px) rotate(10deg);
+  }
+  50% {
+    transform: translate(16px, -2px) rotate(16deg);
+  }
+}
+
+@keyframes mg-prep-card-hero {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-6px) scale(1.05);
+  }
+  75% {
+    transform: translateY(1px) scale(0.99);
+  }
+}
+
+// ============================================================================
+// 共用輔助關鍵影格 & 無障礙降級
+// ============================================================================
+@keyframes mg-halo-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mg-emblem-ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+    stroke-width: 3.5;
+  }
+  16% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.36);
+    stroke-width: 0.8;
+  }
+}
+
+@keyframes mg-spark-pop-fade {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.3);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(calc(var(--tx, 8px) * 0.6), calc(var(--ty, -8px) * 0.6))
+      scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx, 8px), var(--ty, -8px)) scale(0.2);
+  }
+}
+
+@keyframes mg-twinkle {
+  0% {
+    opacity: 0.62;
+    transform: scale(0.84) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.08) rotate(6deg);
+  }
+}
+
+@keyframes mg-idle-float {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes mg-shadow-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.5);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes mg-shadow-breathe {
+  from {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(0.88);
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mg-svg,
+  .mg-svg * {
+    animation: none !important;
+  }
+
+  .mg-fb-check,
+  .mg-fb-cross-1,
+  .mg-fb-cross-2,
+  .mg-retry-card-line.accent,
+  .mg-retry-arc-shadow,
+  .mg-retry-arc,
+  .mg-complete-ring-progress,
+  .mg-complete-check {
+    stroke-dashoffset: 0 !important;
+  }
+
+  .mg-perfect-charge-orbit,
+  .mg-perfect-ray,
+  .mg-flame-burst-spark,
+  .mg-flame-ember,
+  .mg-flame-ring {
+    display: none;
+  }
+}
