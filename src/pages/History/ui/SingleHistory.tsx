@@ -47,6 +47,8 @@ interface AnalyzedQuestion {
   isCorrect: boolean
   isUnanswered: boolean
   stageId?: string // 適用於多階段測驗
+  // 作答當時的選項顯示順序（舊紀錄或未洗牌時為 undefined）
+  optionOrder?: number[]
   // 錯題複習：第一次答錯、「再練一次」答對
   retryCorrect?: boolean
 }
@@ -173,6 +175,7 @@ function SingleHistory(): React.ReactElement {
           isCorrect: result.isCorrect,
           isUnanswered: result.isUnanswered,
           stageId: result.stageId,
+          optionOrder: result.optionOrder,
           retryCorrect:
             !result.isCorrect && retried.has(`${mode}/${result.questionId}`),
         }),
@@ -188,6 +191,7 @@ function SingleHistory(): React.ReactElement {
             isCorrect: result.isCorrect,
             isUnanswered: result.isUnanswered,
             stageId: result.stageId,
+            optionOrder: result.optionOrder,
             retryCorrect:
               !result.isCorrect &&
               retried.has(`${stage.mode}/${result.questionId}`),
@@ -454,7 +458,11 @@ function SingleHistory(): React.ReactElement {
       <QuestionReportButton
         subjectId={record.subject.id}
         questionId={analyzed.question.id}
-        answer={snapshotAnswer(analyzed.question, analyzed.userAnswer)}
+        answer={snapshotAnswer(
+          analyzed.question,
+          analyzed.userAnswer,
+          analyzed.optionOrder,
+        )}
       />
     ) : null
 
@@ -528,6 +536,7 @@ function SingleHistory(): React.ReactElement {
         userAnswer={
           typeof userAnswer === 'string' ? null : (userAnswer ?? null)
         }
+        optionOrder={analyzed.optionOrder}
         status={renderStatus(analyzed)}
         action={renderReport(analyzed)}
       />

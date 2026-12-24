@@ -11,6 +11,7 @@
 
 import type { Question } from '@/types/questions'
 import { getSettings } from '@/data/settingsStore'
+import { normalizeOptionOrder } from '@/utils/option-order'
 
 let cachedVoices: SpeechSynthesisVoice[] = []
 let cachedPickedVoice: SpeechSynthesisVoice | null = null
@@ -371,7 +372,10 @@ export function speakChineseSequence(
  * - 單選／多選依序念出「A，選項內容」；圖片選項（有 optionImages）與空白選項略過
  * - 單字題（PVQC）不套用，回傳空陣列
  */
-export function buildQuestionSpeechSegments(question: Question): string[] {
+export function buildQuestionSpeechSegments(
+  question: Question,
+  optionOrder?: readonly number[],
+): string[] {
   if (question.type === 'vocabulary') return []
 
   const segments = question.question
@@ -383,11 +387,12 @@ export function buildQuestionSpeechSegments(question: Question): string[] {
     question.type === 'single_choice' ||
     question.type === 'multiple_choice'
   ) {
-    question.options.forEach((option, index) => {
-      if (question.optionImages?.[index]) return
-      const text = option.trim()
+    const order = normalizeOptionOrder(question.options.length, optionOrder)
+    order.forEach((origIndex, displayIndex) => {
+      if (question.optionImages?.[origIndex]) return
+      const text = question.options[origIndex]?.trim()
       if (!text) return
-      const letter = String.fromCharCode(65 + index)
+      const letter = String.fromCharCode(65 + displayIndex)
       segments.push(`${letter}，${text}`)
     })
   }

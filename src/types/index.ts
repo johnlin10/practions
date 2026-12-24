@@ -34,6 +34,8 @@ export interface DetailedQuestionResult {
   isCorrect: boolean
   isUnanswered: boolean
   stageId?: string // 適用於多階段測驗
+  // 作答當時的選項顯示排列（元素為原 options 索引）；未洗牌或舊紀錄為 undefined
+  optionOrder?: number[]
 }
 
 // 「再練一次」的作答結果：只記錯題複習需要的欄位，不存題目內容

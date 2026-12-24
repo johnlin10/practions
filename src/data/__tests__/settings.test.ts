@@ -187,3 +187,20 @@ describe('appSettingsSchema christmasSnow', () => {
     }
   })
 })
+
+describe('appSettingsSchema shuffleOptions', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('舊版設定沒有 shuffleOptions 時預設開啟', () => {
+    expect(appSettingsSchema.parse({ pvqc }).shuffleOptions).toBe(true)
+  })
+
+  it('型別不合法時退回預設開啟，並保留手動關閉的設定', () => {
+    expect(
+      appSettingsSchema.parse({ pvqc, shuffleOptions: 'yes' }).shuffleOptions,
+    ).toBe(true)
+    expect(
+      appSettingsSchema.parse({ pvqc, shuffleOptions: false }).shuffleOptions,
+    ).toBe(false)
+  })
+})

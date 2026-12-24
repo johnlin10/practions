@@ -45,6 +45,7 @@ import {
   useEnrollment,
 } from '@/data/enrollmentStore'
 import {
+  AUDIO_PACK_FORMAT_VERSION,
   deleteAllAudioPacks,
   deleteAudioPack,
   formatBytes,
@@ -376,6 +377,22 @@ function Settings(): React.ReactElement {
           )}
 
           <div className="settings-list-group has-title">
+            <h5>作答</h5>
+            <label className="settings-list-group-item action">
+              <p>隨機排列選項</p>
+              <Switch
+                checked={appSettings.shuffleOptions}
+                onChange={(shuffleOptions) =>
+                  updateSettings({ shuffleOptions })
+                }
+              />
+            </label>
+          </div>
+          <p className="settings-list-note">
+            測驗、隨手練與錯題複習的單選、多選題會打亂選項順序，錯題再練一次時會重新洗牌；「以上皆是／以上皆非」等選項會固定在最後。歷史紀錄會還原作答當下的排列。
+          </p>
+
+          <div className="settings-list-group has-title">
             <h5>音效</h5>
             <label
               className="settings-list-group-item action"
@@ -467,7 +484,7 @@ function Settings(): React.ReactElement {
           </div>
           <p className="settings-list-note">
             朗讀語速會套用到 PVQC
-            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載，關閉功能不會刪除已下載的語音包。
+            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載與更新（已完整支援隨機排列選項），關閉功能不會刪除已下載的語音包。
           </p>
 
           <div className="settings-list-group has-title">
@@ -972,12 +989,14 @@ function Settings(): React.ReactElement {
             <div className="audio-pack-list">
               {downloadedPacks.map((pack) => {
                 const name = findSubject(pack.subjectId)?.name ?? pack.subjectId
+                const isLegacy = pack.version < AUDIO_PACK_FORMAT_VERSION
                 return (
                   <div key={pack.subjectId} className="audio-pack-item">
                     <div className="audio-pack-meta">
                       <p className="audio-pack-name">{name}</p>
                       <p className="audio-pack-size">
                         {pack.count} 題 · {formatBytes(pack.bytes)}
+                        {isLegacy ? ' · 舊版（下次測驗自動更新）' : ''}
                       </p>
                     </div>
                     <button

@@ -11,6 +11,10 @@
 
 import { useSyncExternalStore } from 'react'
 import { getSettings } from '@/data/settingsStore'
+import { isShuffledOrder } from './option-order'
+
+/** 目前前端支援的語音包格式版本（v2 拆分為題幹與各選項，支援隨機排列選項）。 */
+export const AUDIO_PACK_FORMAT_VERSION = 2
 
 export interface AudioPackManifestEntry {
   file: string
@@ -27,13 +31,16 @@ export interface AudioPackManifest {
 }
 
 export interface AudioPackHeader {
+  version?: number
   mime: string
-  // 題號 -> [在音訊資料區的起始位元組偏移, 長度]
+  // 片段鍵 -> [在音訊資料區的起始位元組偏移, 長度]
+  // v1：題號（整題單一音檔）；v2：__letter:0..n、<id>:q、<id>:o0..n
   entries: Record<string, [number, number]>
 }
 
 export interface StoredAudioPack {
   subjectId: string
+  version?: number
   hash: string
   mime: string
   bytes: number
@@ -45,6 +52,7 @@ export interface StoredAudioPack {
 
 export interface DownloadedAudioPackInfo {
   subjectId: string
+  version: number
   hash: string
   bytes: number
   count: number
@@ -58,9 +66,15 @@ export interface DownloadProgress {
 }
 
 export interface PlayAudioPackOptions {
+  optionOrder?: readonly number[]
   onStart?: () => void
   onEnd?: () => void
   onError?: () => void
+}
+
+export interface PackClipStep {
+  key: string
+  pauseBeforeMs: number
 }
 
 const DB_NAME = 'practions_audio_packs_v1'
@@ -81,7 +95,15 @@ const loadedPacks = new Map<string, StoredAudioPack>()
 let sharedAudio: HTMLAudioElement | null = null
 let activeObjectUrl: string | null = null
 let activePlayToken = 0
+let sequenceTimer: ReturnType<typeof setTimeout> | null = null
 let audioPrimed = false
+
+function clearSequenceTimer(): void {
+  if (sequenceTimer !== null) {
+    clearTimeout(sequenceTimer)
+    sequenceTimer = null
+  }
+}
 
 // 靜音 WAV（44 bytes，極短空白），用於使用者第一次點擊時解鎖 iOS 媒體播放權限
 const SILENT_WAV_DATA_URI =
@@ -235,6 +257,16 @@ async function readPackFromDB(
   }
 }
 
+/** 推斷已存語音包的格式版本（兼容在 v4.1 PWA 尚未更新前就先下載到 v2 檔案、未寫入 version 欄位的情況）。 */
+export function inferPackVersion(
+  pack: Pick<StoredAudioPack, 'version' | 'entries'>,
+): number {
+  if (typeof pack.version === 'number') return pack.version
+  const keys = Object.keys(pack.entries ?? {})
+  if (keys.some((k) => k.endsWith(':q') || k.startsWith('__letter:'))) return 2
+  return 1
+}
+
 async function writePackToDB(record: StoredAudioPack): Promise<void> {
   const db = await openDB()
   const tx = db.transaction(STORE_NAME, 'readwrite')
@@ -243,6 +275,7 @@ async function writePackToDB(record: StoredAudioPack): Promise<void> {
   const next = packListCache.filter((p) => p.subjectId !== record.subjectId)
   next.push({
     subjectId: record.subjectId,
+    version: inferPackVersion(record),
     hash: record.hash,
     bytes: record.bytes,
     count: record.count,
@@ -265,15 +298,14 @@ export async function refreshDownloadedAudioPacks(): Promise<
     const records = (await reqToPromise(
       tx.objectStore(STORE_NAME).getAll(),
     )) as StoredAudioPack[]
-    const infos = records.map(
-      ({ subjectId, hash, bytes, count, updatedAt }) => ({
-        subjectId,
-        hash,
-        bytes,
-        count,
-        updatedAt,
-      }),
-    )
+    const infos = records.map((record) => ({
+      subjectId: record.subjectId,
+      version: inferPackVersion(record),
+      hash: record.hash,
+      bytes: record.bytes,
+      count: record.count,
+      updatedAt: record.updatedAt,
+    }))
     setPackListCache(infos)
     return packListCache
   } catch (error) {
@@ -354,7 +386,7 @@ export type EnsureAudioPackResult =
 export async function ensureSubjectAudioPack(
   subjectId: string,
   opts: {
-    onDownloadStart?: (totalBytes: number) => void
+    onDownloadStart?: (totalBytes: number, isUpgrade: boolean) => void
     onProgress?: (progress: DownloadProgress) => void
     signal?: AbortSignal
   } = {},
@@ -381,11 +413,16 @@ export async function ensureSubjectAudioPack(
     return existing ? 'cached' : 'unavailable'
   }
 
-  if (existing && existing.hash === entry.hash) {
+  const existingVersion = existing ? inferPackVersion(existing) : 0
+  if (
+    existing &&
+    existing.hash === entry.hash &&
+    existingVersion >= (manifest?.version ?? 1)
+  ) {
     return 'cached'
   }
 
-  opts.onDownloadStart?.(entry.bytes)
+  opts.onDownloadStart?.(entry.bytes, Boolean(existing))
   opts.onProgress?.({ loadedBytes: 0, totalBytes: entry.bytes, percent: 0 })
 
   try {
@@ -437,6 +474,7 @@ export async function ensureSubjectAudioPack(
     const { header, payloadBlob } = parseAudioPackBuffer(buffer)
     const record: StoredAudioPack = {
       subjectId,
+      version: header.version ?? manifest?.version ?? 1,
       hash: entry.hash,
       mime: header.mime,
       bytes: buffer.byteLength,
@@ -463,6 +501,7 @@ function revokeActiveUrl(): void {
 
 /** 停止正在播放的語音包音訊。 */
 export function cancelAudioPackPlayback(): void {
+  clearSequenceTimer()
   activePlayToken++
   if (sharedAudio) {
     sharedAudio.onplay = null
@@ -475,9 +514,70 @@ export function cancelAudioPackPlayback(): void {
   revokeActiveUrl()
 }
 
+// 分段播放時的自然停頓（毫秒，播放時會依朗讀語速等比縮放）
+const STEM_TO_OPTIONS_GAP_MS = 220
+const LETTER_TO_TEXT_GAP_MS = 80
+const BETWEEN_OPTIONS_GAP_MS = 180
+
 /**
- * 嘗試從本機語音包播放指定題目。
- * 若語音包已就緒並開始播放則回傳 true；若本機沒有該題音訊則回傳 false（由呼叫端改用瀏覽器語音備援）。
+ * 依語音包版本與選項排列，組出這題要依序播放的片段清單：
+ * - v2 分段語音包（含 `<id>:q`）：題幹 → A → 對應選項 → B → 對應選項…（支援任意 optionOrder）
+ * - v1 舊版語音包（僅含 `<id>`）：未洗牌時播放原單一音檔；已洗牌時回傳 null 讓呼叫端退回瀏覽器語音，避免字母對不上
+ */
+export function resolvePackClipSequence(
+  entries: Record<string, [number, number]>,
+  questionId: string,
+  optionOrder?: readonly number[],
+): PackClipStep[] | null {
+  const stemKey = `${questionId}:q`
+  if (entries[stemKey]) {
+    const queue: PackClipStep[] = [{ key: stemKey, pauseBeforeMs: 0 }]
+
+    let order: readonly number[]
+    if (optionOrder) {
+      order = optionOrder
+    } else {
+      const prefix = `${questionId}:o`
+      const indexes: number[] = []
+      for (const k of Object.keys(entries)) {
+        if (!k.startsWith(prefix)) continue
+        const n = Number(k.slice(prefix.length))
+        if (Number.isInteger(n) && n >= 0) indexes.push(n)
+      }
+      order = indexes.sort((a, b) => a - b)
+    }
+
+    let optionSpoken = 0
+    order.forEach((origIdx, displayIdx) => {
+      const optKey = `${questionId}:o${origIdx}`
+      if (!entries[optKey]) return
+      const gap =
+        optionSpoken === 0 ? STEM_TO_OPTIONS_GAP_MS : BETWEEN_OPTIONS_GAP_MS
+      const letterKey = `__letter:${displayIdx}`
+      if (entries[letterKey]) {
+        queue.push({ key: letterKey, pauseBeforeMs: gap })
+        queue.push({ key: optKey, pauseBeforeMs: LETTER_TO_TEXT_GAP_MS })
+      } else {
+        queue.push({ key: optKey, pauseBeforeMs: gap })
+      }
+      optionSpoken++
+    })
+
+    return queue
+  }
+
+  // 舊版 v1 語音包：已洗牌時絕不播放錯誤字母順序
+  if (entries[questionId]) {
+    if (isShuffledOrder(optionOrder)) return null
+    return [{ key: questionId, pauseBeforeMs: 0 }]
+  }
+
+  return null
+}
+
+/**
+ * 嘗試從本機語音包播放指定題目（支援 v2 分段隨機順序與 v1 舊版相容）。
+ * 若語音包已就緒並開始播放則回傳 true；若本機沒有可用音訊則回傳 false（由呼叫端改用瀏覽器語音備援）。
  */
 export async function playQuestionFromAudioPack(
   subjectId: string,
@@ -487,19 +587,27 @@ export async function playQuestionFromAudioPack(
   const audio = getSharedAudio()
   if (!audio) return false
 
+  clearSequenceTimer()
   const token = ++activePlayToken
   const pack = await readPackFromDB(subjectId)
   // 等待 IndexedDB 期間已被取消或換播其他題
   if (token !== activePlayToken) return true
   if (!pack) return false
 
-  const span = pack.entries[questionId]
-  if (!span) return false
-  const [offset, length] = span
-  if (length <= 0 || offset + length > pack.blob.size) return false
+  const queue = resolvePackClipSequence(
+    pack.entries,
+    questionId,
+    opts.optionOrder,
+  )
+  if (!queue || queue.length === 0) return false
 
-  const clip = pack.blob.slice(offset, offset + length, pack.mime)
-  const url = URL.createObjectURL(clip)
+  // 驗證所有片段區間都合法
+  for (const step of queue) {
+    const span = pack.entries[step.key]
+    if (!span) return false
+    const [offset, length] = span
+    if (length <= 0 || offset + length > pack.blob.size) return false
+  }
 
   // 先清掉前一次的播放狀態
   audio.onplay = null
@@ -508,16 +616,11 @@ export async function playQuestionFromAudioPack(
   audio.pause()
   revokeActiveUrl()
 
-  activeObjectUrl = url
-  audio.volume = 1
-  audio.src = url
-  // 設定的朗讀語速（換 src 會重新載入並把 playbackRate 重設成 defaultPlaybackRate，兩個都要設）
-  const speechRate = getSettings().speechRate
-  audio.defaultPlaybackRate = speechRate
-  audio.playbackRate = speechRate
+  let started = false
 
   const finish = (kind: 'end' | 'error') => {
     if (token !== activePlayToken) return
+    clearSequenceTimer()
     audio.onplay = null
     audio.onended = null
     audio.onerror = null
@@ -526,24 +629,65 @@ export async function playQuestionFromAudioPack(
     else opts.onError?.()
   }
 
-  audio.onplay = () => {
-    if (token === activePlayToken) opts.onStart?.()
-  }
-  audio.onended = () => finish('end')
-  audio.onerror = () => finish('error')
-
-  try {
-    await audio.play()
-    return true
-  } catch (error) {
+  const playStep = async (index: number): Promise<boolean> => {
     if (token !== activePlayToken) return true
-    // 瀏覽器阻擋自動播放（NotAllowedError）：不算檔案壞掉，恢復按鈕待手動點擊即可
-    if ((error as DOMException)?.name === 'NotAllowedError') {
-      finish('end')
+    const step = queue[index]
+    const [offset, length] = pack.entries[step.key]
+    const clip = pack.blob.slice(offset, offset + length, pack.mime)
+    const url = URL.createObjectURL(clip)
+
+    revokeActiveUrl()
+    activeObjectUrl = url
+    audio.volume = 1
+    audio.src = url
+    // 設定的朗讀語速（換 src 會重新載入並把 playbackRate 重設成 defaultPlaybackRate，兩個都要設）
+    const speechRate = getSettings().speechRate
+    audio.defaultPlaybackRate = speechRate
+    audio.playbackRate = speechRate
+
+    audio.onplay = () => {
+      if (token === activePlayToken && !started) {
+        started = true
+        opts.onStart?.()
+      }
+    }
+    audio.onended = () => {
+      if (token !== activePlayToken) return
+      if (index + 1 < queue.length) {
+        const nextPause = queue[index + 1].pauseBeforeMs
+        const delay =
+          nextPause > 0
+            ? Math.max(20, Math.round(nextPause / getSettings().speechRate))
+            : 0
+        if (delay > 0) {
+          sequenceTimer = setTimeout(() => {
+            sequenceTimer = null
+            void playStep(index + 1)
+          }, delay)
+        } else {
+          void playStep(index + 1)
+        }
+      } else {
+        finish('end')
+      }
+    }
+    audio.onerror = () => finish('error')
+
+    try {
+      await audio.play()
+      return true
+    } catch (error) {
+      if (token !== activePlayToken) return true
+      // 瀏覽器阻擋自動播放（NotAllowedError）：不算檔案壞掉，恢復按鈕待手動點擊即可
+      if ((error as DOMException)?.name === 'NotAllowedError') {
+        finish('end')
+        return true
+      }
+      console.warn('[audio-pack] 播放失敗：', error)
+      finish('error')
       return true
     }
-    console.warn('[audio-pack] 播放失敗：', error)
-    finish('error')
-    return true
   }
+
+  return playStep(0)
 }

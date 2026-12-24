@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """
-為 Practions 標準題庫產生高品質臺灣國語（含中英混讀）離線語音包。
+為 Practions 標準題庫產生高品質臺灣國語（含中英混讀）v2 分段離線語音包。
+
+v2 分段結構支援「隨機排列選項」：
+  - 共用字母開頭：__letter:0（選項 A）、__letter:1（選項 B）…
+  - 每題拆分為題幹（<id>:q）與各選項純文字（<id>:o0、<id>:o1…）
+  - 同一題庫重複的選項文字在 .pack 內自動去重，共用同一段音訊位元組區間
 
 用法：
   pnpm generate-audio                 # 產生全部標準題庫的語音包
@@ -31,12 +36,21 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / ".audio-cache"
 OUT_DIR = ROOT / "public" / "audio"
 
+PACK_VERSION = 2
 VOICE = "zh-TW-HsiaoChenNeural"
 BITRATE = "32k"
 SAMPLE_RATE = "24000"
 MIME = "audio/mp4"
-CONCURRENCY = 8
+CONCURRENCY = 12
 MAX_RETRIES = 5
+
+# 溫和裁切頭尾多餘靜音（保留自然起音與收尾，讓分段銜接流暢且不吃字）
+TRIM_FILTER = (
+    "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak,"
+    "areverse,"
+    "silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB:detection=peak,"
+    "areverse"
+)
 
 
 def detect_aac_encoder() -> str:
@@ -50,7 +64,7 @@ def detect_aac_encoder() -> str:
     return "aac_at" if "aac_at" in proc.stdout else "aac"
 
 
-def load_scripts() -> dict[str, list[dict[str, str]]]:
+def load_scripts() -> dict[str, dict[str, object]]:
     proc = subprocess.run(
         ["node", str(ROOT / "scripts" / "export-audio-scripts.mjs")],
         cwd=str(ROOT),
@@ -62,7 +76,9 @@ def load_scripts() -> dict[str, list[dict[str, str]]]:
 
 
 def clip_cache_key(text: str, encoder: str) -> str:
-    payload = f"v1|{VOICE}|{encoder}|{BITRATE}|{SAMPLE_RATE}|{text}".encode("utf-8")
+    payload = f"v2|{VOICE}|{encoder}|{BITRATE}|{SAMPLE_RATE}|trim|{text}".encode(
+        "utf-8"
+    )
     return hashlib.sha256(payload).hexdigest()[:24]
 
 
@@ -100,6 +116,8 @@ async def synthesize_clip(
                     "error",
                     "-i",
                     str(tmp_mp3),
+                    "-af",
+                    TRIM_FILTER,
                     "-c:a",
                     encoder,
                     "-b:a",
@@ -137,22 +155,28 @@ async def synthesize_clip(
 
 def build_pack(
     subject_id: str,
-    items: list[dict[str, str]],
-    clip_paths: dict[str, Path],
+    question_count: int,
+    entry_keys: list[tuple[str, str]],
+    key_to_path: dict[str, Path],
 ) -> dict[str, object]:
+    """組裝 .pack；相同 cache_key 的音訊僅寫入一次並由多個 entry 共用區間。"""
     entries: dict[str, list[int]] = {}
+    written_spans: dict[str, list[int]] = {}
     payload_parts: list[bytes] = []
     offset = 0
 
-    for item in items:
-        qid = item["id"]
-        data = clip_paths[qid].read_bytes()
-        entries[qid] = [offset, len(data)]
-        payload_parts.append(data)
-        offset += len(data)
+    for entry_id, cache_key in entry_keys:
+        span = written_spans.get(cache_key)
+        if span is None:
+            data = key_to_path[cache_key].read_bytes()
+            span = [offset, len(data)]
+            written_spans[cache_key] = span
+            payload_parts.append(data)
+            offset += len(data)
+        entries[entry_id] = span
 
     header_bytes = json.dumps(
-        {"mime": MIME, "entries": entries},
+        {"version": PACK_VERSION, "mime": MIME, "entries": entries},
         ensure_ascii=False,
         separators=(",", ":"),
     ).encode("utf-8")
@@ -172,7 +196,7 @@ def build_pack(
         "file": filename,
         "hash": pack_hash,
         "bytes": len(pack_bytes),
-        "count": len(items),
+        "count": question_count,
     }
 
 
@@ -207,20 +231,40 @@ async def main() -> None:
     sem = asyncio.Semaphore(CONCURRENCY)
 
     for sid in target_ids:
-        items = all_scripts[sid]
-        t0 = time.monotonic()
-        clip_paths: dict[str, Path] = {}
-        todo: list[tuple[str, Path]] = []
+        subject_data = all_scripts[sid]
+        letters: list[str] = subject_data["letters"]  # type: ignore[assignment]
+        questions: list[dict[str, object]] = subject_data["questions"]  # type: ignore[assignment]
 
-        for item in items:
-            key = clip_cache_key(item["text"], encoder)
-            path = CACHE_DIR / f"{key}.m4a"
-            clip_paths[item["id"]] = path
-            if not (path.exists() and path.stat().st_size > 0):
-                todo.append((item["text"], path))
+        t0 = time.monotonic()
+        entry_keys: list[tuple[str, str]] = []
+        unique_texts: dict[str, str] = {}
+        key_to_path: dict[str, Path] = {}
+
+        def register(entry_id: str, text: str) -> None:
+            key = clip_cache_key(text, encoder)
+            entry_keys.append((entry_id, key))
+            if key not in unique_texts:
+                unique_texts[key] = text
+                key_to_path[key] = CACHE_DIR / f"{key}.m4a"
+
+        for idx, letter_text in enumerate(letters):
+            register(f"__letter:{idx}", letter_text)
+
+        for q in questions:
+            qid = str(q["id"])
+            register(f"{qid}:q", str(q["stem"]))
+            opts: dict[str, str] = q["options"]  # type: ignore[assignment]
+            for opt_idx, opt_text in opts.items():
+                register(f"{qid}:o{opt_idx}", opt_text)
+
+        todo: list[tuple[str, Path]] = [
+            (text, key_to_path[key])
+            for key, text in unique_texts.items()
+            if not (key_to_path[key].exists() and key_to_path[key].stat().st_size > 0)
+        ]
 
         print(
-            f"[{sid}] 共 {len(items)} 題（需合成 {len(todo)} 題，快取命中 {len(items) - len(todo)} 題）...",
+            f"[{sid}] 共 {len(questions)} 題 / {len(unique_texts)} 個獨立片段（需合成 {len(todo)} 個，快取命中 {len(unique_texts) - len(todo)} 個）...",
             flush=True,
         )
 
@@ -230,7 +274,7 @@ async def main() -> None:
             nonlocal done_count
             await synthesize_clip(text, path, encoder, sem)
             done_count += 1
-            if done_count % 50 == 0 or done_count == len(todo):
+            if done_count % 100 == 0 or done_count == len(todo):
                 print(
                     f"  [{sid}] 合成進度 {done_count}/{len(todo)}",
                     flush=True,
@@ -239,7 +283,7 @@ async def main() -> None:
         if todo:
             await asyncio.gather(*(run_one(text, path) for text, path in todo))
 
-        info = build_pack(sid, items, clip_paths)
+        info = build_pack(sid, len(questions), entry_keys, key_to_path)
         packs_manifest[sid] = info
         elapsed = time.monotonic() - t0
         mb = info["bytes"] / (1024 * 1024)
@@ -249,7 +293,7 @@ async def main() -> None:
         )
 
     manifest = {
-        "version": 1,
+        "version": PACK_VERSION,
         "voice": VOICE,
         "mime": MIME,
         "packs": {k: packs_manifest[k] for k in sorted(packs_manifest.keys())},

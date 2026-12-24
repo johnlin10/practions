@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { formatBytes, parseAudioPackBuffer } from '../audio-pack'
+import {
+  formatBytes,
+  inferPackVersion,
+  parseAudioPackBuffer,
+  resolvePackClipSequence,
+} from '../audio-pack'
 
 function createPackBuffer(
   header: Record<string, unknown>,
@@ -43,6 +48,22 @@ describe('parseAudioPackBuffer', () => {
     expect(sliceB.size).toBe(3)
   })
 
+  it('正確保留 v2 語音包版本號', () => {
+    const buffer = createPackBuffer(
+      {
+        version: 2,
+        mime: 'audio/mp4',
+        entries: {
+          '__letter:0': [0, 2],
+          '1:q': [2, 3],
+        },
+      },
+      new Uint8Array([1, 2, 3, 4, 5]),
+    )
+    const { header } = parseAudioPackBuffer(buffer)
+    expect(header.version).toBe(2)
+  })
+
   it('檔頭長度異常或資料毀損時拋出錯誤', () => {
     expect(() => parseAudioPackBuffer(new ArrayBuffer(2))).toThrow()
 
@@ -57,6 +78,62 @@ describe('formatBytes', () => {
     expect(formatBytes(512)).toBe('512 B')
     expect(formatBytes(32 * 1024)).toBe('32 KB')
     expect(formatBytes(4.5 * 1024 * 1024)).toBe('4.5 MB')
+  })
+})
+
+describe('resolvePackClipSequence', () => {
+  const v2Entries: Record<string, [number, number]> = {
+    '__letter:0': [0, 10],
+    '__letter:1': [10, 10],
+    '__letter:2': [20, 10],
+    '__letter:3': [30, 10],
+    '1:q': [40, 20],
+    '1:o0': [60, 10],
+    '1:o2': [70, 10],
+    '1:o3': [80, 10],
+    // 1:o1 故意省略（模擬圖片選項）
+    '2:q': [90, 20], // 是非題（無選項）
+  }
+
+  it('v2 分段語音包依 optionOrder 動態串接題幹、畫面字母與對應選項，並略過圖片選項', () => {
+    // 畫面順序：A=o2, B=o0, C=o1(略過), D=o3
+    const seq = resolvePackClipSequence(v2Entries, '1', [2, 0, 1, 3])
+    expect(seq?.map((s) => s.key)).toEqual([
+      '1:q',
+      '__letter:0',
+      '1:o2',
+      '__letter:1',
+      '1:o0',
+      '__letter:3',
+      '1:o3',
+    ])
+    expect(seq?.[0].pauseBeforeMs).toBe(0)
+    expect(seq?.[1].pauseBeforeMs).toBeGreaterThan(0)
+  })
+
+  it('v2 是非題只播放題幹片段', () => {
+    const seq = resolvePackClipSequence(v2Entries, '2')
+    expect(seq).toEqual([{ key: '2:q', pauseBeforeMs: 0 }])
+  })
+
+  it('舊版 v1 語音包未洗牌時照常播放，已洗牌時回傳 null 退回瀏覽器語音', () => {
+    const v1Entries: Record<string, [number, number]> = { '1': [0, 50] }
+    expect(resolvePackClipSequence(v1Entries, '1')).toEqual([
+      { key: '1', pauseBeforeMs: 0 },
+    ])
+    expect(resolvePackClipSequence(v1Entries, '1', [0, 1, 2, 3])).toEqual([
+      { key: '1', pauseBeforeMs: 0 },
+    ])
+    expect(resolvePackClipSequence(v1Entries, '1', [2, 0, 3, 1])).toBeNull()
+  })
+})
+
+describe('inferPackVersion', () => {
+  it('未存 version 欄位時能依 entries 鍵名分辨 v1 與 v2，避免跨版重複下載', () => {
+    expect(inferPackVersion({ entries: { '1': [0, 10] } })).toBe(1)
+    expect(inferPackVersion({ entries: { '1:q': [0, 10] } })).toBe(2)
+    expect(inferPackVersion({ entries: { '__letter:0': [0, 10] } })).toBe(2)
+    expect(inferPackVersion({ version: 2, entries: {} })).toBe(2)
   })
 })
 

@@ -70,6 +70,7 @@ export const appSettingsSchema = z.object({
   practiceSpelling: z.boolean().catch(DEFAULT_SETTINGS.practiceSpelling),
   practiceSubject: z.string().catch(DEFAULT_SETTINGS.practiceSubject),
   practiceSubjectAt: z.number().catch(DEFAULT_SETTINGS.practiceSubjectAt),
+  shuffleOptions: z.boolean().catch(DEFAULT_SETTINGS.shuffleOptions),
   sound: z.boolean().catch(DEFAULT_SETTINGS.sound),
   fontSize: z.enum(FONT_SIZES).catch(DEFAULT_SETTINGS.fontSize),
   readAloud: z.boolean().catch(DEFAULT_SETTINGS.readAloud),

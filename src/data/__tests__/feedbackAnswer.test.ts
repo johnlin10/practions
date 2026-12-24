@@ -53,6 +53,24 @@ describe('snapshotAnswer', () => {
     expect(snapshotAnswer(single, undefined).answer).toBe('未作答')
     expect(snapshotAnswer(multiple, []).answer).toBe('未作答')
   })
+
+  it('選項洗牌時顯示畫面字母並附上原題庫字母；位置未變時不重複括號', () => {
+    // single options [a, b, c]，optionOrder [2, 0, 1] → 畫面 A=原C(2), B=原A(0), C=原B(1)
+    expect(snapshotAnswer(single, 1, [2, 0, 1])).toEqual({
+      answer: 'C（原 B）',
+      expected: 'B（原 A）',
+    })
+    // optionOrder [0, 2, 1] → 原 A(0) 仍在畫面 A，不加括號；原 B(1) 移到畫面 C
+    expect(snapshotAnswer(single, 1, [0, 2, 1])).toEqual({
+      answer: 'C（原 B）',
+      expected: 'A',
+    })
+    // multiple correctIndexes [3, 1]，optionOrder [2, 0, 3, 1] → 畫面 A=2, B=0, C=3, D=1
+    expect(snapshotAnswer(multiple, [2, 0], [2, 0, 3, 1])).toEqual({
+      answer: 'A, B（原 A, C）',
+      expected: 'C, D（原 B, D）',
+    })
+  })
 })
 
 describe('reportLabel', () => {

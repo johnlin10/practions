@@ -22,6 +22,7 @@ export interface SingleChoiceQuestion {
   images?: string[] // 題目附圖的檔名（src/data/images/）
   optionImages?: string[] // 各選項圖示的檔名，順序同 options
   correctIndex: number
+  keepOptionOrder?: boolean // 選項順序具固定語意（如「是／否／不一定」），不隨機洗牌
 }
 
 // 多選題
@@ -33,6 +34,7 @@ export interface MultipleChoiceQuestion {
   images?: string[] // 題目附圖的檔名（src/data/images/）
   optionImages?: string[] // 各選項圖示的檔名，順序同 options
   correctIndexes: number[]
+  keepOptionOrder?: boolean // 選項順序具固定語意，不隨機洗牌
 }
 
 // 是非題

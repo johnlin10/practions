@@ -326,6 +326,7 @@ const rawSubjects: Subjects = {
         question: '憑證列印時，選擇列印狀態是否可以將成本金額列印出來？',
         options: ['是', '否', '不一定'],
         correctIndex: 0,
+        keepOptionOrder: true,
       },
       {
         type: 'single_choice',
@@ -333,6 +334,7 @@ const rawSubjects: Subjects = {
         question: '選擇確認狀態是否必須要和印列的單據狀態一致？',
         options: ['是', '否', '不一定'],
         correctIndex: 0,
+        keepOptionOrder: true,
       },
       {
         type: 'single_choice',
@@ -693,6 +695,7 @@ const rawSubjects: Subjects = {
           '訂單轉請購單複製作業系統會自動產生請購單據，我們只要到請購單作業進行「查詢」即可，不需要自行新增 KEY_IN 請購單',
         options: ['是', '否', '以上皆非'],
         correctIndex: 0,
+        keepOptionOrder: true,
       },
       {
         type: 'single_choice',
@@ -766,6 +769,7 @@ const rawSubjects: Subjects = {
           '需求日期的另一種推算方式是用請購單據日期+品號資料設定之前置天數及考慮工廠行事曆推算出預設值，可以再加修改',
         options: ['是', '否', '不一定'],
         correctIndex: 0,
+        keepOptionOrder: true,
       },
       {
         type: 'single_choice',

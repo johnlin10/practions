@@ -79,6 +79,8 @@ export interface AppSettings {
   practiceSubject: string
   // 手動選題庫的時間（毫秒）：之後有作答就改用最後作答的題庫
   practiceSubjectAt: number
+  // 作答設定：單選／多選題隨機排列選項順序
+  shuffleOptions: boolean
   // 互動音效：錯題複習答對／答錯、完美作答時播放
   sound: boolean
   // 輔助功能：全站字體大小
@@ -132,6 +134,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   practiceSpelling: false,
   practiceSubject: '',
   practiceSubjectAt: 0,
+  shuffleOptions: true,
   sound: true,
   fontSize: 'default',
   readAloud: false,
