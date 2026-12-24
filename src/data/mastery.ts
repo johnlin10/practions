@@ -182,7 +182,9 @@ export interface MasteryGain {
 
 /**
  * 計算這次隨手練／錯題複習讓該科掌握度增加了多少。
- * 只有掌握數與比例都上升時才回傳；沒變或下降（例如舊題答錯）回傳 null。
+ * 只有掌握數上升且整數百分比至少前進 1%（如 10%→11%、0.9%→1%、99.9%→100%）時才回傳；
+ * 沒變、下降、或僅增加題數／小數點但整數 % 數未跨過下一個整數時回傳 null。
+ * 層級為互斥三選一：complete（100%）> milestone（跨越 10/20/…/90%）> small（一般 ≥1% 提升），不會重疊顯示。
  */
 export function computeMasteryGain(
   beforeHistory: readonly HistoryRecord[],
@@ -208,6 +210,7 @@ export function computeMasteryGain(
 
   const beforePercent = masteryPercent(before)
   const afterPercent = masteryPercent(after)
+  if (Math.floor(afterPercent) - Math.floor(beforePercent) < 1) return null
   const reachedComplete = afterPercent === 100 && beforePercent < 100
   const crossedTen =
     !reachedComplete &&

@@ -234,30 +234,77 @@ describe('computeMasteryGain', () => {
     expect(computeMasteryGain(before, pending)).toBeNull()
   })
 
-  it('單字題庫標記為 isVocabulary 且正確計算增量', () => {
+  it('多掌握題目但整數百分比未提升 1% 時回傳 null（含 0%→0.9% 與同整數區間）', () => {
+    // accounting 共 103 題：掌握 1 題為 0.9%（整數仍為 0%）→ 不觸發
+    const beforeZero = [
+      standard('accounting', '2026-10-01T10:00', [{ id: q1, correct: true }]),
+    ]
+    const pendingSubOne = standard('accounting', '2026-10-02T10:00', [
+      { id: q1, correct: true },
+    ])
+    expect(computeMasteryGain(beforeZero, pendingSubOne)).toBeNull()
+
+    // ERP 配銷共 690 題：70 題（10.1%→10%）多掌握 1 題變 71 題（10.2%→10%）→ 不觸發
+    const erp = subjects.erp_distribution.questions.map((q) => q.id)
+    const erpDay1 = erp.slice(0, 71).map((id) => ({ id, correct: true }))
+    const erpDay2 = erp.slice(0, 70).map((id) => ({ id, correct: true }))
+    const beforeTen = [
+      standard('erp_distribution', '2026-10-01T10:00', erpDay1),
+      standard('erp_distribution', '2026-10-02T10:00', erpDay2),
+    ]
+    const pendingStillTen = standard('erp_distribution', '2026-10-03T10:00', [
+      { id: erp[70], correct: true },
+    ])
+    expect(computeMasteryGain(beforeTen, pendingStillTen)).toBeNull()
+
+    // 0.9% → 1% 跨過 1% 門檻時觸發 small
+    const beforeAlmostOne = [
+      standard('accounting', '2026-10-01T10:00', [
+        { id: q1, correct: true },
+        { id: q2, correct: true },
+      ]),
+      standard('accounting', '2026-10-02T10:00', [{ id: q1, correct: true }]),
+    ]
+    const pendingCrossOne = standard('accounting', '2026-10-03T10:00', [
+      { id: q2, correct: true },
+    ])
+    const crossOne = computeMasteryGain(beforeAlmostOne, pendingCrossOne)
+    expect(crossOne?.beforePercent).toBe(0.9)
+    expect(crossOne?.afterPercent).toBe(1)
+    expect(crossOne?.tier).toBe('small')
+  })
+
+  it('單字題庫未滿 1% 不觸發，達 1% 以上時標記為 isVocabulary 且正確計算增量', () => {
     const [w1] = words
-    const before = [
+    // 僅掌握 1 項（1/1135 = 0.08% → 0%）不觸發
+    const beforeOne = [
       pvqc('2026-10-01T10:00', { pvqc_read: [{ id: w1, correct: true }] }),
     ]
-    const pending = pvqc('2026-10-02T10:00', {
+    const pendingOne = pvqc('2026-10-02T10:00', {
       pvqc_read: [{ id: w1, correct: true }],
     })
-    const gain = computeMasteryGain(before, pending, {})
+    expect(computeMasteryGain(beforeOne, pendingOne, {})).toBeNull()
+
+    // 掌握 12 項（12/1135 = 1.05% → 1%）觸發 small
+    const batch = words.slice(0, 12).map((id) => ({ id, correct: true }))
+    const beforeBatch = [pvqc('2026-10-01T10:00', { pvqc_read: batch })]
+    const pendingBatch = pvqc('2026-10-02T10:00', { pvqc_read: batch })
+    const gain = computeMasteryGain(beforeBatch, pendingBatch, {})
     expect(gain).not.toBeNull()
-    expect(gain!.gained).toBe(1)
+    expect(gain!.gained).toBe(12)
     expect(gain!.isVocabulary).toBe(true)
     expect(gain!.tier).toBe('small')
   })
 
-  it('跨越整十大節點時回傳 milestone 與對應百分比，達 100% 時回傳 complete', () => {
-    // 讓 accounting 從 <10% 跨越到 >=10%
-    const tenPctCount = Math.ceil(accounting.length * 0.1)
-    const almostTen = tenPctCount - 1
-    const day1 = accounting.slice(0, tenPctCount).map((id) => ({
+  it('29%→30% 等跨越整十大節點時只回傳 milestone（非 small），達 100% 時回傳 complete', () => {
+    // 讓 accounting 從 29% 跨越到 30%
+    const thirtyPctCount = Math.ceil(accounting.length * 0.3)
+    const twentyNineCount = thirtyPctCount - 1
+    const day1 = accounting.slice(0, thirtyPctCount).map((id) => ({
       id,
       correct: true,
     }))
-    const day2 = accounting.slice(0, almostTen).map((id) => ({
+    const day2 = accounting.slice(0, twentyNineCount).map((id) => ({
       id,
       correct: true,
     }))
@@ -266,13 +313,15 @@ describe('computeMasteryGain', () => {
       standard('accounting', '2026-10-02T10:00', day2),
     ]
     const pendingMilestone = standard('accounting', '2026-10-03T10:00', [
-      { id: accounting[almostTen], correct: true },
+      { id: accounting[twentyNineCount], correct: true },
     ])
     const milestoneGain = computeMasteryGain(before, pendingMilestone)
+    expect(milestoneGain?.beforePercent).toBe(29)
+    expect(milestoneGain?.afterPercent).toBe(30)
     expect(milestoneGain?.tier).toBe('milestone')
-    expect(milestoneGain?.milestonePercent).toBe(10)
+    expect(milestoneGain?.milestonePercent).toBe(30)
 
-    // 達成 100%
+    // 達成 100%（從 99.x% → 100%）
     const allDay1 = accounting.map((id) => ({ id, correct: true }))
     const almostAllDay2 = accounting.slice(0, -1).map((id) => ({
       id,
