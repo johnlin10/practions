@@ -257,6 +257,16 @@ async function readPackFromDB(
   }
 }
 
+/** 推斷已存語音包的格式版本（兼容在 v4.1 PWA 尚未更新前就先下載到 v2 檔案、未寫入 version 欄位的情況）。 */
+export function inferPackVersion(
+  pack: Pick<StoredAudioPack, 'version' | 'entries'>,
+): number {
+  if (typeof pack.version === 'number') return pack.version
+  const keys = Object.keys(pack.entries ?? {})
+  if (keys.some((k) => k.endsWith(':q') || k.startsWith('__letter:'))) return 2
+  return 1
+}
+
 async function writePackToDB(record: StoredAudioPack): Promise<void> {
   const db = await openDB()
   const tx = db.transaction(STORE_NAME, 'readwrite')
@@ -265,7 +275,7 @@ async function writePackToDB(record: StoredAudioPack): Promise<void> {
   const next = packListCache.filter((p) => p.subjectId !== record.subjectId)
   next.push({
     subjectId: record.subjectId,
-    version: record.version ?? 1,
+    version: inferPackVersion(record),
     hash: record.hash,
     bytes: record.bytes,
     count: record.count,
@@ -288,16 +298,14 @@ export async function refreshDownloadedAudioPacks(): Promise<
     const records = (await reqToPromise(
       tx.objectStore(STORE_NAME).getAll(),
     )) as StoredAudioPack[]
-    const infos = records.map(
-      ({ subjectId, version, hash, bytes, count, updatedAt }) => ({
-        subjectId,
-        version: version ?? 1,
-        hash,
-        bytes,
-        count,
-        updatedAt,
-      }),
-    )
+    const infos = records.map((record) => ({
+      subjectId: record.subjectId,
+      version: inferPackVersion(record),
+      hash: record.hash,
+      bytes: record.bytes,
+      count: record.count,
+      updatedAt: record.updatedAt,
+    }))
     setPackListCache(infos)
     return packListCache
   } catch (error) {
@@ -405,7 +413,7 @@ export async function ensureSubjectAudioPack(
     return existing ? 'cached' : 'unavailable'
   }
 
-  const existingVersion = existing ? (existing.version ?? 1) : 0
+  const existingVersion = existing ? inferPackVersion(existing) : 0
   if (
     existing &&
     existing.hash === entry.hash &&

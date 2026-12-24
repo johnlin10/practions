@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   formatBytes,
+  inferPackVersion,
   parseAudioPackBuffer,
   resolvePackClipSequence,
 } from '../audio-pack'
@@ -124,6 +125,15 @@ describe('resolvePackClipSequence', () => {
       { key: '1', pauseBeforeMs: 0 },
     ])
     expect(resolvePackClipSequence(v1Entries, '1', [2, 0, 3, 1])).toBeNull()
+  })
+})
+
+describe('inferPackVersion', () => {
+  it('未存 version 欄位時能依 entries 鍵名分辨 v1 與 v2，避免跨版重複下載', () => {
+    expect(inferPackVersion({ entries: { '1': [0, 10] } })).toBe(1)
+    expect(inferPackVersion({ entries: { '1:q': [0, 10] } })).toBe(2)
+    expect(inferPackVersion({ entries: { '__letter:0': [0, 10] } })).toBe(2)
+    expect(inferPackVersion({ version: 2, entries: {} })).toBe(2)
   })
 })
 
