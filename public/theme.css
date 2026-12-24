@@ -171,6 +171,12 @@ html[data-font-size='large'] {
   --christmas-red: var(--red-500);
   --christmas-green: var(--green-600);
   --christmas-gold: #cf8c17;
+
+  /* 跨年／新年裝飾（香檳派對配色）：香檳金、玫瑰粉、皇家靛、暖杏橘 */
+  --newyear-gold: #c98a12;
+  --newyear-rose: #df5a78;
+  --newyear-indigo: #5b67d8;
+  --newyear-amber: #ea7c3c;
 }
 
 /*
@@ -257,4 +263,10 @@ html[data-font-size='large'] {
   --christmas-red: var(--red-400);
   --christmas-green: var(--green-500);
   --christmas-gold: #eeb84b;
+
+  /* 跨年／新年裝飾（香檳派對配色）：深色底提高明度確保清晰度 */
+  --newyear-gold: #f2c14e;
+  --newyear-rose: #f5829d;
+  --newyear-indigo: #8b95f6;
+  --newyear-amber: #fb9f65;
 }

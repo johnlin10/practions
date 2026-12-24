@@ -18,6 +18,46 @@
     height: 100dvh;
     padding-bottom: 96px;
 
+    // 首頁右上角低調的節日特效微調入口（無立體按鈕外框與陰影）
+    > .home-holiday-trigger {
+      position: absolute;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      right: 14px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-muted-color);
+      background-color: transparent;
+      border: none;
+      border-radius: 999px;
+      box-shadow: none;
+      translate: none;
+      opacity: 0.82;
+      cursor: pointer;
+      transition:
+        color 0.2s ease,
+        background-color 0.2s ease,
+        opacity 0.2s ease;
+
+      > .material-symbols-rounded {
+        font-size: 0.96rem;
+      }
+
+      &:not(:disabled):hover,
+      &:not(:disabled):active {
+        color: var(--primary-color);
+        background-color: var(--fill-color);
+        border: none;
+        box-shadow: none;
+        transform: none;
+        opacity: 1;
+      }
+    }
+
     > .home-logo-wrap {
       position: relative;
       display: inline-flex;
@@ -28,8 +68,41 @@
       &.is-festive {
         cursor: pointer;
 
+        @media (hover: hover) and (pointer: fine) {
+          &:hover {
+            transform: scale(1.06);
+          }
+        }
+
         &:active {
           transform: scale(0.94);
+        }
+      }
+
+      // 跨年進場示範發射時的單次輕彈
+      &.is-demo-pop {
+        animation: newyear-logo-pop 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      // 跨年期間尚未點擊過 Logo 時，停留 2 秒後規律蓄力微彈暗示可互動
+      &.is-idle-hint:not(.is-demo-pop) {
+        animation: newyear-logo-nudge 2.8s ease-in-out 2s infinite;
+
+        @media (hover: hover) and (pointer: fine) {
+          &:hover {
+            animation: none;
+          }
+        }
+
+        &:active {
+          animation: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        &.is-demo-pop,
+        &.is-idle-hint {
+          animation: none;
         }
       }
 
@@ -82,6 +155,84 @@
 
       .tone-gold {
         color: var(--christmas-gold);
+      }
+    }
+
+    > .home-newyear-greeting {
+      margin-top: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      font-variant-numeric: tabular-nums;
+
+      .newyear-year {
+        font-weight: 700;
+      }
+    }
+
+    > .home-newyear-eve {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+
+      > .home-newyear-transition {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted-color);
+
+        .arrow {
+          color: var(--text-faint-color);
+          font-weight: 500;
+        }
+
+        .target-year {
+          font-weight: 700;
+        }
+      }
+
+      > .home-newyear-countdown {
+        font-size: 0.8rem;
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: var(--text-muted-color);
+        font-variant-numeric: tabular-nums;
+
+        .countdown-year {
+          font-weight: 600;
+          color: var(--newyear-gold);
+        }
+
+        .digits {
+          font-weight: 700;
+          color: var(--newyear-indigo);
+        }
+      }
+    }
+
+    // 跨年專屬四色（香檳派對）
+    > .home-newyear-greeting,
+    > .home-newyear-eve {
+      .tone-gold {
+        color: var(--newyear-gold);
+      }
+
+      .tone-rose {
+        color: var(--newyear-rose);
+      }
+
+      .tone-indigo {
+        color: var(--newyear-indigo);
+      }
+
+      .tone-amber {
+        color: var(--newyear-amber);
       }
     }
 
@@ -577,5 +728,37 @@
 @keyframes scroll-hint-bob {
   50% {
     transform: translateY(4px);
+  }
+}
+
+@keyframes newyear-logo-pop {
+  0% {
+    transform: scale(1) translateY(0);
+  }
+  28% {
+    transform: scale(1.07, 0.91) translateY(2px);
+  }
+  62% {
+    transform: scale(0.95, 1.09) translateY(-6px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes newyear-logo-nudge {
+  0%,
+  28%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  6% {
+    transform: scale(1.08, 0.92) translateY(2px);
+  }
+  14% {
+    transform: scale(0.94, 1.08) translateY(-8px);
+  }
+  21% {
+    transform: scale(1.04, 0.96) translateY(1px);
   }
 }

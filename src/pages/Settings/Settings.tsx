@@ -16,7 +16,7 @@ import {
   useResolvedTheme,
   type ResolvedTheme,
 } from '@/utils/theme'
-import { isSnowSeason } from '@/utils/snow'
+import { getActiveHoliday } from '@/utils/holiday'
 import { playSwitchSound } from '@/utils/sound'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { replayTour } from '@/data/tourStore'
@@ -29,11 +29,8 @@ import Switch from '@/components/Switch/Switch'
 import Slider from '@/components/Slider/Slider'
 import { DebugSettingsSection } from 'virtual:debug-ui'
 import {
-  DEFAULT_SETTINGS,
   SPEECH_RATES,
   type FontSizeSetting,
-  type SnowAmount,
-  type SnowWind,
   type SpeechRate,
 } from '@/types/settings'
 import { findSubject } from '@/data/subjects'
@@ -66,22 +63,6 @@ const FONT_SIZE_OPTIONS: { value: FontSizeSetting; label: string }[] = [
 const SPEECH_RATE_OPTIONS: { value: SpeechRate; label: string }[] =
   SPEECH_RATES.map((value) => ({ value, label: `${value}×` }))
 
-const SNOW_AMOUNT_OPTIONS: { value: SnowAmount; label: string }[] = [
-  { value: 'sparse', label: '微雪' },
-  { value: 'light', label: '小雪' },
-  { value: 'default', label: '適中' },
-  { value: 'heavy', label: '大雪' },
-  { value: 'blizzard', label: '暴雪' },
-]
-
-const SNOW_WIND_OPTIONS: { value: SnowWind; label: string }[] = [
-  { value: 'still', label: '無風' },
-  { value: 'calm', label: '微風' },
-  { value: 'breeze', label: '和風' },
-  { value: 'strong', label: '強風' },
-  { value: 'gale', label: '暴風' },
-]
-
 /**
  * Settings component
  * 設定頁面，包含偏好設定、測驗紀錄管理和開發資訊
@@ -97,10 +78,7 @@ function Settings(): React.ReactElement {
   const appSettings = useSettingsStore()
   const isAutoTheme = appSettings.theme === 'system'
   const resolvedTheme = useResolvedTheme()
-  const snowSeason = isSnowSeason()
-  const isSnowDefault =
-    appSettings.snowAmount === DEFAULT_SETTINGS.snowAmount &&
-    appSettings.snowWind === DEFAULT_SETTINGS.snowWind
+  const activeHoliday = getActiveHoliday()
 
   // 已下載的語音包（關閉朗讀功能不刪除，一律可在此管理）
   const downloadedPacks = useDownloadedAudioPacks()
@@ -316,65 +294,20 @@ function Settings(): React.ReactElement {
               </label>
             ))}
           </div>
-          {snowSeason && (
-            <>
-              <div className="settings-list-group continued">
-                <label className="settings-list-group-item action">
-                  <p>聖誕彩蛋</p>
-                  <Switch
-                    checked={appSettings.christmasSnow}
-                    onChange={(christmasSnow) =>
-                      updateSettings({ christmasSnow })
-                    }
-                  />
-                </label>
-                {appSettings.christmasSnow && (
-                  <>
-                    <div className="settings-list-group-item font-size-item">
-                      <p>雪量</p>
-                      <Slider
-                        label="雪量"
-                        value={appSettings.snowAmount}
-                        onChange={(snowAmount) =>
-                          updateSettings({ snowAmount })
-                        }
-                        options={SNOW_AMOUNT_OPTIONS}
-                        showFill={false}
-                      />
-                    </div>
-                    <div className="settings-list-group-item font-size-item">
-                      <p>風勢</p>
-                      <Slider
-                        label="風勢"
-                        value={appSettings.snowWind}
-                        onChange={(snowWind) => updateSettings({ snowWind })}
-                        options={SNOW_WIND_OPTIONS}
-                        showFill={false}
-                      />
-                    </div>
-                    <div className="settings-list-group-item">
-                      <p>重置設定</p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateSettings({
-                            snowAmount: DEFAULT_SETTINGS.snowAmount,
-                            snowWind: DEFAULT_SETTINGS.snowWind,
-                          })
-                        }
-                        disabled={isSnowDefault}
-                      >
-                        恢復預設
-                      </button>
-                    </div>
-                  </>
-                )}
-              </div>
-              <p className="settings-list-note">
-                十二月限定彩蛋，開啟系統「減少動態效果」時會自動停用。
-              </p>
-            </>
-          )}
+          <div className="settings-list-group continued">
+            <label className="settings-list-group-item action">
+              <p>節日特效</p>
+              <Switch
+                checked={appSettings.christmasSnow}
+                onChange={(christmasSnow) => updateSettings({ christmasSnow })}
+              />
+            </label>
+          </div>
+          <p className="settings-list-note">
+            {activeHoliday !== null
+              ? '可於首頁右上方微調當期特效；開啟系統「減少動態效果」時會自動停用動態效果。'
+              : '在聖誕節、跨年等節日期間自動顯示限定特效，開啟系統「減少動態效果」時會自動停用動態效果。'}
+          </p>
 
           <div className="settings-list-group has-title">
             <h5>作答</h5>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import './Home.scss'
 import InstallBanner from '@/components/InstallBanner/InstallBanner'
 import { LearningLoop } from '@/components/LearningCycle/LearningCycle'
@@ -11,8 +11,18 @@ import ChristmasLights from '@/components/ChristmasSnow/ChristmasLights'
 import LogoSnowCap from '@/components/ChristmasSnow/LogoSnowCap'
 import TitleSnowCap from '@/components/ChristmasSnow/TitleSnowCap'
 import { emitSnowBurst } from '@/components/ChristmasSnow/snowSurfaces'
+import NewYearFireworks, {
+  type NewYearFireworksHandle,
+} from '@/components/NewYear/NewYearFireworks'
+import NewYearGreeting from '@/components/NewYear/NewYearGreeting'
+import HolidayEffectModal from '@/components/HolidayEffectModal/HolidayEffectModal'
 import { useEnrollment } from '@/data/enrollmentStore'
 import { useSettingsStore } from '@/data/settingsStore'
+import {
+  afterSplashRemoved,
+  getActiveHoliday,
+  getNewYearState,
+} from '@/utils/holiday'
 import {
   isChristmasGreetingSeason,
   isSnowSeason,
@@ -21,6 +31,24 @@ import {
 
 // 合作聯絡信箱（與設定頁相同）
 const CONTACT_EMAIL = 'contact@practions.app'
+
+const NEWYEAR_INTRO_SHOWN_KEY = 'practions_newyear_intro_shown'
+
+function readSessionFlag(key: string): boolean {
+  try {
+    return window.sessionStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeSessionFlag(key: string): void {
+  try {
+    window.sessionStorage.setItem(key, '1')
+  } catch {
+    // 略過受限環境
+  }
+}
 
 // 12 月首頁副標「Merry Christmas」逐字穿插聖誕三色（紅、金、綠），跳過空白讓 M 紅、C 綠自然錯開
 const CHRISTMAS_GREETING_TONES = ['red', 'gold', 'green'] as const
@@ -90,15 +118,85 @@ const conveniences = [
 function Home(): React.ReactElement {
   const enrollment = useEnrollment()
   const hasEnrolled = enrollment.enrolled.length > 0
-  const { christmasSnow } = useSettingsStore()
+  const {
+    christmasSnow,
+    fireworkSize,
+    fireworkIntensity,
+    fireworkTheme,
+    fireworkStyle,
+    fireworkAutoLaunch,
+  } = useSettingsStore()
   const reducedMotion = useReducedMotion()
+  const [, setHolidayTick] = useState(0)
+  const refreshHolidayState = useCallback(
+    () => setHolidayTick((tick) => tick + 1),
+    [],
+  )
+  const activeHoliday = getActiveHoliday()
   const christmasActive = christmasSnow && isSnowSeason()
   const showChristmasGreeting = christmasSnow && isChristmasGreetingSeason()
+  const newYearState = christmasSnow ? getNewYearState() : null
+  const newYearActive = newYearState !== null
+  const newYearPhase = newYearState?.phase ?? null
+  const newYearIsPreview = newYearState?.isPreview ?? false
+  const [logoDemoPop, setLogoDemoPop] = useState(false)
+  const [logoInteracted, setLogoInteracted] = useState(false)
+  const [effectModalOpen, setEffectModalOpen] = useState(false)
   const logoWrapRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const fireworksRef = useRef<NewYearFireworksHandle>(null)
   const onboardingTarget = enrollment.onboardingCompleted
     ? '/onboarding?mode=pick'
     : '/onboarding'
+
+  // 跨年進場示範一發：等 PWA 啟動畫面完全淡出後，從 Logo 輕彈升空一發煙火，自然暗示 Logo 可點擊互動
+  useEffect(() => {
+    if (!newYearActive || reducedMotion) return
+    if (newYearPhase === 'midnight' || fireworkAutoLaunch) return
+    if (!newYearIsPreview && readSessionFlag(NEWYEAR_INTRO_SHOWN_KEY)) return
+
+    let popClearTimer: number | null = null
+    const cancelSplashWait = afterSplashRemoved(() => {
+      if (document.hidden) return
+      const rect = logoWrapRef.current?.getBoundingClientRect()
+      if (!rect || rect.width <= 0) return
+      if (!newYearIsPreview) writeSessionFlag(NEWYEAR_INTRO_SHOWN_KEY)
+      setLogoDemoPop(true)
+      fireworksRef.current?.launchFrom(
+        rect.left + rect.width * 0.5,
+        rect.top + rect.height * 0.25,
+        true,
+      )
+      popClearTimer = window.setTimeout(() => setLogoDemoPop(false), 450)
+    }, 320)
+
+    return () => {
+      cancelSplashWait()
+      if (popClearTimer !== null) window.clearTimeout(popClearTimer)
+    }
+  }, [
+    newYearActive,
+    newYearPhase,
+    newYearIsPreview,
+    fireworkAutoLaunch,
+    reducedMotion,
+  ])
+
+  // 午夜場（1/1 00:00–00:15）到達 00:15:00 時自動結束煙火秀
+  useEffect(() => {
+    if (!newYearState || newYearState.phase !== 'midnight' || newYearState.isPreview) {
+      return
+    }
+    const now = new Date()
+    const end = new Date(now.getFullYear(), 0, 1, 0, 15, 0, 0)
+    const remainingMs = end.getTime() - now.getTime()
+    if (remainingMs <= 0) {
+      refreshHolidayState()
+      return
+    }
+    const timer = window.setTimeout(refreshHolidayState, remainingMs + 50)
+    return () => window.clearTimeout(timer)
+  }, [newYearState, refreshHolidayState])
   //* 背景矩形動畫效果
   useEffect(() => {
     // 選取所有背景矩形元素
@@ -131,16 +229,26 @@ function Home(): React.ReactElement {
     return () => clearInterval(intervalId)
   }, [])
 
-  //* 點擊首頁 Logo：十二月彩蛋開啟時輕微震落積雪並飄出星芒與小雪花
+  //* 點擊首頁 Logo：聖誕期間震落積雪；跨年期間從 Logo 向上施放一發純平面幾何煙火
   const handleLogoClick = (): void => {
-    if (!christmasActive || reducedMotion) return
+    if (reducedMotion) return
     const rect = logoWrapRef.current?.getBoundingClientRect()
     if (!rect) return
-    emitSnowBurst(
-      rect.left + rect.width * 0.5,
-      rect.top + rect.height * 0.18,
-      'home-logo',
-    )
+    if (christmasActive) {
+      emitSnowBurst(
+        rect.left + rect.width * 0.5,
+        rect.top + rect.height * 0.18,
+        'home-logo',
+      )
+    } else if (newYearActive) {
+      if (!logoInteracted) {
+        setLogoInteracted(true)
+      }
+      fireworksRef.current?.launchFrom(
+        rect.left + rect.width * 0.5,
+        rect.top + rect.height * 0.25,
+      )
+    }
   }
 
   //* 標題點擊事件
@@ -160,9 +268,47 @@ function Home(): React.ReactElement {
     <div className="home-container">
       <div className="home-header">
         <ChristmasLights />
+        {christmasSnow && activeHoliday && !reducedMotion && (
+          <button
+            type="button"
+            className="home-holiday-trigger"
+            onClick={() => setEffectModalOpen(true)}
+            aria-label={
+              activeHoliday === 'christmas' ? '調整聖誕特效' : '調整跨年煙火'
+            }
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">
+              tune
+            </span>
+            <span>{activeHoliday === 'christmas' ? '聖誕特效' : '跨年煙火'}</span>
+          </button>
+        )}
+        {newYearState && (
+          <NewYearFireworks
+            ref={fireworksRef}
+            active={!reducedMotion}
+            phase={newYearState.phase}
+            targetYear={newYearState.targetYear}
+            isPreview={newYearState.isPreview}
+            size={fireworkSize}
+            intensity={fireworkIntensity}
+            colorTheme={fireworkTheme}
+            style={fireworkStyle}
+            autoLaunch={fireworkAutoLaunch}
+          />
+        )}
         <div
           ref={logoWrapRef}
-          className={`home-logo-wrap${christmasActive ? ' is-festive' : ''}`}
+          className={[
+            'home-logo-wrap',
+            christmasActive || newYearActive ? 'is-festive' : '',
+            newYearActive && !reducedMotion && !logoInteracted
+              ? 'is-idle-hint'
+              : '',
+            logoDemoPop ? 'is-demo-pop' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           onClick={handleLogoClick}
         >
           <Logo className="home-logo" />
@@ -188,6 +334,12 @@ function Home(): React.ReactElement {
               ),
             )}
           </p>
+        )}
+        {newYearState && (
+          <NewYearGreeting
+            state={newYearState}
+            onMidnightReached={refreshHolidayState}
+          />
         )}
 
         <button className="scroll-hint" onClick={handleScrollHintClick}>
@@ -374,6 +526,13 @@ function Home(): React.ReactElement {
       <div className="square-4"></div>
 
       <InstallBanner />
+      {christmasSnow && activeHoliday && !reducedMotion && (
+        <HolidayEffectModal
+          open={effectModalOpen}
+          holiday={activeHoliday}
+          onClose={() => setEffectModalOpen(false)}
+        />
+      )}
     </div>
   )
 }

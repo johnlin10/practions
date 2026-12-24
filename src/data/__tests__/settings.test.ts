@@ -204,3 +204,44 @@ describe('appSettingsSchema shuffleOptions', () => {
     ).toBe(false)
   })
 })
+
+describe('appSettingsSchema new year fireworks', () => {
+  const pvqc = { defaultQuestionCount: 30, defaultTimePerStage: 5 }
+
+  it('跨年煙火設定缺漏或不合法時退回預設，合法值照原樣保留', () => {
+    const defaults = appSettingsSchema.parse({ pvqc })
+    expect(defaults.fireworkSize).toBe('default')
+    expect(defaults.fireworkIntensity).toBe('default')
+    expect(defaults.fireworkTheme).toBe('champagne')
+    expect(defaults.fireworkStyle).toBe('mixed')
+    expect(defaults.fireworkAutoLaunch).toBe(false)
+
+    const invalid = appSettingsSchema.parse({
+      pvqc,
+      fireworkSize: 'giant',
+      fireworkIntensity: 'max',
+      fireworkTheme: 'rainbow',
+      fireworkStyle: 'laser',
+      fireworkAutoLaunch: 'yes',
+    })
+    expect(invalid.fireworkSize).toBe('default')
+    expect(invalid.fireworkIntensity).toBe('default')
+    expect(invalid.fireworkTheme).toBe('champagne')
+    expect(invalid.fireworkStyle).toBe('mixed')
+    expect(invalid.fireworkAutoLaunch).toBe(false)
+
+    const valid = appSettingsSchema.parse({
+      pvqc,
+      fireworkSize: 'huge',
+      fireworkIntensity: 'festival',
+      fireworkTheme: 'midnight',
+      fireworkStyle: 'bloom',
+      fireworkAutoLaunch: true,
+    })
+    expect(valid.fireworkSize).toBe('huge')
+    expect(valid.fireworkIntensity).toBe('festival')
+    expect(valid.fireworkTheme).toBe('midnight')
+    expect(valid.fireworkStyle).toBe('bloom')
+    expect(valid.fireworkAutoLaunch).toBe(true)
+  })
+})

@@ -32,13 +32,15 @@ describe('snow season utils', () => {
     expect(isSnowSeason(june)).toBe(false)
   })
 
-  it('尊重設定開關與系統減少動態效果偏好', () => {
+  it('尊重設定開關與系統減少動態效果偏好，且 12/27 起讓位給跨年', () => {
     const dec = new Date(2026, 11, 18)
+    const dec27 = new Date(2026, 11, 27)
     const july = new Date(2026, 6, 1)
 
     expect(isChristmasSnowActive(true, false, dec)).toBe(true)
     expect(isChristmasSnowActive(false, false, dec)).toBe(false)
     expect(isChristmasSnowActive(true, true, dec)).toBe(false)
+    expect(isChristmasSnowActive(true, false, dec27)).toBe(false)
     expect(isChristmasSnowActive(true, false, july)).toBe(false)
   })
 

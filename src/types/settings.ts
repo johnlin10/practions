@@ -54,6 +54,32 @@ export const SNOW_WINDS = [
 export type SnowAmount = (typeof SNOW_AMOUNTS)[number]
 export type SnowWind = (typeof SNOW_WINDS)[number]
 
+// 跨年煙火：規模（五檔）、施放量（五檔）、配色（四款）與造型（三款）
+export const FIREWORK_SIZES = ['mini', 'small', 'default', 'grand', 'huge'] as const
+export const FIREWORK_INTENSITIES = [
+  'single',
+  'light',
+  'default',
+  'lively',
+  'festival',
+] as const
+export const FIREWORK_THEMES = [
+  'champagne',
+  'midnight',
+  'crimson',
+  'aurora',
+] as const
+export const FIREWORK_STYLES = [
+  'mixed',
+  'bloom',
+  'starburst',
+  'geometric',
+] as const
+export type FireworkSize = (typeof FIREWORK_SIZES)[number]
+export type FireworkIntensity = (typeof FIREWORK_INTENSITIES)[number]
+export type FireworkTheme = (typeof FIREWORK_THEMES)[number]
+export type FireworkStyle = (typeof FIREWORK_STYLES)[number]
+
 // 測驗頁的題數與時間：自動建議開著時時間跟著題數算，minutes 只在手動時使用
 export interface QuizPlan {
   count: number
@@ -97,11 +123,17 @@ export interface AppSettings {
   bankGroup: BankGroup
   // 一般題庫的選項顯示方式（所有一般題庫共用）
   bankOptions: BankOptions
-  // 十二月聖誕彩蛋：純平面下雪與導覽列積雪（僅在 12 月期間啟用）
+  // 節日裝飾總開關（聖誕下雪、跨年倒數與煙火等共用，沿用原鍵名相容既有用戶設定）
   christmasSnow: boolean
   // 聖誕下雪的雪量與風勢（風越強雪越斜吹、帶陣風與略快飄動）
   snowAmount: SnowAmount
   snowWind: SnowWind
+  // 跨年煙火的自訂設定
+  fireworkSize: FireworkSize
+  fireworkIntensity: FireworkIntensity
+  fireworkTheme: FireworkTheme
+  fireworkStyle: FireworkStyle
+  fireworkAutoLaunch: boolean
   // 未來可以擴展更多設定分類
   // ui: UISettings
   // notifications: NotificationSettings
@@ -147,6 +179,11 @@ export const DEFAULT_SETTINGS: AppSettings = {
   christmasSnow: true,
   snowAmount: 'default',
   snowWind: 'still',
+  fireworkSize: 'default',
+  fireworkIntensity: 'default',
+  fireworkTheme: 'champagne',
+  fireworkStyle: 'mixed',
+  fireworkAutoLaunch: false,
 }
 
 // 錯題複習每次題數可調整的範圍（含）與每次增減的量

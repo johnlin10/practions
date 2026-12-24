@@ -11,6 +11,10 @@ import {
   BANK_OPTIONS,
   BANK_SORTS,
   DEFAULT_SETTINGS,
+  FIREWORK_INTENSITIES,
+  FIREWORK_SIZES,
+  FIREWORK_STYLES,
+  FIREWORK_THEMES,
   FONT_SIZES,
   PRACTICE_LIMITS,
   REVIEW_LIMITS,
@@ -86,4 +90,11 @@ export const appSettingsSchema = z.object({
   christmasSnow: z.boolean().catch(DEFAULT_SETTINGS.christmasSnow),
   snowAmount: z.enum(SNOW_AMOUNTS).catch(DEFAULT_SETTINGS.snowAmount),
   snowWind: z.enum(SNOW_WINDS).catch(DEFAULT_SETTINGS.snowWind),
+  fireworkSize: z.enum(FIREWORK_SIZES).catch(DEFAULT_SETTINGS.fireworkSize),
+  fireworkIntensity: z
+    .enum(FIREWORK_INTENSITIES)
+    .catch(DEFAULT_SETTINGS.fireworkIntensity),
+  fireworkTheme: z.enum(FIREWORK_THEMES).catch(DEFAULT_SETTINGS.fireworkTheme),
+  fireworkStyle: z.enum(FIREWORK_STYLES).catch(DEFAULT_SETTINGS.fireworkStyle),
+  fireworkAutoLaunch: z.boolean().catch(DEFAULT_SETTINGS.fireworkAutoLaunch),
 })
