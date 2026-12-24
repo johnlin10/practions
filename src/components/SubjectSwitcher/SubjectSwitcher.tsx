@@ -65,29 +65,15 @@ function SubjectSwitcher(): React.ReactElement | null {
         onClose={() => setOpen(false)}
         title="切換題庫"
         actions={
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false)
-                slideTo('/subjects', 'up', { state: { from: pathname } })
-              }}
-            >
-              管理我的題庫
-            </button>
-            <button
-              type="button"
-              className="switcher-add-btn"
-              onClick={() => {
-                setOpen(false)
-                slideTo('/subjects?tab=catalog', 'up', {
-                  state: { from: pathname },
-                })
-              }}
-            >
-              ＋ 加入題庫
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false)
+              slideTo('/subjects', 'up', { state: { from: pathname } })
+            }}
+          >
+            管理我的題庫
+          </button>
         }
       >
         <div className="subject-switcher-list">

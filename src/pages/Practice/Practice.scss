@@ -13,7 +13,8 @@
   gap: 12px;
   padding: 14px;
   border: 2px solid var(--divider-color);
-  border-radius: 12px;
+  // 比裡面的開始按鈕（12px）大一級，視覺同心對齊（同 Modal／Dialog）
+  border-radius: 20px;
 
   p {
     margin: 0;
