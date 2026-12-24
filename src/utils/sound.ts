@@ -797,3 +797,128 @@ export function playPerfectSound(): void {
     glassNote(c, 1567.98, 1.56, 0.85, 0.08)
   })
 }
+
+/** 溫潤低頻托底（低通三角波＋次八度正弦波），替掌握度提升音效提供厚度與體積感。 */
+function bassPad(
+  c: AudioContext,
+  freq: number,
+  start: number,
+  duration: number,
+  volume = 0.22,
+): void {
+  const t = c.currentTime + start
+  const osc = c.createOscillator()
+  const sub = c.createOscillator()
+  const filter = c.createBiquadFilter()
+  const gain = c.createGain()
+
+  osc.type = 'triangle'
+  osc.frequency.setValueAtTime(freq, t)
+  sub.type = 'sine'
+  sub.frequency.setValueAtTime(freq * 0.5, t)
+
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(freq * 3.2, t)
+  filter.frequency.exponentialRampToValueAtTime(
+    Math.max(140, freq * 1.4),
+    t + duration,
+  )
+
+  gain.gain.setValueAtTime(0.0001, t)
+  gain.gain.linearRampToValueAtTime(volume, t + 0.045)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+
+  osc.connect(filter)
+  sub.connect(filter)
+  filter.connect(gain).connect(output(c))
+
+  osc.start(t)
+  sub.start(t)
+  osc.stop(t + duration + 0.05)
+  sub.stop(t + duration + 0.05)
+}
+
+/** 蓄力低頻推升（用於大節點與 100% 蓄力前導）。 */
+function riserSwell(
+  c: AudioContext,
+  fromHz: number,
+  toHz: number,
+  start: number,
+  duration: number,
+  volume = 0.11,
+): void {
+  const t = c.currentTime + start
+  const osc = c.createOscillator()
+  const filter = c.createBiquadFilter()
+  const gain = c.createGain()
+
+  osc.type = 'sawtooth'
+  osc.frequency.setValueAtTime(fromHz, t)
+  osc.frequency.exponentialRampToValueAtTime(toHz, t + duration)
+
+  filter.type = 'lowpass'
+  filter.frequency.setValueAtTime(260, t)
+  filter.frequency.exponentialRampToValueAtTime(1600, t + duration)
+
+  gain.gain.setValueAtTime(0.0001, t)
+  gain.gain.linearRampToValueAtTime(volume, t + duration * 0.85)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration + 0.08)
+
+  osc.connect(filter).connect(gain).connect(output(c))
+  osc.start(t)
+  osc.stop(t + duration + 0.1)
+}
+
+/**
+ * 掌握度提升音效（提案 A・能量匯聚多層次音景）：
+ * - 'small'（小幅提升）：G3 低頻托底＋溫潤 G 大調三音上行與輕透高音尾韻。
+ * - 'milestone'（跨越 10%/20%/30%…大節點）：三拍蓄力上行＋低頻推升 → 0.6s 衝擊落點飽滿和弦＋雙鐘聲尾韻。
+ * - 'complete'（100% 完全掌握）：六音蓄力推進 → 0.8s 預備屬和弦 → 1.05s C 大調雙八度終章大綻放。
+ */
+export function playMasteryUpSound(
+  tier: 'small' | 'milestone' | 'complete' = 'small',
+): void {
+  withAudio((c) => {
+    if (tier === 'small') {
+      bassPad(c, 196.0, 0, 0.85, 0.18)
+      marimbaNote(c, 392.0, 0, 0.42, 0.18, 0.92)
+      marimbaNote(c, 493.88, 0.11, 0.46, 0.2, 1.0)
+      marimbaNote(c, 587.33, 0.22, 0.68, 0.22, 1.08)
+      glassNote(c, 1174.66, 0.24, 0.72, 0.065)
+      return
+    }
+
+    if (tier === 'milestone') {
+      marimbaNote(c, 392.0, 0, 0.25, 0.15, 0.88)
+      marimbaNote(c, 440.0, 0.16, 0.25, 0.17, 0.94)
+      marimbaNote(c, 493.88, 0.32, 0.28, 0.19, 1.0)
+      riserSwell(c, 196.0, 392.0, 0.06, 0.52, 0.11)
+
+      bassPad(c, 196.0, 0.6, 1.45, 0.26)
+      ;[392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+        marimbaNote(c, f, 0.62 + i * 0.03, 0.95, 0.2, 1.1)
+      })
+      glassNote(c, 1174.66, 0.68, 1.1, 0.09)
+      glassNote(c, 1567.98, 0.78, 1.2, 0.08)
+      return
+    }
+
+    // complete（100% 完全掌握）
+    riserSwell(c, 130.81, 261.63, 0, 0.62, 0.12)
+    ;[392.0, 440.0, 493.88, 523.25, 587.33, 659.25].forEach((f, i) => {
+      marimbaNote(c, f, 0.08 + i * 0.11, 0.32, 0.15 + i * 0.014, 0.85 + i * 0.04)
+    })
+    bassPad(c, 196.0, 0.78, 0.4, 0.2)
+    ;[493.88, 587.33, 783.99].forEach((f, i) => {
+      marimbaNote(c, f, 0.8 + i * 0.02, 0.32, 0.18, 1.0)
+    })
+    bassPad(c, 130.81, 1.02, 1.95, 0.3)
+    bassPad(c, 261.63, 1.04, 1.8, 0.2)
+    ;[523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      marimbaNote(c, f, 1.05 + i * 0.035, 1.25, 0.22, 1.15)
+    })
+    glassNote(c, 1318.51, 1.16, 1.45, 0.1)
+    glassNote(c, 1567.98, 1.26, 1.55, 0.095)
+    glassNote(c, 2093.0, 1.38, 1.6, 0.075)
+  })
+}

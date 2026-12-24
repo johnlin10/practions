@@ -1,16 +1,6 @@
 import React, { createContext, useContext, useState } from 'react'
-import {
-  generateDetailedResults,
-  determineQuizRecordType,
-  generateFlowConfigSummary,
-  evaluateAnswer,
-} from '../utils/detailed-results'
-import { QuizRecordType, HistoryRecord, RetryResult } from '../types'
-import {
-  // Subject,
-  QuizContextType,
-  QuizProviderProps,
-} from '../types'
+import { buildHistoryRecord, evaluateAnswer } from '../utils/detailed-results'
+import { QuizContextType, QuizProviderProps } from '../types'
 import { addHistoryRecord, getAllHistory } from '@/data/historyStore'
 import { masteredQuestions } from '@/data/mastery'
 import { findSubject } from '@/data/subjects'
@@ -557,91 +547,10 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
    * @returns {string | null} - 歷史記錄 ID
    */
   const finishQuiz = (): string | null => {
-    // 取得結束時間
     const endTime = new Date()
-
-    // 生成詳細的評分報告
-    const detailedResults = generateDetailedResults(quizState)
-
-    // 「再練一次」的結果另外存（不計分），錯題複習會接在第一輪後面計算
-    const retryResults: RetryResult[] = quizState.flowConfig.stages.flatMap(
-      (stage) => {
-        const retryId = retryStageId(stage.stageId)
-        return (quizState.allStagesQuestions[stage.stageId] ?? []).flatMap(
-          (question) => {
-            const key = answerKey(retryId, question.id)
-            if (!(key in quizState.feedback)) return []
-            return [
-              {
-                questionId: question.id,
-                mode: stage.mode,
-                userAnswer: quizState.answers[key]?.answer,
-                isCorrect: quizState.feedback[key],
-              },
-            ]
-          },
-        )
-      },
-    )
-    if (retryResults.length > 0) detailedResults.retryResults = retryResults
-
-    // 確保 subject 資料存在，避免儲存 undefined
-    if (!quizState.subjectId) {
+    const historyRecord = buildHistoryRecord(quizState, endTime)
+    if (!historyRecord) {
       return null
-    }
-
-    // 判斷測驗記錄類型
-    const recordType: QuizRecordType = determineQuizRecordType(
-      quizState.flowConfig
-    )
-
-    // 生成流程配置摘要（適用於 PVQC）
-    const flowConfigSummary = generateFlowConfigSummary(quizState.flowConfig)
-
-    // 生成唯一 ID（YYYYMMDDHHMMSS-xxxx 格式）
-    const generateRecordId = (date: Date): string => {
-      // 取得年、月、日、時、分、秒
-      const year = date.getFullYear()
-      const month = String(date.getMonth() + 1).padStart(2, '0')
-      const day = String(date.getDate()).padStart(2, '0')
-      const hours = String(date.getHours()).padStart(2, '0')
-      const minutes = String(date.getMinutes()).padStart(2, '0')
-      const seconds = String(date.getSeconds()).padStart(2, '0')
-
-      // 隨機字尾：登入後多台裝置共用紀錄，避免同一秒交卷撞號
-      const randomSuffix = Math.random().toString(36).slice(2, 6)
-
-      return `${year}${month}${day}${hours}${minutes}${seconds}-${randomSuffix}`
-    }
-
-    // 生成唯一 ID
-    const recordId = generateRecordId(endTime)
-
-    // 推斷 flowMode：優先沿用 flowConfig 上的 flowMode；若無則依 recordType fallback
-    const flowMode =
-      quizState.flowConfig.flowMode ||
-      (recordType === 'pvqc' ? 'pvqc_custom' : 'standard')
-
-    // 建立新的歷史記錄格式
-    const historyRecord: HistoryRecord = {
-      id: recordId,
-      subject: {
-        id: quizState.subjectId,
-        name: quizState.subjectName,
-        baseQuestionType: quizState.baseQuestionType,
-      },
-      recordType,
-      flowMode,
-      flowConfig: flowConfigSummary,
-      date: endTime,
-      // 計算測驗時間
-      duration: quizState.startTime
-        ? endTime.getTime() - quizState.startTime.getTime()
-        : 0,
-      results: detailedResults,
-      // 向後兼容的舊格式資料
-      correctRate: detailedResults.overallCorrectRate,
-      correctCount: detailedResults.totalCorrect,
     }
 
     // 透過資料層新增歷史記錄（集中持久化並通知所有訂閱者）
@@ -651,11 +560,11 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     setQuizState((prev) => ({
       ...prev,
       endTime,
-      results: detailedResults,
+      results: historyRecord.results,
     }))
 
     // 返回記錄 ID，用於導航
-    return recordId
+    return historyRecord.id
   }
 
   /**

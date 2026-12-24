@@ -40,6 +40,7 @@ import { MY_REPORTS_PATH } from './data/feedback'
 
 // components
 import { RouteErrorBoundary } from './components/ErrorBoundary/ErrorBoundary'
+import { debugRoutes } from 'virtual:debug-ui'
 
 // 舊科目 ID 的網址（書籤、分享連結）轉到目前的科目
 const legacyRedirects = (base: string) =>
@@ -115,6 +116,7 @@ export const router = createBrowserRouter(
         { path: '/settings/changelog', element: <Changelog /> },
         { path: '/settings/privacy', element: <Privacy /> },
         { path: '/settings/terms', element: <Terms /> },
+        ...debugRoutes,
         // 未知路徑導回首頁
         { path: '*', element: <Navigate to="/" replace /> },
       ],

@@ -1192,6 +1192,165 @@
   }
 }
 
+// ============================================================================
+// 7. 「掌握度提升」2D 向量獎章（MasteryEmblem）：外圈進度環伸長 + 向上箭頭微彈
+// ============================================================================
+.mg-mastery-emblem {
+  --mastery-main: var(--primary-color);
+  --mastery-dark: var(--primary-dark-color);
+  --mastery-halo: var(--primary-background-color);
+  --mastery-accent: var(--success-color);
+  width: 104px;
+  height: 104px;
+
+  &.complete {
+    --mastery-main: var(--success-color);
+    --mastery-dark: var(--success-dark-color);
+    --mastery-halo: var(--correct-background-color);
+    --mastery-accent: var(--christmas-gold, #eeb84b);
+  }
+
+  .mg-ground-shadow {
+    fill: var(--foreground-100);
+    transform-origin: 60px 110px;
+  }
+
+  .mg-mastery-float {
+    transform-origin: 60px 56px;
+  }
+
+  .mg-mastery-ripple {
+    fill: none;
+    stroke: var(--mastery-accent);
+    opacity: 0;
+    transform-origin: 60px 56px;
+  }
+
+  .mg-mastery-ring-track {
+    fill: none;
+    stroke: var(--mastery-halo);
+    stroke-width: 4;
+  }
+
+  .mg-mastery-ring-progress {
+    fill: none;
+    stroke: var(--mastery-main);
+    stroke-width: 4;
+    stroke-linecap: round;
+    transform-origin: 60px 56px;
+    transform: rotate(-90deg);
+    transition:
+      stroke-dasharray m.dur(0.82s) m.$ease-out-quint,
+      stroke m.dur(0.35s) ease;
+  }
+
+  .mg-mastery-medal {
+    transform-origin: 60px 56px;
+  }
+
+  .mg-mastery-rim {
+    fill: var(--mastery-dark);
+    transition: fill m.dur(0.35s) ease;
+  }
+
+  .mg-mastery-face {
+    fill: var(--mastery-main);
+    transition: fill m.dur(0.35s) ease;
+  }
+
+  .mg-mastery-arrow-group {
+    transform-origin: 60px 54px;
+  }
+
+  .mg-mastery-arrow {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 6.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .mg-mastery-star {
+    fill: var(--mastery-main);
+    opacity: 0;
+
+    &.gold {
+      fill: var(--christmas-gold, #eeb84b);
+    }
+  }
+
+  &.surging {
+    .mg-ground-shadow {
+      animation: mg-shadow-breathe m.dur(3s) ease-in-out m.dur(0.5s) infinite
+        alternate;
+    }
+
+    .mg-mastery-float {
+      animation: mg-idle-float m.dur(3s) ease-in-out m.dur(0.5s) infinite
+        alternate;
+    }
+
+    .mg-mastery-medal {
+      animation: mg-check-group-pop m.dur(0.42s) m.$ease-out-pop both;
+    }
+
+    .mg-mastery-ripple {
+      animation: mg-emblem-ripple m.dur(0.75s) m.$ease-out-quint forwards;
+    }
+
+    .mg-mastery-arrow-group {
+      animation: mg-mastery-arrow-rise m.dur(0.48s) m.$ease-out-pop both;
+    }
+
+    .mg-mastery-star {
+      &.s1 {
+        transform-origin: 17px 30px;
+        animation:
+          mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(0.18s) both,
+          mg-twinkle m.dur(2.1s) ease-in-out m.dur(0.7s) infinite alternate;
+      }
+      &.s2 {
+        transform-origin: 103px 27px;
+        animation:
+          mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(0.24s) both,
+          mg-twinkle m.dur(2.4s) ease-in-out m.dur(0.9s) infinite alternate;
+      }
+      &.s3 {
+        transform-origin: 99px 83px;
+        animation:
+          mg-fb-disc-pop m.dur(0.34s) m.$ease-out-pop m.dur(0.3s) both,
+          mg-twinkle m.dur(1.9s) ease-in-out m.dur(0.8s) infinite alternate;
+      }
+      &.d1 {
+        fill: var(--mastery-accent);
+        animation: mg-spark-pop-fade m.dur(0.55s) m.$ease-out-quint
+          m.dur(0.14s) both;
+        --tx: -10px;
+        --ty: 8px;
+      }
+      &.d2 {
+        fill: var(--mastery-accent);
+        animation: mg-spark-pop-fade m.dur(0.55s) m.$ease-out-quint
+          m.dur(0.2s) both;
+        --tx: 10px;
+        --ty: -10px;
+      }
+    }
+  }
+}
+
+@keyframes mg-mastery-arrow-rise {
+  0% {
+    transform: translateY(4px) scale(0.92);
+  }
+  55% {
+    transform: translateY(-4px) scale(1.08);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mg-svg,
   .mg-svg * {
@@ -1213,7 +1372,20 @@
   .mg-perfect-ray,
   .mg-flame-burst-spark,
   .mg-flame-ember,
-  .mg-flame-ring {
+  .mg-flame-ring,
+  .mg-mastery-ripple,
+  .mg-mastery-star.d1,
+  .mg-mastery-star.d2 {
     display: none;
+  }
+
+  .mg-mastery-ring-progress {
+    transition: none !important;
+  }
+
+  .mg-mastery-emblem.surging .mg-mastery-star.s1,
+  .mg-mastery-emblem.surging .mg-mastery-star.s2,
+  .mg-mastery-emblem.surging .mg-mastery-star.s3 {
+    opacity: 1;
   }
 }

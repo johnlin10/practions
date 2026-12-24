@@ -27,6 +27,7 @@ import { MY_REPORTS_PATH } from '@/data/feedback'
 import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import Switch from '@/components/Switch/Switch'
 import Slider from '@/components/Slider/Slider'
+import { DebugSettingsSection } from 'virtual:debug-ui'
 import {
   DEFAULT_SETTINGS,
   SPEECH_RATES,
@@ -946,6 +947,7 @@ function Settings(): React.ReactElement {
               </button>
             </div>
           )}
+          {DebugSettingsSection && <DebugSettingsSection />}
         </div>
 
         <Modal

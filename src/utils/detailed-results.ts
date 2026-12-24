@@ -5,13 +5,15 @@ import {
   DetailedQuestionResult,
   DetailedStageResult,
   DetailedQuizResults,
+  HistoryRecord,
   QuizRecordType,
+  RetryResult,
 } from '../types'
 import { QUIZ_MODES } from '../types/quiz-modes'
 
 // utils
 import { getScoringStrategy } from './scoring'
-import { answerKey } from './answer-key'
+import { answerKey, retryStageId } from './answer-key'
 
 /**
  * [function] getCorrectAnswer
@@ -318,5 +320,85 @@ export function getStageDisplayName(mode: string, stageIndex?: number): string {
       return 'PVQC 測驗六：讀聽（看英文，聽選發音）'
     default:
       return `階段 ${stageIndex ? stageIndex + 1 : ''}`
+  }
+}
+
+/**
+ * [function] buildHistoryRecord
+ * 從目前的 QuizState 產生一筆待儲存（或用於預估掌握度變化）的歷史紀錄，不修改任何 store。
+ */
+export function buildHistoryRecord(
+  quizState: QuizState,
+  endTime: Date = new Date(),
+  recordId?: string,
+): HistoryRecord | null {
+  if (!quizState.subjectId) return null
+
+  const detailedResults = generateDetailedResults(quizState)
+
+  // 「再練一次」的結果另外存（不計分），錯題複習與掌握度會接在第一輪後面計算
+  const retryResults: RetryResult[] = (
+    quizState.flowConfig.stages ?? []
+  ).flatMap((stage) => {
+    const retryId = retryStageId(stage.stageId)
+    return (quizState.allStagesQuestions[stage.stageId] ?? []).flatMap(
+      (question) => {
+        const key = answerKey(retryId, question.id)
+        if (!(key in quizState.feedback)) return []
+        return [
+          {
+            questionId: question.id,
+            mode: stage.mode,
+            userAnswer: quizState.answers[key]?.answer,
+            isCorrect: quizState.feedback[key],
+          },
+        ]
+      },
+    )
+  })
+  if (retryResults.length > 0) detailedResults.retryResults = retryResults
+
+  const recordType: QuizRecordType = determineQuizRecordType(
+    quizState.flowConfig,
+  )
+  const flowConfigSummary = generateFlowConfigSummary(quizState.flowConfig)
+
+  const id =
+    recordId ??
+    (() => {
+      const year = endTime.getFullYear()
+      const month = String(endTime.getMonth() + 1).padStart(2, '0')
+      const day = String(endTime.getDate()).padStart(2, '0')
+      const hours = String(endTime.getHours()).padStart(2, '0')
+      const minutes = String(endTime.getMinutes()).padStart(2, '0')
+      const seconds = String(endTime.getSeconds()).padStart(2, '0')
+      // 隨機字尾：登入後多台裝置共用紀錄，避免同一秒交卷撞號
+      const randomSuffix = Math.random().toString(36).slice(2, 6)
+      return `${year}${month}${day}${hours}${minutes}${seconds}-${randomSuffix}`
+    })()
+
+  // 推斷 flowMode：優先沿用 flowConfig 上的 flowMode；若無則依 recordType fallback
+  const flowMode =
+    quizState.flowConfig.flowMode ||
+    (recordType === 'pvqc' ? 'pvqc_custom' : 'standard')
+
+  return {
+    id,
+    subject: {
+      id: quizState.subjectId,
+      name: quizState.subjectName,
+      baseQuestionType: quizState.baseQuestionType,
+    },
+    recordType,
+    flowMode,
+    flowConfig: flowConfigSummary,
+    date: endTime,
+    duration: quizState.startTime
+      ? endTime.getTime() - quizState.startTime.getTime()
+      : 0,
+    results: detailedResults,
+    // 向後兼容的舊格式資料
+    correctRate: detailedResults.overallCorrectRate,
+    correctCount: detailedResults.totalCorrect,
   }
 }

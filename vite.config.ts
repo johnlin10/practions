@@ -51,6 +51,36 @@ import type { Question } from './src/types/questions'
 const SITE = 'https://practions.app'
 // 分享圖的網址：Beta 建置時設成 Beta 自己（見 package.json 的 deploy-beta），正式站還沒有的新圖在 Beta 也看得到
 const OG_ORIGIN = process.env.OG_ORIGIN ?? SITE
+const VIRTUAL_DEBUG_ID = 'virtual:debug-ui'
+const RESOLVED_VIRTUAL_DEBUG_ID = `\0${VIRTUAL_DEBUG_ID}`
+const DEBUG_ENTRY = path.resolve(__dirname, 'src/debug/index.tsx')
+
+/**
+ * 僅在本機開發（vite serve）或 Beta 建置（OG_ORIGIN=https://beta.practions.app）
+ * 且本機存在 src/debug/index.tsx 時載入調試介面；正式站與測試環境一律回傳空實作，零程式碼進正式包。
+ */
+function debugUiPlugin(command: 'serve' | 'build'): Plugin {
+  const isBeta = OG_ORIGIN === 'https://beta.practions.app'
+  const enabled =
+    (command === 'serve' || isBeta) &&
+    !process.env.VITEST &&
+    fs.existsSync(DEBUG_ENTRY)
+
+  return {
+    name: 'debug-ui',
+    resolveId(id) {
+      if (id === VIRTUAL_DEBUG_ID) return RESOLVED_VIRTUAL_DEBUG_ID
+      return null
+    },
+    load(id) {
+      if (id !== RESOLVED_VIRTUAL_DEBUG_ID) return null
+      if (!enabled) {
+        return 'export const debugRoutes = []; export const DebugSettingsSection = null;'
+      }
+      return `export { debugRoutes, DebugSettingsSection } from ${JSON.stringify(DEBUG_ENTRY)};`
+    },
+  }
+}
 
 const escapeHtml = (text: string) =>
   text.replace(
@@ -357,8 +387,8 @@ const hoverOnlyWithPointer = {
   },
 }
 
-export default defineConfig({
-  plugins: [react(), pageHtml(), serviceWorker()],
+export default defineConfig(({ command }) => ({
+  plugins: [react(), debugUiPlugin(command), pageHtml(), serviceWorker()],
   css: {
     postcss: { plugins: [hoverOnlyWithPointer] },
   },
@@ -385,4 +415,4 @@ export default defineConfig({
       ? configDefaults.exclude
       : [...configDefaults.exclude, 'tests/**'],
   },
-})
+}))
