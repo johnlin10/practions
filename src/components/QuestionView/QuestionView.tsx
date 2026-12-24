@@ -7,6 +7,7 @@ import {
   SingleChoiceQuestion,
   TrueFalseQuestion,
 } from '../../types/questions'
+import { normalizeOptionOrder } from '@/utils/option-order'
 
 type ViewQuestion =
   | SingleChoiceQuestion
@@ -25,12 +26,15 @@ const letter = (idx: number): string => String.fromCharCode(65 + idx)
 export default function QuestionView({
   question,
   userAnswer,
+  optionOrder,
   status,
   action,
   compact = false,
 }: {
   question: ViewQuestion
   userAnswer?: number | number[] | boolean | null
+  /** 歷史紀錄還原作答當時的選項顯示順序；未傳時照原題庫順序 */
+  optionOrder?: number[]
   /** 題號列右側：答對、答錯等狀態 */
   status?: React.ReactNode
   /** 題號列最右邊：回報按鈕 */
@@ -42,8 +46,11 @@ export default function QuestionView({
   const isReview = userAnswer !== undefined
   const isTrueFalse = question.type === 'true_false'
 
-  // 是非題當成 O、X 兩個選項，跟選擇題用同一種標示
+  // 是非題當成 O、X 兩個選項，跟選擇題用同一種標示；選擇題支援 optionOrder 還原洗牌順序
   const options = isTrueFalse ? ['O', 'X'] : question.options
+  const displayOrder = isTrueFalse
+    ? [0, 1]
+    : normalizeOptionOrder(options.length, optionOrder)
   const isCorrect = (idx: number): boolean =>
     question.type === 'true_false'
       ? idx === (question.correctAnswer ? 0 : 1)
@@ -77,21 +84,24 @@ export default function QuestionView({
       {!isTrueFalse && <QuestionImages images={question.images} />}
       {(!isTrueFalse || isReview) && (
         <ul className="question-view-options">
-          {options.map((option, idx) => {
-            const correct = isCorrect(idx)
+          {displayOrder.map((origIdx, displayIdx) => {
+            const option = options[origIdx]
+            const correct = isCorrect(origIdx)
             if (compact && !expanded && !correct) return null
             // 題庫沒有作答，正確答案都當成選對
             const mark = revealClass(
               correct,
-              isReview ? isPicked(idx) : correct,
+              isReview ? isPicked(origIdx) : correct,
               question.type === 'multiple_choice',
             )
             return (
-              <li key={idx} className={mark}>
-                {!isTrueFalse && <span className="letter">{letter(idx)}</span>}
+              <li key={origIdx} className={mark}>
+                {!isTrueFalse && (
+                  <span className="letter">{letter(displayIdx)}</span>
+                )}
                 <span className="text">
                   {!isTrueFalse && (
-                    <OptionImage name={question.optionImages?.[idx]} />
+                    <OptionImage name={question.optionImages?.[origIdx]} />
                   )}
                   {option}
                 </span>

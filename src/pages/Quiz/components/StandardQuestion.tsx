@@ -22,11 +22,14 @@ import {
   playQuestionFromAudioPack,
   primeAudioPackPlayback,
 } from '@/utils/audio-pack'
+import { isShuffledOrder, normalizeOptionOrder } from '@/utils/option-order'
 
 interface Props {
   subjectId?: string
   question: Question
   currentAnswer?: string | number | number[] | boolean
+  // 單選／多選題的顯示排列（元素為原 options 索引）；未傳時照題庫原順序
+  optionOrder?: number[]
   // 混合題型的測驗顯示這題的題型，取代「請回答以下問題」
   typeLabel?: string
   // 即時回饋：已檢查，鎖定作答並標出對錯
@@ -51,6 +54,7 @@ function StandardQuestion({
   subjectId,
   question,
   currentAnswer,
+  optionOrder,
   typeLabel,
   reveal = false,
   passive = false,
@@ -61,11 +65,21 @@ function StandardQuestion({
     string | number | number[] | boolean | null
   >(currentAnswer !== undefined ? currentAnswer : null)
 
+  // 選項顯示順序（僅單選／多選題使用）；有實際洗牌時略過靜態語音包，改由瀏覽器語音依畫面順序朗讀
+  const displayOrder = useMemo(
+    () =>
+      question.type === 'single_choice' || question.type === 'multiple_choice'
+        ? normalizeOptionOrder(question.options.length, optionOrder)
+        : undefined,
+    [question, optionOrder],
+  )
+  const useStaticAudioPack = Boolean(subjectId) && !isShuffledOrder(displayOrder)
+
   // 輔助功能：朗讀題目（僅套用標準題型；開啟時顯示按鈕，開啟自動朗讀時換題自動念）
   const { readAloud, autoReadAloud } = useSettingsStore()
   const speechSegments = useMemo(
-    () => buildQuestionSpeechSegments(question),
-    [question],
+    () => buildQuestionSpeechSegments(question, displayOrder),
+    [question, displayOrder],
   )
   const showReadAloud = readAloud && speechSegments.length > 0
   const [isSpeaking, setIsSpeaking] = useState(false)
@@ -95,8 +109,8 @@ function StandardQuestion({
     setIsSpeaking(true)
 
     void (async () => {
-      // 優先播放本機已下載的高品質語音包；若尚未下載或缺少該題才退回瀏覽器內建語音
-      if (subjectId) {
+      // 優先播放本機已下載的高品質語音包；若已隨機洗牌選項、尚未下載或缺少該題才退回瀏覽器內建語音
+      if (useStaticAudioPack && subjectId) {
         const played = await playQuestionFromAudioPack(subjectId, question.id, {
           onEnd: done,
           onError: done,
@@ -109,13 +123,13 @@ function StandardQuestion({
         onError: done,
       })
     })()
-  }, [subjectId, question.id, speechSegments])
+  }, [useStaticAudioPack, subjectId, question.id, speechSegments])
 
   const handleReadAloudClick = () => {
     if (isSpeaking) stopReading()
     else {
       // 在點擊手勢當下同步解鎖音訊管道，避免後續 await IndexedDB 後被 iOS 擋下
-      if (subjectId) {
+      if (useStaticAudioPack && subjectId) {
         primeAudioPackPlayback()
         if (!hasCachedAudioPack(subjectId)) primeSpeech()
       } else {
@@ -129,7 +143,7 @@ function StandardQuestion({
   useEffect(() => {
     if (passive || !showReadAloud || !autoReadAloud) return
     const prime = () => {
-      if (subjectId && hasCachedAudioPack(subjectId)) {
+      if (useStaticAudioPack && subjectId && hasCachedAudioPack(subjectId)) {
         primeAudioPackPlayback()
       } else {
         primeSpeech()
@@ -144,7 +158,7 @@ function StandardQuestion({
         window.removeEventListener(type, prime, { capture: true })
       }
     }
-  }, [passive, showReadAloud, autoReadAloud, subjectId])
+  }, [passive, showReadAloud, autoReadAloud, useStaticAudioPack, subjectId])
 
   // 當題目切換或已存在的答案改變時，更新 selectedAnswer
   useEffect(() => {
@@ -205,32 +219,34 @@ function StandardQuestion({
       onSubmit(question.id, index)
     }
 
-    // 渲染單選題
+    // 渲染單選題（依 displayOrder 呈現，送出與對錯判斷皆用原選項索引）
+    const order = displayOrder ?? normalizeOptionOrder(question.options.length)
     return (
       <div
         className={`options single-choice-options${reveal ? ' revealed' : ''}`}
       >
-        {question.options.map((option, index) => {
+        {order.map((origIndex, displayIndex) => {
+          const option = question.options[origIndex]
           const mark = reveal
             ? revealClass(
-                index === question.correctIndex,
-                selectedAnswer === index,
+                origIndex === question.correctIndex,
+                selectedAnswer === origIndex,
               )
             : ''
           return (
             <button
-              key={index}
+              key={origIndex}
               type="button"
               className={`option ${
-                reveal ? mark : selectedAnswer === index ? 'selected' : ''
+                reveal ? mark : selectedAnswer === origIndex ? 'selected' : ''
               }`}
-              aria-pressed={selectedAnswer === index}
-              onClick={reveal ? undefined : () => handleSingleSelect(index)}
+              aria-pressed={selectedAnswer === origIndex}
+              onClick={reveal ? undefined : () => handleSingleSelect(origIndex)}
             >
               <span className="option-letter">
-                {String.fromCharCode(65 + index)}
+                {String.fromCharCode(65 + displayIndex)}
               </span>
-              <OptionImage name={question.optionImages?.[index]} />
+              <OptionImage name={question.optionImages?.[origIndex]} />
               {option}
               <OptionMark mark={mark} />
             </button>
@@ -277,21 +293,23 @@ function StandardQuestion({
       onSubmit(question.id, newSelection)
     }
 
-    // 渲染多選題
+    // 渲染多選題（依 displayOrder 呈現，送出與對錯判斷皆用原選項索引）
+    const order = displayOrder ?? normalizeOptionOrder(question.options.length)
     return (
       <div
         className={`options multiple-choice-options${
           reveal ? ' revealed' : ''
         }`}
       >
-        {question.options.map((option, index) => {
+        {order.map((origIndex, displayIndex) => {
+          const option = question.options[origIndex]
           // 檢查是否已選擇
           // 如果當前答案是數組，並且包含選擇的選項索引，則已選擇
           const isSelected =
-            Array.isArray(selectedAnswer) && selectedAnswer.includes(index)
+            Array.isArray(selectedAnswer) && selectedAnswer.includes(origIndex)
           const mark = reveal
             ? revealClass(
-                question.correctIndexes.includes(index),
+                question.correctIndexes.includes(origIndex),
                 isSelected,
                 true,
               )
@@ -300,18 +318,18 @@ function StandardQuestion({
           // 渲染多選題選項
           return (
             <button
-              key={index}
+              key={origIndex}
               type="button"
               className={`option ${
                 reveal ? mark : isSelected ? 'selected' : ''
               }`}
               aria-pressed={isSelected}
-              onClick={reveal ? undefined : () => handleMultiSelect(index)}
+              onClick={reveal ? undefined : () => handleMultiSelect(origIndex)}
             >
               <span className="option-letter">
-                {String.fromCharCode(65 + index)}
+                {String.fromCharCode(65 + displayIndex)}
               </span>
-              <OptionImage name={question.optionImages?.[index]} />
+              <OptionImage name={question.optionImages?.[origIndex]} />
               {option}
               <OptionMark mark={mark} />
             </button>

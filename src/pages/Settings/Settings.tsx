@@ -376,6 +376,22 @@ function Settings(): React.ReactElement {
           )}
 
           <div className="settings-list-group has-title">
+            <h5>作答</h5>
+            <label className="settings-list-group-item action">
+              <p>隨機排列選項</p>
+              <Switch
+                checked={appSettings.shuffleOptions}
+                onChange={(shuffleOptions) =>
+                  updateSettings({ shuffleOptions })
+                }
+              />
+            </label>
+          </div>
+          <p className="settings-list-note">
+            測驗、隨手練與錯題複習的單選、多選題會打亂選項順序，錯題再練一次時會重新洗牌；「以上皆是／以上皆非」等選項會固定在最後。歷史紀錄會還原作答當下的排列。
+          </p>
+
+          <div className="settings-list-group has-title">
             <h5>音效</h5>
             <label
               className="settings-list-group-item action"
@@ -467,7 +483,7 @@ function Settings(): React.ReactElement {
           </div>
           <p className="settings-list-note">
             朗讀語速會套用到 PVQC
-            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載，關閉功能不會刪除已下載的語音包。
+            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。開啟隨機排列選項時，已洗牌的選擇題會改用裝置語音依畫面順序朗讀；語音包會在未洗牌或題庫含是非題時自動下載，關閉功能不會刪除已下載的語音包。
           </p>
 
           <div className="settings-list-group has-title">

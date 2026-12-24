@@ -4,6 +4,7 @@
  */
 import packageJson from '../../package.json'
 import type { Question } from '@/types/questions'
+import { isShuffledOrder, toDisplayIndex } from '@/utils/option-order'
 
 /** 管理員 uid：只用來決定是否顯示管理員入口，真正的權限由 firestore.rules 判斷。 */
 export const ADMIN_UID = 'TyiEnka3nzYShreb93mlfWBmGUG2'
@@ -127,24 +128,38 @@ const letters = (indexes: number[]) =>
     .map((i) => String.fromCharCode(65 + i))
     .join(', ')
 
-/** 把作答與題庫答案轉成文字：選擇題用字母、是非題 O／X、單字題原文。 */
+const choiceLetters = (
+  indexes: number[],
+  optionOrder?: readonly number[],
+): string => {
+  const original = letters(indexes)
+  if (!isShuffledOrder(optionOrder)) return original
+  const displayed = letters(
+    indexes.map((i) => toDisplayIndex(i, optionOrder)),
+  )
+  return displayed === original ? original : `${displayed}（原 ${original}）`
+}
+
+/** 把作答與題庫答案轉成文字：選擇題用字母（洗牌時附上原題庫字母）、是非題 O／X、單字題原文。 */
 export function snapshotAnswer(
   question: Question,
   answer: AnswerValue,
+  optionOrder?: readonly number[],
 ): AnswerSnapshot {
   const text = (): string => {
     if (answer === undefined || answer === '') return '未作答'
-    if (typeof answer === 'number') return letters([answer])
-    if (Array.isArray(answer)) return answer.length ? letters(answer) : '未作答'
+    if (typeof answer === 'number') return choiceLetters([answer], optionOrder)
+    if (Array.isArray(answer))
+      return answer.length ? choiceLetters(answer, optionOrder) : '未作答'
     if (typeof answer === 'boolean') return answer ? 'O' : 'X'
     return answer
   }
   const expected = (): string => {
     switch (question.type) {
       case 'single_choice':
-        return letters([question.correctIndex])
+        return choiceLetters([question.correctIndex], optionOrder)
       case 'multiple_choice':
-        return letters(question.correctIndexes)
+        return choiceLetters(question.correctIndexes, optionOrder)
       case 'true_false':
         return question.correctAnswer ? 'O' : 'X'
       case 'vocabulary':

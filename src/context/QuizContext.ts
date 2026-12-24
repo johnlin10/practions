@@ -13,7 +13,9 @@ import {
 } from '../types/quiz-flows'
 import { QUIZ_MODES, needsCheckButton } from '../types/quiz-modes'
 import { answerKey, isRetryStage, retryStageId } from '../utils/answer-key'
+import { buildOptionOrder } from '../utils/option-order'
 import { pickQuestions, shuffle } from '../utils/pick-questions'
+import { getSettings } from '@/data/settingsStore'
 
 type AnswerHandler = (
   state: QuizState,
@@ -69,15 +71,26 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
         : undefined
 
     // 遍歷所有階段
+    const shuffleEnabled = !flowConfig.debug && getSettings().shuffleOptions
+    const optionOrders: Record<string, number[]> = {}
     flowConfig.stages.forEach((stage) => {
       // 依題數（與出題組成）抽題；偵錯模式依原本順序出全部題目
-      allStagesQuestions[stage.stageId] = flowConfig.debug
+      const picked = flowConfig.debug
         ? [...questions]
         : pickQuestions(
             questions,
             stage,
             mastered?.get(`${id}/${stage.mode || 'standard'}`),
           )
+      allStagesQuestions[stage.stageId] = picked
+      if (shuffleEnabled) {
+        for (const question of picked) {
+          const order = buildOptionOrder(question, true)
+          if (order) {
+            optionOrders[answerKey(stage.stageId, question.id)] = order
+          }
+        }
+      }
     })
 
     // 取得第一階段
@@ -110,6 +123,7 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
       sequenceStages: sequence?.map((item) => item.stage),
       answers: {},
       feedback: {},
+      optionOrders,
       currentQuestionIndex: 0,
       startTime: new Date(),
       stageStartTime: new Date(),
@@ -441,13 +455,34 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
           ...stage,
           stageId: retryStageId(stage.stageId),
         }))
-        setQuizState((prev) => ({
-          ...prev,
-          currentStage: retryStages[0],
-          currentQuestions: wrong.map(({ question }) => question),
-          currentQuestionIndex: 0,
-          sequenceStages: prev.sequenceStages && retryStages,
-        }))
+        const shuffleEnabled =
+          !quizState.flowConfig.debug && getSettings().shuffleOptions
+        setQuizState((prev) => {
+          const retryOptionOrders: Record<string, number[]> = {}
+          if (shuffleEnabled) {
+            wrong.forEach(({ question, stage }, idx) => {
+              const prevKey = answerKey(stage.stageId, question.id)
+              const retryKey = answerKey(retryStages[idx].stageId, question.id)
+              const nextOrder = buildOptionOrder(
+                question,
+                true,
+                prev.optionOrders?.[prevKey],
+              )
+              if (nextOrder) retryOptionOrders[retryKey] = nextOrder
+            })
+          }
+          return {
+            ...prev,
+            currentStage: retryStages[0],
+            currentQuestions: wrong.map(({ question }) => question),
+            currentQuestionIndex: 0,
+            sequenceStages: prev.sequenceStages && retryStages,
+            optionOrders: {
+              ...prev.optionOrders,
+              ...retryOptionOrders,
+            },
+          }
+        })
         return 'continue'
       }
     }

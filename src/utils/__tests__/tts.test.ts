@@ -241,3 +241,24 @@ describe('speakChineseSequence', () => {
     expect(spoken).toHaveLength(1)
   })
 })
+
+describe('buildQuestionSpeechSegments 支援隨機選項順序', () => {
+  it('傳入 optionOrder 時依畫面順序標示 A/B/C/D 並保留圖片選項略過邏輯', async () => {
+    const { buildQuestionSpeechSegments } = await import('../tts')
+    const q = {
+      type: 'single_choice' as const,
+      id: '1',
+      question: '請問下列何者正確？',
+      options: ['第一項', '第二項', '第三項', '以上皆非'],
+      optionImages: ['', 'img.png', '', ''],
+      correctIndex: 0,
+    }
+    // 畫面順序：A=第三項(2)、B=第一項(0)、C=第二項(1, 有圖略過)、D=以上皆非(3)
+    expect(buildQuestionSpeechSegments(q, [2, 0, 1, 3])).toEqual([
+      '請問下列何者正確？',
+      'A，第三項',
+      'B，第一項',
+      'D，以上皆非',
+    ])
+  })
+})

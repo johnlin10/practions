@@ -14,6 +14,7 @@ import { QUIZ_MODES } from '../types/quiz-modes'
 // utils
 import { getScoringStrategy } from './scoring'
 import { answerKey, retryStageId } from './answer-key'
+import { isShuffledOrder } from './option-order'
 
 /**
  * [function] getCorrectAnswer
@@ -75,7 +76,8 @@ function generateQuestionResult(
   question: Question,
   userAnswer: string | number | number[] | boolean | undefined,
   stageId?: string,
-  mode?: string
+  mode?: string,
+  optionOrder?: number[],
 ): DetailedQuestionResult {
   // 獲取正確答案
   const correctAnswer = getCorrectAnswer(question)
@@ -84,7 +86,7 @@ function generateQuestionResult(
   // 是否未回答
   const isUnanswered = userAnswer === undefined || userAnswer === null
 
-  // 返回單一題目的詳細結果
+  // 返回單一題目的詳細結果（僅在有實際洗牌時寫入 optionOrder，節省空間且與舊紀錄相容）
   return {
     questionId: question.id,
     question,
@@ -93,6 +95,7 @@ function generateQuestionResult(
     isCorrect,
     isUnanswered,
     stageId,
+    ...(isShuffledOrder(optionOrder) ? { optionOrder } : {}),
   }
 }
 
@@ -111,17 +114,24 @@ function generateStageResult(
   questions: Question[],
   answers: Record<string, any>,
   passingScore?: number,
-  label?: string
+  label?: string,
+  optionOrders?: Record<string, number[]>,
 ): DetailedStageResult {
   const questionResults: DetailedQuestionResult[] = questions.map(
     (question) => {
       // 優先用 compound key（stageId::questionId）；
       // fallback 到舊格式（純 questionId），確保舊紀錄仍能讀取
-      const answerRecord =
-        answers[answerKey(stageId, question.id)] ?? answers[question.id]
+      const key = answerKey(stageId, question.id)
+      const answerRecord = answers[key] ?? answers[question.id]
       const userAnswer = answerRecord?.answer
-      return generateQuestionResult(question, userAnswer, stageId, mode)
-    }
+      return generateQuestionResult(
+        question,
+        userAnswer,
+        stageId,
+        mode,
+        optionOrders?.[key],
+      )
+    },
   )
 
   const correctCount = questionResults.filter((q) => q.isCorrect).length
@@ -157,7 +167,7 @@ export function generateDetailedResults(
   quizState: QuizState
 ): DetailedQuizResults {
   // 獲取測驗狀態
-  const { flowConfig, allStagesQuestions, answers } = quizState
+  const { flowConfig, allStagesQuestions, answers, optionOrders } = quizState
 
   // 檢查是否為 PVQC 測驗（任何階段的模式以 'pvqc' 開頭）
   const isPVQC = flowConfig.stages.some((stage) =>
@@ -175,7 +185,8 @@ export function generateDetailedResults(
           questions,
           answers,
           stage.passingScore,
-          stage.label
+          stage.label,
+          optionOrders,
         )
       }
     )
@@ -213,18 +224,26 @@ export function generateDetailedResults(
     // 生成單一題目的詳細結果
     const questionResults: DetailedQuestionResult[] = questions.map(
       (question) => {
-        // 獲取答案記錄（compound key 優先，fallback 到舊格式）
+        // 獲取答案記錄與選項排列（compound key 優先，fallback 到舊格式）
+        const key = singleStageId
+          ? answerKey(singleStageId, question.id)
+          : question.id
         const answerRecord = singleStageId
-          ? answers[answerKey(singleStageId, question.id)] ??
-            answers[question.id]
+          ? answers[key] ?? answers[question.id]
           : answers[question.id]
         // 獲取使用者答案
         const userAnswer = answerRecord?.answer
         // 獲取測驗模式
         const mode = flowConfig.stages[0]?.mode || 'standard'
         // 生成單一題目的詳細結果
-        return generateQuestionResult(question, userAnswer, undefined, mode)
-      }
+        return generateQuestionResult(
+          question,
+          userAnswer,
+          undefined,
+          mode,
+          optionOrders?.[key],
+        )
+      },
     )
 
     // 計算總正確答案數量

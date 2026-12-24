@@ -84,6 +84,10 @@ import {
   isRetryStage,
   retryStageId,
 } from '../../utils/answer-key'
+import {
+  isShuffleableChoiceQuestion,
+  toDisplayIndex,
+} from '../../utils/option-order'
 import { showAlert } from '../../utils/dialog'
 import {
   randomPrepareFrames,
@@ -99,15 +103,24 @@ interface PreviewAllQuestionsProps {
   pvqcOptionsCache: Record<string, string[]>
 }
 
-/** 即時回饋答錯時列出的正確答案：選項字母與內容（多選依序列出），是非題為 O／X 圖示。 */
-function CorrectAnswers({ question }: { question: Question }) {
+/** 即時回饋答錯時列出的正確答案：選項字母與內容（多選依畫面順序由 A 到 D 列出），是非題為 O／X 圖示。 */
+function CorrectAnswers({
+  question,
+  optionOrder,
+}: {
+  question: Question
+  optionOrder?: number[]
+}) {
   const options = (indexes: number[], texts: string[], images?: string[]) =>
     [...indexes]
-      .sort((a, b) => a - b)
+      .sort(
+        (a, b) =>
+          toDisplayIndex(a, optionOrder) - toDisplayIndex(b, optionOrder),
+      )
       .map((index) => (
         <li key={index}>
           <span className="option-letter">
-            {String.fromCharCode(65 + index)}
+            {String.fromCharCode(65 + toDisplayIndex(index, optionOrder))}
           </span>
           <OptionImage name={images?.[index]} />
           {texts[index]}
@@ -207,6 +220,7 @@ interface ExitingFeedbackSnapshot {
   title: string
   question: Question
   answer: Parameters<typeof snapshotAnswer>[1]
+  optionOrder?: number[]
 }
 
 /**
@@ -430,8 +444,18 @@ function Quiz(): React.ReactElement {
     retrySoundedRound.current = null
     soundedKey.current = ''
 
+    const { readAloud, shuffleOptions } = getSettings()
+    const isDebug = Boolean(customFlowConfig?.debug)
+    // 開啟隨機選項時，被洗牌的選擇題會改用瀏覽器語音依畫面順序朗讀，
+    // 只有當設定未洗牌（或偵錯模式）或題庫含不會洗牌的題目（如是非題）時才預先下載靜態語音包
+    const willUseStaticAudioPack =
+      !shuffleOptions ||
+      isDebug ||
+      subject.questions.some((q) => !isShuffleableChoiceQuestion(q))
     const needsAudioPack =
-      getSettings().readAloud && subject.baseQuestionType !== 'vocabulary'
+      readAloud &&
+      subject.baseQuestionType !== 'vocabulary' &&
+      willUseStaticAudioPack
 
     const finishPrepare = () => {
       if (cancelled) return
@@ -1169,6 +1193,7 @@ function Quiz(): React.ReactElement {
         title: currentFeedback ? correctFeedbackTitle(streak) : '答錯了',
         question: currentQuestion,
         answer: quizState.answers[currentKey]?.answer,
+        optionOrder: quizState.optionOrders?.[currentKey],
       }
     }
 
@@ -1511,9 +1536,10 @@ function Quiz(): React.ReactElement {
 
     if (!question) return null
 
-    // 取得當前題目已儲存的答案（compound key，避免跨階段污染）
-    const currentAnswer =
-      answers[answerKey(currentStage.stageId, question.id)]?.answer
+    // 取得當前題目已儲存的答案與選項排列（compound key，避免跨階段污染）
+    const questionKey = answerKey(currentStage.stageId, question.id)
+    const currentAnswer = answers[questionKey]?.answer
+    const currentOptionOrder = quizState.optionOrders?.[questionKey]
     // 即時回饋：已檢查，鎖定作答並標出對錯
     const reveal = instant && currentFeedback !== undefined
 
@@ -1605,10 +1631,11 @@ function Quiz(): React.ReactElement {
     const isMixed = new Set(currentQuestions.map((q) => q.type)).size > 1
     return (
       <StandardQuestion
-        key={answerKey(currentStage.stageId, question.id)}
+        key={questionKey}
         subjectId={subject?.id}
         question={question}
         currentAnswer={currentAnswer}
+        optionOrder={currentOptionOrder}
         typeLabel={isMixed ? QUESTION_TYPE_LABELS[question.type] : undefined}
         reveal={reveal}
         passive={passive}
@@ -2364,6 +2391,7 @@ function Quiz(): React.ReactElement {
                               : '答錯了',
                             question: currentQuestion,
                             answer: quizState.answers[currentKey]?.answer,
+                            optionOrder: quizState.optionOrders?.[currentKey],
                             exiting: false,
                           }
                         : exitingFeedback
@@ -2373,6 +2401,7 @@ function Quiz(): React.ReactElement {
                               title: exitingFeedback.title,
                               question: exitingFeedback.question,
                               answer: exitingFeedback.answer,
+                              optionOrder: exitingFeedback.optionOrder,
                               exiting: true,
                             }
                           : null
@@ -2401,6 +2430,7 @@ function Quiz(): React.ReactElement {
                               answer={snapshotAnswer(
                                 activeFeedback.question,
                                 activeFeedback.answer,
+                                activeFeedback.optionOrder,
                               )}
                             />
                           )}
@@ -2410,6 +2440,7 @@ function Quiz(): React.ReactElement {
                             <p>正確答案</p>
                             <CorrectAnswers
                               question={activeFeedback.question}
+                              optionOrder={activeFeedback.optionOrder}
                             />
                           </div>
                         )}
@@ -2595,18 +2626,21 @@ const PreviewAllQuestions: React.FC<PreviewAllQuestionsProps> = ({
   }
 
   const getAnswerDisplay = (questionId: string): string | null => {
-    const answerData = answers[answerKey(stageId, questionId)]
+    const key = answerKey(stageId, questionId)
+    const answerData = answers[key]
     if (!answerData) return null
 
     // 使用新的答案格式
     const answer = answerData.answer
+    const optionOrder = quizState.optionOrders?.[key]
 
     if (typeof answer === 'number') {
-      return String.fromCharCode(65 + answer)
+      return String.fromCharCode(65 + toDisplayIndex(answer, optionOrder))
     } else if (Array.isArray(answer)) {
       return answer
+        .map((idx) => toDisplayIndex(idx, optionOrder))
+        .sort((a, b) => a - b)
         .map((idx) => String.fromCharCode(65 + idx))
-        .sort((a, b) => a.localeCompare(b))
         .join(', ')
     } else if (typeof answer === 'boolean') {
       return answer ? 'O' : 'X'
