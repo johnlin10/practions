@@ -22,7 +22,7 @@ import {
   playQuestionFromAudioPack,
   primeAudioPackPlayback,
 } from '@/utils/audio-pack'
-import { isShuffledOrder, normalizeOptionOrder } from '@/utils/option-order'
+import { normalizeOptionOrder } from '@/utils/option-order'
 
 interface Props {
   subjectId?: string
@@ -65,7 +65,7 @@ function StandardQuestion({
     string | number | number[] | boolean | null
   >(currentAnswer !== undefined ? currentAnswer : null)
 
-  // 選項顯示順序（僅單選／多選題使用）；有實際洗牌時略過靜態語音包，改由瀏覽器語音依畫面順序朗讀
+  // 選項顯示順序（僅單選／多選題使用）；v2 分段語音包會直接依 displayOrder 串接播放
   const displayOrder = useMemo(
     () =>
       question.type === 'single_choice' || question.type === 'multiple_choice'
@@ -73,7 +73,6 @@ function StandardQuestion({
         : undefined,
     [question, optionOrder],
   )
-  const useStaticAudioPack = Boolean(subjectId) && !isShuffledOrder(displayOrder)
 
   // 輔助功能：朗讀題目（僅套用標準題型；開啟時顯示按鈕，開啟自動朗讀時換題自動念）
   const { readAloud, autoReadAloud } = useSettingsStore()
@@ -109,9 +108,11 @@ function StandardQuestion({
     setIsSpeaking(true)
 
     void (async () => {
-      // 優先播放本機已下載的高品質語音包；若已隨機洗牌選項、尚未下載或缺少該題才退回瀏覽器內建語音
-      if (useStaticAudioPack && subjectId) {
+      // 優先播放本機已下載的高品質語音包（v2 依 displayOrder 分段播放）；
+      // 若尚未下載、離線仍為 v1 且已洗牌、或缺少該題才退回瀏覽器內建語音
+      if (subjectId) {
         const played = await playQuestionFromAudioPack(subjectId, question.id, {
+          optionOrder: displayOrder,
           onEnd: done,
           onError: done,
         })
@@ -123,13 +124,13 @@ function StandardQuestion({
         onError: done,
       })
     })()
-  }, [useStaticAudioPack, subjectId, question.id, speechSegments])
+  }, [subjectId, question.id, displayOrder, speechSegments])
 
   const handleReadAloudClick = () => {
     if (isSpeaking) stopReading()
     else {
       // 在點擊手勢當下同步解鎖音訊管道，避免後續 await IndexedDB 後被 iOS 擋下
-      if (useStaticAudioPack && subjectId) {
+      if (subjectId) {
         primeAudioPackPlayback()
         if (!hasCachedAudioPack(subjectId)) primeSpeech()
       } else {
@@ -143,7 +144,7 @@ function StandardQuestion({
   useEffect(() => {
     if (passive || !showReadAloud || !autoReadAloud) return
     const prime = () => {
-      if (useStaticAudioPack && subjectId && hasCachedAudioPack(subjectId)) {
+      if (subjectId && hasCachedAudioPack(subjectId)) {
         primeAudioPackPlayback()
       } else {
         primeSpeech()
@@ -158,7 +159,7 @@ function StandardQuestion({
         window.removeEventListener(type, prime, { capture: true })
       }
     }
-  }, [passive, showReadAloud, autoReadAloud, useStaticAudioPack, subjectId])
+  }, [passive, showReadAloud, autoReadAloud, subjectId])
 
   // 當題目切換或已存在的答案改變時，更新 selectedAnswer
   useEffect(() => {

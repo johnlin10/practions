@@ -1,30 +1,36 @@
 {
-  "version": 1,
+  "version": 2,
   "voice": "zh-TW-HsiaoChenNeural",
   "mime": "audio/mp4",
   "packs": {
     "accounting": {
-      "file": "accounting.1c8e9ed9.pack",
-      "hash": "1c8e9ed9",
-      "bytes": 7236860,
+      "file": "accounting.1810190f.pack",
+      "hash": "1810190f",
+      "bytes": 4388198,
       "count": 103
     },
     "ail_certification_exam": {
-      "file": "ail_certification_exam.87fa8da7.pack",
-      "hash": "87fa8da7",
-      "bytes": 25572135,
+      "file": "ail_certification_exam.177a4cb9.pack",
+      "hash": "177a4cb9",
+      "bytes": 20245475,
       "count": 233
     },
     "erp_distribution": {
-      "file": "erp_distribution.f520f6cd.pack",
-      "hash": "f520f6cd",
-      "bytes": 54585471,
-      "count": 689
+      "file": "erp_distribution.76cf7461.pack",
+      "hash": "76cf7461",
+      "bytes": 35448618,
+      "count": 690
+    },
+    "erp_manufacturing": {
+      "file": "erp_manufacturing.31aaf64e.pack",
+      "hash": "31aaf64e",
+      "bytes": 4663235,
+      "count": 70
     },
     "information_security": {
-      "file": "information_security.46330203.pack",
-      "hash": "46330203",
-      "bytes": 22062220,
+      "file": "information_security.8c875e69.pack",
+      "hash": "8c875e69",
+      "bytes": 17522294,
       "count": 208
     }
   }

@@ -84,10 +84,7 @@ import {
   isRetryStage,
   retryStageId,
 } from '../../utils/answer-key'
-import {
-  isShuffleableChoiceQuestion,
-  toDisplayIndex,
-} from '../../utils/option-order'
+import { toDisplayIndex } from '../../utils/option-order'
 import { showAlert } from '../../utils/dialog'
 import {
   randomPrepareFrames,
@@ -444,18 +441,8 @@ function Quiz(): React.ReactElement {
     retrySoundedRound.current = null
     soundedKey.current = ''
 
-    const { readAloud, shuffleOptions } = getSettings()
-    const isDebug = Boolean(customFlowConfig?.debug)
-    // 開啟隨機選項時，被洗牌的選擇題會改用瀏覽器語音依畫面順序朗讀，
-    // 只有當設定未洗牌（或偵錯模式）或題庫含不會洗牌的題目（如是非題）時才預先下載靜態語音包
-    const willUseStaticAudioPack =
-      !shuffleOptions ||
-      isDebug ||
-      subject.questions.some((q) => !isShuffleableChoiceQuestion(q))
     const needsAudioPack =
-      readAloud &&
-      subject.baseQuestionType !== 'vocabulary' &&
-      willUseStaticAudioPack
+      getSettings().readAloud && subject.baseQuestionType !== 'vocabulary'
 
     const finishPrepare = () => {
       if (cancelled) return
@@ -481,6 +468,7 @@ function Quiz(): React.ReactElement {
 
       // 真實下載進度與狀態（與三段視覺節奏解耦，背景立即開始串流，畫面則依序平順呈現）
       let didStartDownload = false
+      let isUpgradingPack = false
       let downloadDone = false
       let downloadFailed = false
       let totalBytes = 0
@@ -492,8 +480,9 @@ function Quiz(): React.ReactElement {
 
       const downloadPromise = ensureSubjectAudioPack(subject.id, {
         signal: controller.signal,
-        onDownloadStart: (bytes) => {
+        onDownloadStart: (bytes, isUpgrade) => {
           didStartDownload = true
+          isUpgradingPack = isUpgrade
           totalBytes = bytes
           resolveStartSignal?.()
         },
@@ -568,10 +557,11 @@ function Quiz(): React.ReactElement {
             : Math.min(realRatio, timeCap)
           const pct = Math.min(100, Math.round(visualRatio * 100))
           const shownLoaded = Math.round(totalBytes * visualRatio)
+          const verb = isUpgradingPack ? '正在更新語音包' : '正在下載語音包'
           const hint =
             totalBytes > 0
-              ? `正在下載語音包 · ${pct}%（${formatBytes(shownLoaded)} / ${formatBytes(totalBytes)}）`
-              : '正在下載語音包'
+              ? `${verb} · ${pct}%（${formatBytes(shownLoaded)} / ${formatBytes(totalBytes)}）`
+              : verb
 
           setPrepareStage({
             barPercent: PHASE1_END + (PHASE2_END - PHASE1_END) * visualRatio,

@@ -45,6 +45,7 @@ import {
   useEnrollment,
 } from '@/data/enrollmentStore'
 import {
+  AUDIO_PACK_FORMAT_VERSION,
   deleteAllAudioPacks,
   deleteAudioPack,
   formatBytes,
@@ -483,7 +484,7 @@ function Settings(): React.ReactElement {
           </div>
           <p className="settings-list-note">
             朗讀語速會套用到 PVQC
-            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。開啟隨機排列選項時，已洗牌的選擇題會改用裝置語音依畫面順序朗讀；語音包會在未洗牌或題庫含是非題時自動下載，關閉功能不會刪除已下載的語音包。
+            聽力、單字發音與朗讀題目。朗讀題目開啟後，作答單選、多選與是非題時會顯示朗讀按鈕並念出題目與文字選項。語音包會在進入該題庫測驗時自動下載與更新（已完整支援隨機排列選項），關閉功能不會刪除已下載的語音包。
           </p>
 
           <div className="settings-list-group has-title">
@@ -988,12 +989,14 @@ function Settings(): React.ReactElement {
             <div className="audio-pack-list">
               {downloadedPacks.map((pack) => {
                 const name = findSubject(pack.subjectId)?.name ?? pack.subjectId
+                const isLegacy = pack.version < AUDIO_PACK_FORMAT_VERSION
                 return (
                   <div key={pack.subjectId} className="audio-pack-item">
                     <div className="audio-pack-meta">
                       <p className="audio-pack-name">{name}</p>
                       <p className="audio-pack-size">
                         {pack.count} 題 · {formatBytes(pack.bytes)}
+                        {isLegacy ? ' · 舊版（下次測驗自動更新）' : ''}
                       </p>
                     </div>
                     <button
