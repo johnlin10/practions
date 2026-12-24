@@ -15,3 +15,6 @@ export type { PerfectEmblemProps } from './PerfectEmblem'
 
 export { default as PreparingEmblem } from './PreparingEmblem'
 export type { PreparingEmblemProps } from './PreparingEmblem'
+
+export { default as MasteryEmblem } from './MasteryEmblem'
+export type { MasteryEmblemProps } from './MasteryEmblem'

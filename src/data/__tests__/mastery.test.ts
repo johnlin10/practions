@@ -1,5 +1,6 @@
 import {
   collectMastery,
+  computeMasteryGain,
   masteredQuestions,
   masteryPercent,
 } from '@/data/mastery'
@@ -185,5 +186,108 @@ describe('masteredQuestions', () => {
     expect([...mastered.get('accounting/standard')!]).toEqual([q1])
     expect([...mastered.get('pvqc_ai/pvqc_write')!]).toEqual([words[0]])
     expect(mastered.get('pvqc_ai/pvqc_read')).toBeUndefined()
+  })
+})
+
+describe('computeMasteryGain', () => {
+  const [q1, q2] = accounting
+
+  it('隔天答對使掌握數上升時回傳前後掌握度與增量', () => {
+    const before = [
+      standard('accounting', '2026-10-01T10:00', [
+        { id: q1, correct: true },
+        { id: q2, correct: true },
+      ]),
+    ]
+    const pending = standard('accounting', '2026-10-02T10:00', [
+      { id: q1, correct: true },
+      { id: q2, correct: true },
+    ])
+    const gain = computeMasteryGain(before, pending)
+    expect(gain).not.toBeNull()
+    expect(gain!.before.mastered).toBe(0)
+    expect(gain!.after.mastered).toBe(2)
+    expect(gain!.gained).toBe(2)
+    expect(gain!.afterRatio).toBeGreaterThan(gain!.beforeRatio)
+    expect(gain!.isVocabulary).toBe(false)
+    expect(gain!.reachedComplete).toBe(false)
+  })
+
+  it('同一天重複答對沒有新增掌握度時回傳 null', () => {
+    const before = [
+      standard('accounting', '2026-10-01T10:00', [{ id: q1, correct: true }]),
+    ]
+    const pending = standard('accounting', '2026-10-01T14:00', [
+      { id: q1, correct: true },
+    ])
+    expect(computeMasteryGain(before, pending)).toBeNull()
+  })
+
+  it('掌握數持平或下降時回傳 null', () => {
+    const before = [
+      standard('accounting', '2026-10-01T10:00', [{ id: q1, correct: true }]),
+      standard('accounting', '2026-10-02T10:00', [{ id: q1, correct: true }]),
+    ]
+    const pending = standard('accounting', '2026-10-03T10:00', [
+      { id: q1, correct: false },
+    ])
+    expect(computeMasteryGain(before, pending)).toBeNull()
+  })
+
+  it('單字題庫標記為 isVocabulary 且正確計算增量', () => {
+    const [w1] = words
+    const before = [
+      pvqc('2026-10-01T10:00', { pvqc_read: [{ id: w1, correct: true }] }),
+    ]
+    const pending = pvqc('2026-10-02T10:00', {
+      pvqc_read: [{ id: w1, correct: true }],
+    })
+    const gain = computeMasteryGain(before, pending, {})
+    expect(gain).not.toBeNull()
+    expect(gain!.gained).toBe(1)
+    expect(gain!.isVocabulary).toBe(true)
+    expect(gain!.tier).toBe('small')
+  })
+
+  it('跨越整十大節點時回傳 milestone 與對應百分比，達 100% 時回傳 complete', () => {
+    // 讓 accounting 從 <10% 跨越到 >=10%
+    const tenPctCount = Math.ceil(accounting.length * 0.1)
+    const almostTen = tenPctCount - 1
+    const day1 = accounting.slice(0, tenPctCount).map((id) => ({
+      id,
+      correct: true,
+    }))
+    const day2 = accounting.slice(0, almostTen).map((id) => ({
+      id,
+      correct: true,
+    }))
+    const before = [
+      standard('accounting', '2026-10-01T10:00', day1),
+      standard('accounting', '2026-10-02T10:00', day2),
+    ]
+    const pendingMilestone = standard('accounting', '2026-10-03T10:00', [
+      { id: accounting[almostTen], correct: true },
+    ])
+    const milestoneGain = computeMasteryGain(before, pendingMilestone)
+    expect(milestoneGain?.tier).toBe('milestone')
+    expect(milestoneGain?.milestonePercent).toBe(10)
+
+    // 達成 100%
+    const allDay1 = accounting.map((id) => ({ id, correct: true }))
+    const almostAllDay2 = accounting.slice(0, -1).map((id) => ({
+      id,
+      correct: true,
+    }))
+    const beforeComplete = [
+      standard('accounting', '2026-10-01T10:00', allDay1),
+      standard('accounting', '2026-10-02T10:00', almostAllDay2),
+    ]
+    const pendingComplete = standard('accounting', '2026-10-03T10:00', [
+      { id: accounting[accounting.length - 1], correct: true },
+    ])
+    const completeGain = computeMasteryGain(beforeComplete, pendingComplete)
+    expect(completeGain?.tier).toBe('complete')
+    expect(completeGain?.milestonePercent).toBe(100)
+    expect(completeGain?.reachedComplete).toBe(true)
   })
 })

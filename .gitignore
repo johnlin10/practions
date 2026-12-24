@@ -47,3 +47,6 @@ practions-history-*.json
 
 # Firebase 模擬器的記錄檔
 *-debug.log
+
+# 本機與 Beta 專用的調試介面（不進版控，正式站也不打包）
+/src/debug/

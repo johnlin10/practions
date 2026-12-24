@@ -159,3 +159,81 @@ const subscribeMastery = (listener: () => void): (() => void) => {
 export function useMastery(): Map<string, SubjectMastery> {
   return useSyncExternalStore(subscribeMastery, mastery.get)
 }
+
+export type MasteryTier = 'small' | 'milestone' | 'complete'
+
+export interface MasteryGain {
+  before: SubjectMastery
+  after: SubjectMastery
+  /** 本次新掌握的題數／項數（恆大於 0） */
+  gained: number
+  beforePercent: number
+  afterPercent: number
+  beforeRatio: number
+  afterRatio: number
+  isVocabulary: boolean
+  /** 本次剛好達到 100% 完全掌握 */
+  reachedComplete: boolean
+  /** 慶祝層級：一般小幅提升 / 跨越整十大節點（10%..90%）/ 100% 完全掌握 */
+  tier: MasteryTier
+  /** 跨越整十大節點或 100% 時的里程碑數字（如 20、30、100） */
+  milestonePercent?: number
+}
+
+/**
+ * 計算這次隨手練／錯題複習讓該科掌握度增加了多少。
+ * 只有掌握數與比例都上升時才回傳；沒變或下降（例如舊題答錯）回傳 null。
+ */
+export function computeMasteryGain(
+  beforeHistory: readonly HistoryRecord[],
+  pendingRecord: HistoryRecord,
+  prefs: SpellingPrefs = getSpellingPrefs(),
+): MasteryGain | null {
+  const subjectId = pendingRecord.subject.id
+  const beforeMap = collectMastery(beforeHistory, prefs)
+  const afterMap = collectMastery([...beforeHistory, pendingRecord], prefs)
+  const after = afterMap.get(subjectId)
+  if (!after || after.total <= 0) return null
+
+  const before: SubjectMastery = beforeMap.get(subjectId) ?? {
+    mastered: 0,
+    total: after.total,
+    modes: after.modes.map((m) => ({ ...m, mastered: 0, practiced: false })),
+  }
+
+  const gained = after.mastered - before.mastered
+  const beforeRatio = before.total ? before.mastered / before.total : 0
+  const afterRatio = after.total ? after.mastered / after.total : 0
+  if (gained <= 0 || afterRatio <= beforeRatio) return null
+
+  const beforePercent = masteryPercent(before)
+  const afterPercent = masteryPercent(after)
+  const reachedComplete = afterPercent === 100 && beforePercent < 100
+  const crossedTen =
+    !reachedComplete &&
+    Math.floor(afterPercent / 10) > Math.floor(beforePercent / 10)
+  const tier: MasteryTier = reachedComplete
+    ? 'complete'
+    : crossedTen
+      ? 'milestone'
+      : 'small'
+  const milestonePercent = reachedComplete
+    ? 100
+    : crossedTen
+      ? Math.floor(afterPercent / 10) * 10
+      : undefined
+
+  return {
+    before,
+    after,
+    gained,
+    beforePercent,
+    afterPercent,
+    beforeRatio,
+    afterRatio,
+    isVocabulary: after.modes.length > 1,
+    reachedComplete,
+    tier,
+    milestonePercent,
+  }
+}

@@ -1244,27 +1244,169 @@ h1.quiz-to-history {
   }
 }
 
-// 完美作答：「查看結果／退出」等 2D 星冕綻放動畫播完才淡入（只動透明度，不蓋掉按下時的位移）
-.quiz-perfect > .quiz-retry-intro-btn {
-  animation: quiz-perfect-btn m.dur(0.4s) ease-out m.dur(1.85s) both;
-}
+// 練習／複習完成 & 完美作答 全螢幕過場特效層（提案 2：橫向焦點光帶＋完美作答水印，歸位時淡出消失）
+.quiz-summary-fx {
+  --summary-fx-accent: var(--review-color);
+  --summary-fx-gold: #f59e0b;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity m.dur(0.45s) ease-out;
 
-@keyframes quiz-perfect-btn {
-  from {
+  &.practice {
+    --summary-fx-accent: var(--primary-color);
+  }
+
+  &.vanished {
     opacity: 0;
-    visibility: hidden;
+  }
+
+  > .quiz-summary-fx-ribbon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 150px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--summary-fx-accent) 16%, transparent) 50%,
+      transparent 100%
+    );
+    transform: scaleY(0);
+    opacity: 0;
+    transition:
+      transform m.dur(0.45s) m.$ease-out-quint,
+      opacity m.dur(0.35s) ease;
+  }
+
+  &.perfect > .quiz-summary-fx-ribbon {
+    height: 190px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--summary-fx-gold) 20%, transparent) 50%,
+      transparent 100%
+    );
+  }
+
+  > .quiz-summary-fx-watermark {
+    position: absolute;
+    font-size: clamp(3.6rem, 16vw, 7rem);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: color-mix(in srgb, var(--summary-fx-gold) 16%, transparent);
+    opacity: 0;
+    transform: scale(0.84);
+    transition:
+      opacity m.dur(0.35s) ease-out,
+      transform m.dur(0.6s) m.$ease-out-quint;
+  }
+
+  &.phase-buildup > .quiz-summary-fx-ribbon {
+    opacity: 0.7;
+    transform: scaleY(0.5);
+  }
+
+  &.phase-climax {
+    > .quiz-summary-fx-ribbon {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+
+    > .quiz-summary-fx-watermark {
+      opacity: 1;
+      transform: scale(1.03);
+    }
   }
 }
 
-// 複習完成／練習完成（分段雙色推進：先藍後橘）
+// 複習完成／練習完成／完美作答（提案 2：翻面揭曉後獎章歸位，再推進分段雙色進度條與按鈕）
 .quiz-summary {
-  > .quiz-summary-count {
-    margin-top: 6px;
+  position: relative;
+  z-index: 4;
+
+  > .quiz-summary-hero {
+    transition: transform m.dur(0.56s) m.$ease-out-quint;
+
+    &.centered {
+      transform: translateY(104px) scale(1.36);
+    }
+
+    &.docked {
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  &:not(.quiz-perfect).phase-buildup
+    > .quiz-summary-hero
+    > .quiz-summary-hero-inner {
+    animation: quiz-summary-flip-windup m.dur(0.36s) ease-in forwards;
+  }
+
+  &:not(.quiz-perfect).phase-climax
+    > .quiz-summary-hero
+    > .quiz-summary-hero-inner {
+    animation: quiz-summary-flip-land m.dur(0.5s) m.$ease-out-pop forwards;
+  }
+
+  &.quiz-perfect.phase-climax > .quiz-summary-hero > .quiz-summary-hero-inner {
+    animation: quiz-summary-flip-double m.dur(0.65s) m.$ease-out-pop forwards;
+  }
+
+  > .quiz-summary-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border-radius: 0;
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity m.dur(0.36s) m.$ease-settle,
+      transform m.dur(0.36s) m.$ease-settle;
+
+    &.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    > .quiz-retry-intro-title,
+    > .quiz-retry-intro-text {
+      animation: none;
+    }
+
+    > .quiz-retry-intro-title {
+      margin-top: 2px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--foreground-900);
+    }
+
+    > .quiz-retry-intro-text {
+      color: var(--text-muted-color);
+
+      b.first,
+      b.retry {
+        display: inline-block;
+      }
+
+      b.highlight-pop {
+        animation: quiz-number-pop m.dur(0.26s) m.$ease-out-pop;
+      }
+    }
+  }
+
+  .quiz-summary-count {
+    margin-top: 4px;
     font-size: 1.75rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: var(--foreground-900);
-    animation: quiz-stagger-up m.dur(0.28s) m.$ease-settle m.dur(0.11s) both;
 
     > span {
       font-size: 1rem;
@@ -1273,7 +1415,7 @@ h1.quiz-to-history {
     }
   }
 
-  > .quiz-summary-bar {
+  .quiz-summary-bar {
     position: relative;
     display: flex;
     width: 100%;
@@ -1282,7 +1424,6 @@ h1.quiz-to-history {
     overflow: hidden;
     background: var(--fill-color);
     border-radius: 7px;
-    animation: quiz-stagger-up m.dur(0.28s) m.$ease-settle m.dur(0.14s) both;
 
     // 兩段相接處不能有圓角（全域 div 有圓角），外圍的圓角由外框裁切
     > div {
@@ -1321,8 +1462,8 @@ h1.quiz-to-history {
     color: var(--review-text-color);
   }
 
-  > .quiz-summary-message {
-    margin-top: 10px;
+  .quiz-summary-message {
+    margin-top: 6px;
     color: var(--foreground-700);
     opacity: 0;
     transform: translateY(6px);
@@ -1346,6 +1487,7 @@ h1.quiz-to-history {
     border-radius: 0;
     opacity: 0;
     transform: translateY(8px);
+    pointer-events: none;
     transition:
       opacity m.dur(0.28s) m.$ease-settle,
       transform m.dur(0.28s) m.$ease-settle;
@@ -1353,11 +1495,503 @@ h1.quiz-to-history {
     &.visible {
       opacity: 1;
       transform: translateY(0);
+      pointer-events: auto;
     }
 
     > .quiz-retry-intro-btn {
       margin-top: 0;
     }
+  }
+}
+
+@keyframes quiz-summary-flip-windup {
+  0% {
+    opacity: 0;
+    transform: perspective(640px) rotateY(-140deg) scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(640px) rotateY(-75deg) scale(1.02);
+  }
+}
+
+@keyframes quiz-summary-flip-land {
+  0% {
+    transform: perspective(640px) rotateY(-75deg) scale(1.02);
+  }
+  65% {
+    transform: perspective(640px) rotateY(10deg) scale(1.06);
+  }
+  100% {
+    transform: perspective(640px) rotateY(0deg) scale(1);
+  }
+}
+
+@keyframes quiz-summary-flip-double {
+  0% {
+    transform: perspective(640px) rotateY(-180deg) scale(0.92);
+  }
+  60% {
+    transform: perspective(640px) rotateY(14deg) scale(1.1);
+  }
+  100% {
+    transform: perspective(640px) rotateY(0deg) scale(1);
+  }
+}
+
+// 結算雙槽舞台：結果頁 → 掌握度提升頁（由右向左平行推進，與換題雙槽舞台同一套節奏與羽化遮罩）
+.quiz-finish-stage {
+  --stage-bleed: 24px;
+  --slide-gap: 48px;
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  margin: 0 calc(var(--stage-bleed) * -1);
+  padding: 0 var(--stage-bleed);
+  // 用 clip 而非 hidden，避免焦點或子元素觸發瀏覽器自動水平捲動，破壞由右向左推入的方向
+  overflow: clip;
+  border-radius: 0;
+
+  @media (min-width: 689px) {
+    --stage-bleed: 64px;
+    --slide-gap: 72px;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 56px,
+      black calc(100% - 56px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      black 56px,
+      black calc(100% - 56px),
+      transparent 100%
+    );
+  }
+
+  > .quiz-finish-slot {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+    border-radius: 0;
+
+    &.entering {
+      animation: quiz-question-in-right m.$dur-slide m.$ease-out-quint both;
+    }
+
+    &.exiting {
+      position: absolute;
+      inset: 0 var(--stage-bleed);
+      width: auto;
+      pointer-events: none;
+      animation: quiz-question-out-left m.$dur-slide m.$ease-out-quint forwards;
+    }
+  }
+}
+
+// 里程碑／100% 全螢幕過場特效層（提案 A：蓄力光暈→衝擊波＋水印，蓄力時維持藍色，達 100% 高潮瞬間同步轉翠綠，歸位時淡出消失）
+.quiz-mastery-fx {
+  --mastery-fx-accent: var(--primary-color);
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity m.dur(0.45s) ease-out;
+
+  &.complete {
+    --mastery-fx-accent: var(--success-color);
+  }
+
+  &.vanished {
+    opacity: 0;
+  }
+
+  > .quiz-mastery-fx-glow {
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--mastery-fx-accent) 28%, transparent) 0%,
+      transparent 70%
+    );
+    transform: scale(0.5);
+    opacity: 0;
+  }
+
+  &.phase-buildup > .quiz-mastery-fx-glow {
+    animation: quiz-mastery-gather m.dur(0.62s) ease-in m.dur(0.38s) forwards;
+  }
+
+  &.phase-climax > .quiz-mastery-fx-glow {
+    opacity: 1;
+    transform: scale(1.45);
+    transition: transform m.dur(0.55s) m.$ease-out-quint;
+  }
+
+  > .quiz-mastery-fx-wave {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    border: 4px solid var(--mastery-fx-accent);
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  > .quiz-mastery-fx-watermark {
+    position: absolute;
+    font-size: clamp(5.5rem, 26vw, 10rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    color: color-mix(in srgb, var(--mastery-fx-accent) 16%, transparent);
+    opacity: 0;
+    transform: scale(0.72);
+    transition:
+      opacity m.dur(0.35s) ease-out,
+      transform m.dur(0.65s) m.$ease-out-quint;
+  }
+
+  &.tier-small {
+    > .quiz-mastery-fx-glow {
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--mastery-fx-accent) 18%, transparent) 0%,
+        transparent 70%
+      );
+    }
+
+    &.phase-buildup > .quiz-mastery-fx-glow {
+      animation: quiz-mastery-gather m.dur(0.28s) ease-in m.dur(0.38s) forwards;
+    }
+
+    &.phase-climax > .quiz-mastery-fx-glow {
+      opacity: 0.85;
+      transform: scale(1.18);
+    }
+
+    &.phase-climax > .quiz-mastery-fx-wave.w1 {
+      animation: quiz-mastery-shockwave-soft m.dur(0.68s) m.$ease-out-quint
+        forwards;
+    }
+  }
+
+  &.phase-climax {
+    > .quiz-mastery-fx-wave.w1 {
+      animation: quiz-mastery-shockwave m.dur(0.85s) m.$ease-out-quint forwards;
+    }
+    > .quiz-mastery-fx-wave.w2 {
+      animation: quiz-mastery-shockwave m.dur(0.95s) m.$ease-out-quint
+        m.dur(0.14s) forwards;
+    }
+    > .quiz-mastery-fx-wave.w3 {
+      animation: quiz-mastery-shockwave m.dur(1.05s) m.$ease-out-quint
+        m.dur(0.28s) forwards;
+    }
+    > .quiz-mastery-fx-watermark {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+  }
+}
+
+// 掌握度提升頁：整頁隨雙槽由右向左實心滑入；大節點與 100% 時圖標先於中央放大蓄力躍升，再平滑歸位
+.quiz-mastery {
+  position: relative;
+  z-index: 4;
+
+  > .quiz-mastery-hero {
+    transition: transform m.dur(0.58s) m.$ease-out-quint;
+
+    &.centered {
+      transform: translateY(112px) scale(1.42);
+    }
+
+    &.docked {
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  &.tier-small {
+    > .quiz-mastery-hero.centered {
+      transform: translateY(112px) scale(1.24);
+    }
+
+    &.phase-buildup > .quiz-mastery-hero > .quiz-mastery-hero-inner {
+      animation: quiz-mastery-compress m.dur(0.26s) ease-in-out m.dur(0.38s)
+        forwards;
+    }
+
+    &.phase-climax > .quiz-mastery-hero > .quiz-mastery-hero-inner {
+      animation: quiz-mastery-leap-soft m.dur(0.45s) m.$ease-out-pop forwards;
+    }
+  }
+
+  &.phase-buildup > .quiz-mastery-hero > .quiz-mastery-hero-inner {
+    animation: quiz-mastery-compress m.dur(0.6s) ease-in-out m.dur(0.38s)
+      forwards;
+  }
+
+  &.phase-climax > .quiz-mastery-hero > .quiz-mastery-hero-inner {
+    animation: quiz-mastery-leap m.dur(0.55s) m.$ease-out-pop forwards;
+  }
+
+  > .quiz-mastery-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border-radius: 0;
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity m.dur(0.36s) m.$ease-settle,
+      transform m.dur(0.36s) m.$ease-settle;
+
+    &.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    > .quiz-retry-intro-title,
+    > .quiz-retry-intro-text {
+      animation: none;
+    }
+
+    > .quiz-retry-intro-title {
+      margin-top: 2px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--foreground-900);
+    }
+
+    > .quiz-retry-intro-text {
+      color: var(--text-muted-color);
+
+      b.highlight-pop {
+        animation: quiz-number-pop m.dur(0.26s) m.$ease-out-pop;
+      }
+    }
+
+    > .quiz-summary-message {
+      margin-top: 6px;
+      color: var(--foreground-700);
+      opacity: 0;
+      transform: translateY(6px);
+      transition:
+        opacity m.dur(0.28s) m.$ease-settle,
+        transform m.dur(0.28s) m.$ease-settle;
+
+      &.visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  }
+
+  .quiz-mastery-subject {
+    margin-bottom: -8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted-color);
+  }
+
+  .quiz-mastery-headline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+
+    > .quiz-mastery-percent {
+      font-size: 2.1rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--foreground-900);
+
+      &.complete {
+        color: var(--correct-text-color);
+      }
+    }
+
+    > .quiz-mastery-delta {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      color: var(--correct-text-color);
+      background: var(--correct-background-color);
+      border-radius: 999px;
+
+      &.pop {
+        animation: quiz-number-pop m.dur(0.28s) m.$ease-out-pop;
+      }
+    }
+  }
+
+  .quiz-mastery-bar {
+    --mastery-base-color: var(--blue-300);
+    --mastery-gain-color: var(--green-700);
+    position: relative;
+    display: flex;
+    width: 100%;
+    max-width: 320px;
+    height: 14px;
+    overflow: hidden;
+    background: var(--fill-color);
+    border-radius: 7px;
+
+    :root[data-theme='dark'] & {
+      --mastery-base-color: var(--blue-700);
+      --mastery-gain-color: var(--green-400);
+    }
+
+    > div {
+      height: 100%;
+      border-radius: 0;
+    }
+
+    > .base {
+      background: var(--mastery-base-color);
+      transition: background-color m.dur(0.35s) ease;
+    }
+
+    > .gain {
+      min-width: 0;
+      background: var(--mastery-gain-color);
+      transition:
+        width m.dur(0.82s) m.$ease-out-quint,
+        min-width m.dur(0.82s) m.$ease-out-quint;
+
+      // 即使題庫總題數很大（例如 PVQC 上千項）只增加 1 項，也保留清晰可見的新增段
+      &.surging {
+        min-width: 8px;
+
+        // 已有舊進度時加 2px 背景色細縫，讓藍、綠兩段交界一目了然
+        &.has-base {
+          border-left: 2px solid var(--background-color);
+        }
+      }
+    }
+
+    > .complete-shimmer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.58) 50%,
+        transparent 100%
+      );
+      animation: quiz-progress-shimmer m.dur(0.65s) m.$ease-out-quint forwards;
+      pointer-events: none;
+    }
+  }
+
+  &.complete .quiz-mastery-bar > .base {
+    background: var(--success-color);
+  }
+
+  .mastery-count {
+    display: inline-block;
+    color: var(--primary-text-color);
+  }
+
+  &.complete .mastery-count {
+    color: var(--correct-text-color);
+  }
+}
+
+@keyframes quiz-mastery-gather {
+  0% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 0.9;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes quiz-mastery-shockwave {
+  0% {
+    opacity: 0.72;
+    transform: scale(0.65);
+    border-width: 5px;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4.2);
+    border-width: 1px;
+  }
+}
+
+@keyframes quiz-mastery-shockwave-soft {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.7);
+    border-width: 3px;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+    border-width: 1px;
+  }
+}
+
+@keyframes quiz-mastery-leap-soft {
+  0% {
+    transform: scale(0.88) translateY(4px);
+  }
+  52% {
+    transform: scale(1.09) translateY(-6px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes quiz-mastery-compress {
+  0% {
+    transform: scale(0.95);
+  }
+  75% {
+    transform: scale(0.84, 0.88) translateY(5px);
+  }
+  100% {
+    transform: scale(0.82, 0.86) translateY(6px);
+  }
+}
+
+@keyframes quiz-mastery-leap {
+  0% {
+    transform: scale(0.82) translateY(6px);
+  }
+  52% {
+    transform: scale(1.16) translateY(-10px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
   }
 }
 
@@ -1585,16 +2219,36 @@ h1.quiz-to-history {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .quiz-finish-slot.entering,
+  .quiz-finish-slot.exiting,
   .quiz-retry-intro,
   .quiz-retry-intro.exiting,
   .quiz-retry-intro > .quiz-retry-intro-title,
   .quiz-retry-intro > .quiz-retry-intro-text,
   .quiz-retry-intro > .quiz-retry-intro-actions,
-  .quiz-summary > .quiz-summary-count,
-  .quiz-summary > .quiz-summary-bar,
-  .quiz-summary > .quiz-summary-bar > .complete-shimmer,
+  .quiz-summary-fx,
+  .quiz-summary-fx > *,
+  .quiz-summary > .quiz-summary-hero > .quiz-summary-hero-inner,
+  .quiz-summary .quiz-summary-bar > .complete-shimmer,
+  .quiz-mastery-fx,
+  .quiz-mastery-fx > *,
+  .quiz-mastery > .quiz-mastery-hero > .quiz-mastery-hero-inner,
+  .quiz-mastery .quiz-mastery-bar > .complete-shimmer,
   .quiz-perfect > .quiz-retry-intro-btn {
     animation: none !important;
+  }
+
+  .quiz-summary > .quiz-summary-hero,
+  .quiz-summary > .quiz-summary-body,
+  .quiz-mastery > .quiz-mastery-hero,
+  .quiz-mastery > .quiz-mastery-body,
+  .quiz-mastery .quiz-mastery-bar > .gain {
+    transition: none;
+  }
+
+  .quiz-summary-fx,
+  .quiz-mastery-fx {
+    display: none;
   }
 
   .quiz-summary > .quiz-summary-message,

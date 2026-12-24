@@ -20,6 +20,7 @@ import { OptionImage } from '../../components/QuestionImage/QuestionImage'
 import {
   CompleteEmblem,
   FeedbackBadge,
+  MasteryEmblem,
   PerfectEmblem,
   PreparingEmblem,
   RetryEmblem,
@@ -46,7 +47,13 @@ import {
 // data
 import { subjects } from '../../data/subjects'
 import { historyPath } from '../History/meta'
-import { getHistoryById } from '@/data/historyStore'
+import { getAllHistory, getHistoryById } from '@/data/historyStore'
+import {
+  computeMasteryGain,
+  masteryPercent,
+  type MasteryGain,
+} from '@/data/mastery'
+import { buildHistoryRecord } from '../../utils/detailed-results'
 import {
   enrollSubject,
   getEnrollment,
@@ -63,6 +70,7 @@ import {
   enableSoundUnlock,
   playCompleteSound,
   playFeedbackSound,
+  playMasteryUpSound,
   playPerfectSound,
   playRetryIntroSound,
   playStageNextSound,
@@ -238,9 +246,26 @@ function Quiz(): React.ReactElement {
   const retrySoundedRound = useRef<string | null>(null)
   // 已播放過答對／答錯音效的題目鍵，避免重複播放
   const soundedKey = useRef('')
-  // 錯題複習做完：交卷前先顯示結算畫面（第一輪全對是完美作答），按「查看結果」淡出後交卷
+  // 錯題複習／隨手練做完：交卷前先顯示結算畫面（第一輪全對是完美作答），
+  // 若本次掌握度有增加，按「繼續」由右向左滑入掌握度進度頁，最後再按「查看結果／退出」交卷
   const [finished, setFinished] = useState(false)
+  const [summaryPhase, setSummaryPhase] = useState<
+    'idle' | 'buildup' | 'climax' | 'settle' | 'ready'
+  >('idle')
+  const [finishStep, setFinishStep] = useState<'summary' | 'mastery'>('summary')
+  const [summaryExiting, setSummaryExiting] = useState(false)
+  const [masteryGain, setMasteryGain] = useState<MasteryGain | null>(null)
   const [leaving, setLeaving] = useState(false)
+  const [masteryPhase, setMasteryPhase] = useState<
+    'idle' | 'buildup' | 'climax' | 'settle' | 'ready'
+  >('idle')
+  const [masterySurging, setMasterySurging] = useState(false)
+  const [masteryDisplayMastered, setMasteryDisplayMastered] = useState(0)
+  const [masteryDisplayPercent, setMasteryDisplayPercent] = useState(0)
+  const [masteryPop, setMasteryPop] = useState(false)
+  const [masteryShimmer, setMasteryShimmer] = useState(false)
+  const [masteryFooterVisible, setMasteryFooterVisible] = useState(false)
+  const masterySoundedRef = useRef(false)
   // 即時回饋動畫狀態：進度條每次答對推進高光／脈動、雙槽左右換題、結果列退場、輪次退場前搖與分段雙色結算
   const [progressPulseSeq, setProgressPulseSeq] = useState(0)
   const [progressPulsing, setProgressPulsing] = useState(false)
@@ -380,7 +405,19 @@ function Quiz(): React.ReactElement {
     setPrepareFadingOut(false)
     setRetryIntroDone(null)
     setFinished(false)
+    setSummaryPhase('idle')
+    setFinishStep('summary')
+    setSummaryExiting(false)
+    setMasteryGain(null)
     setLeaving(false)
+    setMasteryPhase('idle')
+    setMasterySurging(false)
+    setMasteryDisplayMastered(0)
+    setMasteryDisplayPercent(0)
+    setMasteryPop(false)
+    setMasteryShimmer(false)
+    setMasteryFooterVisible(false)
+    masterySoundedRef.current = false
     setProgressPulseSeq(0)
     setProgressPulsing(false)
     setSlideSeq(0)
@@ -834,18 +871,176 @@ function Quiz(): React.ReactElement {
     return { first, retry, total, rate, perfect: first === total, message }
   })()
 
-  // 結算畫面登場後的分段雙色進度條推進與音效對拍（完美作答直接播蓄力綻放音）
+  // 進入結算畫面時算一次本次掌握度變化並鎖定，避免之後交卷寫入紀錄時重算閃爍
+  const enterFinished = (): void => {
+    if (instant && !debug && subject) {
+      const pending = buildHistoryRecord(quizState, new Date())
+      setMasteryGain(
+        pending ? computeMasteryGain(getAllHistory(), pending) : null,
+      )
+    } else {
+      setMasteryGain(null)
+    }
+    setFinished(true)
+  }
+
+  // 結算畫面按「繼續」：由右向左推進掌握度提升頁（與換題相同的左右平行滑動）
+  const handleShowMastery = (): void => {
+    if (finishStep === 'mastery' || !masteryGain) return
+    if (prefersReducedMotion()) {
+      setFinishStep('mastery')
+      return
+    }
+    setSummaryExiting(true)
+    setFinishStep('mastery')
+    const timer = setTimeout(() => {
+      setSummaryExiting(false)
+    }, 380)
+    transitionTimersRef.current.push(timer)
+  }
+
+  // 掌握度提升頁登場後的分級演出（提案 A・能量匯聚）：
+  // - small：由右向左到位停頓一拍後推出進度條與厚實和弦
+  // - milestone（10%/20%…）與 complete（100%）：滑入後於全螢幕中央蓄力躍升、釋放衝擊波與水印，
+  //   結束後所有過場特效消散、圖標平滑歸位，再浮現進度條明細與操作按鈕
+  useEffect(() => {
+    if (finishStep !== 'mastery' || !masteryGain || masterySoundedRef.current) {
+      return
+    }
+    masterySoundedRef.current = true
+
+    if (summaryRafRef.current !== null) {
+      cancelAnimationFrame(summaryRafRef.current)
+      summaryRafRef.current = null
+    }
+
+    if (prefersReducedMotion()) {
+      setMasteryPhase('ready')
+      setMasterySurging(true)
+      setMasteryDisplayMastered(masteryGain.after.mastered)
+      setMasteryDisplayPercent(masteryGain.afterPercent)
+      setMasteryPop(false)
+      setMasteryShimmer(false)
+      setMasteryFooterVisible(true)
+      playMasteryUpSound(masteryGain.tier)
+      return
+    }
+
+    const animateNumbers = (durationMs: number) => {
+      const fromMastered = masteryGain.before.mastered
+      const toMastered = masteryGain.after.mastered
+      const total = masteryGain.after.total
+      const start = performance.now()
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / durationMs)
+        const eased = 1 - Math.pow(1 - t, 3)
+        const current = Math.round(
+          fromMastered + (toMastered - fromMastered) * eased,
+        )
+        setMasteryDisplayMastered(current)
+        setMasteryDisplayPercent(
+          t >= 1
+            ? masteryGain.afterPercent
+            : masteryPercent({ mastered: current, total, modes: [] }),
+        )
+        if (t < 1) {
+          summaryRafRef.current = requestAnimationFrame(tick)
+        } else {
+          summaryRafRef.current = null
+        }
+      }
+      summaryRafRef.current = requestAnimationFrame(tick)
+    }
+
+    const schedule = (ms: number, fn: () => void) => {
+      const id = setTimeout(fn, ms)
+      transitionTimersRef.current.push(id)
+    }
+
+    setMasterySurging(false)
+    setMasteryDisplayMastered(masteryGain.before.mastered)
+    setMasteryDisplayPercent(masteryGain.beforePercent)
+    setMasteryPop(false)
+    setMasteryShimmer(false)
+    setMasteryFooterVisible(false)
+
+    if (masteryGain.tier === 'small') {
+      // 小幅提升（11→12%）：輕量全螢幕單波微躍（比大節點節奏更輕快、無巨幅水印）→ 平滑歸位再推出進度條
+      setMasteryPhase('buildup')
+      const startDelay = 380
+      schedule(startDelay, () => {
+        playMasteryUpSound('small')
+      })
+      schedule(startDelay + 260, () => {
+        setMasteryPhase('climax')
+      })
+      schedule(startDelay + 980, () => {
+        setMasteryPhase('settle')
+        setMasterySurging(true)
+        animateNumbers(580)
+      })
+      schedule(startDelay + 1580, () => {
+        setMasteryPhase('ready')
+        setMasteryPop(true)
+        setMasteryShimmer(true)
+        setMasteryFooterVisible(true)
+      })
+      return
+    }
+
+    // milestone（20%/30%…）或 complete（100%）：先等右向左滑入落地，再啟動全螢幕蓄力與高潮演出
+    setMasteryPhase('buildup')
+    const startDelay = 380
+
+    if (masteryGain.tier === 'milestone') {
+      schedule(startDelay, () => {
+        playMasteryUpSound('milestone')
+      })
+      schedule(startDelay + 600, () => {
+        setMasteryPhase('climax')
+      })
+      schedule(startDelay + 1750, () => {
+        // 特效收乾淨、圖標歸位至上方槽位並同步推進進度條
+        setMasteryPhase('settle')
+        setMasterySurging(true)
+        animateNumbers(540)
+      })
+      schedule(startDelay + 2320, () => {
+        setMasteryPhase('ready')
+        setMasteryPop(true)
+        setMasteryShimmer(true)
+        setMasteryFooterVisible(true)
+      })
+    } else {
+      // complete（100% 完全掌握）：更完整的蓄力與全螢幕終章綻放
+      schedule(startDelay, () => {
+        playMasteryUpSound('complete')
+      })
+      schedule(startDelay + 1040, () => {
+        setMasteryPhase('climax')
+      })
+      schedule(startDelay + 2480, () => {
+        setMasteryPhase('settle')
+        setMasterySurging(true)
+        animateNumbers(560)
+      })
+      schedule(startDelay + 3080, () => {
+        setMasteryPhase('ready')
+        setMasteryPop(true)
+        setMasteryShimmer(true)
+        setMasteryFooterVisible(true)
+      })
+    }
+  }, [finishStep, masteryGain])
+
+  // 結算畫面登場後的全螢幕翻面揭曉（提案 2）與分段雙色進度條推進
   useEffect(() => {
     if (!finished || finishedSoundedRef.current) return
     finishedSoundedRef.current = true
 
-    if (summary.perfect) {
-      playPerfectSound()
-      return
-    }
-
     const total = Math.max(summary.total, 1)
     if (prefersReducedMotion()) {
+      setSummaryPhase('ready')
       setSummaryFirstPct((summary.first / total) * 100)
       setSummaryRetryPct((summary.retry / total) * 100)
       setSummaryDisplayCount(summary.first + summary.retry)
@@ -853,10 +1048,20 @@ function Quiz(): React.ReactElement {
       setSummaryPopRetry(false)
       setSummaryShimmer(false)
       setSummaryFooterVisible(true)
-      playCompleteSound(summary.rate >= 0.7)
+      if (summary.perfect) {
+        playPerfectSound()
+      } else {
+        playCompleteSound(summary.rate >= 0.7)
+      }
       return
     }
 
+    const schedule = (ms: number, fn: () => void) => {
+      const id = setTimeout(fn, ms)
+      transitionTimersRef.current.push(id)
+    }
+
+    setSummaryPhase('buildup')
     setSummaryFirstPct(0)
     setSummaryRetryPct(0)
     setSummaryDisplayCount(0)
@@ -864,6 +1069,21 @@ function Quiz(): React.ReactElement {
     setSummaryPopRetry(false)
     setSummaryShimmer(false)
     setSummaryFooterVisible(false)
+
+    if (summary.perfect) {
+      playPerfectSound()
+      schedule(1380, () => {
+        setSummaryPhase('climax')
+      })
+      schedule(2350, () => {
+        setSummaryPhase('settle')
+      })
+      schedule(2880, () => {
+        setSummaryPhase('ready')
+        setSummaryFooterVisible(true)
+      })
+      return
+    }
 
     const animateCounter = (from: number, to: number, durationMs: number) => {
       if (from === to || durationMs <= 0) {
@@ -884,38 +1104,51 @@ function Quiz(): React.ReactElement {
       summaryRafRef.current = requestAnimationFrame(tick)
     }
 
-    let cursor = 200
+    // 提案 2：380ms 翻面定格＋完成音 → 1160ms 光帶收斂、獎章歸位 → 依序推進藍／橘進度條
+    schedule(380, () => {
+      setSummaryPhase('climax')
+      playCompleteSound(summary.rate >= 0.7)
+    })
+    schedule(1160, () => {
+      setSummaryPhase('settle')
+    })
+
+    let cursor = 1500
     if (summary.first > 0) {
-      const tFirst = setTimeout(() => {
+      schedule(cursor, () => {
         setSummaryFirstPct((summary.first / total) * 100)
         setSummaryPopFirst(true)
-        animateCounter(0, summary.first, 380)
+        animateCounter(0, summary.first, 360)
         playSummaryStepSound('first')
-      }, cursor)
-      transitionTimersRef.current.push(tFirst)
-      cursor += 460
+      })
+      cursor += 440
     }
 
     if (summary.retry > 0) {
-      const tRetry = setTimeout(() => {
+      schedule(cursor, () => {
         setSummaryRetryPct((summary.retry / total) * 100)
         setSummaryPopRetry(true)
-        animateCounter(summary.first, summary.first + summary.retry, 360)
+        animateCounter(summary.first, summary.first + summary.retry, 340)
         playSummaryStepSound('retry')
-      }, cursor)
-      transitionTimersRef.current.push(tRetry)
+      })
       cursor += 420
     }
 
-    const tDone = setTimeout(() => {
+    schedule(cursor, () => {
       if (summary.first + summary.retry === summary.total && summary.total > 0) {
         setSummaryShimmer(true)
       }
-      playCompleteSound(summary.rate >= 0.7)
+      setSummaryPhase('ready')
       setSummaryFooterVisible(true)
-    }, cursor)
-    transitionTimersRef.current.push(tDone)
-  }, [finished, summary.first, summary.perfect, summary.rate, summary.retry, summary.total])
+    })
+  }, [
+    finished,
+    summary.first,
+    summary.perfect,
+    summary.rate,
+    summary.retry,
+    summary.total,
+  ])
 
   // 按「繼續」：
   // - 本輪還有下一題：舊題往左滑出、新題從右滑入，同時底部結果列往下收起
@@ -962,7 +1195,7 @@ function Quiz(): React.ReactElement {
 
       if (willRetry || willFinish) {
         if (reduced) {
-          if (continueFeedback() === 'finish') setFinished(true)
+          if (continueFeedback() === 'finish') enterFinished()
           return
         }
         const fbSnap = snapshotFeedback()
@@ -972,7 +1205,7 @@ function Quiz(): React.ReactElement {
           setRoundTransition(null)
           setExitingFeedback(null)
           if (continueFeedback() === 'finish') {
-            setFinished(true)
+            enterFinished()
           }
         }, 380)
         transitionTimersRef.current.push(timer)
@@ -1010,7 +1243,7 @@ function Quiz(): React.ReactElement {
     }
 
     if (continueFeedback() === 'finish') {
-      setFinished(true)
+      enterFinished()
     }
   }
 
@@ -1050,7 +1283,7 @@ function Quiz(): React.ReactElement {
   const handleSkipListening = (): void => {
     cancelSpeech()
     if (skipListening() !== 'finish') return
-    setFinished(true)
+    enterFinished()
   }
   // 隨手練的結算畫面用藍色（Quiz.scss）
   const practiceClass = isPractice ? ' practice' : ''
@@ -1456,120 +1689,424 @@ function Quiz(): React.ReactElement {
                 {prepareStage ? prepareStage.hint : '正在準備題目'}
               </p>
             </div>
-          ) : subject && finished && summary.perfect ? (
-            //* 完美作答：第一輪就全部答對
+          ) : subject && finished ? (
+            //* 練習／複習結算流程：結果頁（完美作答或分段結算）→ 若掌握度增加，按「繼續」由右向左推進掌握度進度頁
             <>
-              {/* 彩帶疊在整個畫面上，從螢幕上緣外落下 */}
-              <div
-                className={`quiz-perfect-confetti${leaving ? ' leaving' : ''}`}
-                aria-hidden
-              >
-                {confetti.map((style, i) => (
-                  <span key={i} style={style} />
-                ))}
-              </div>
-              <div
-                className={`quiz-retry-intro quiz-perfect${practiceClass}${leaving ? ' leaving' : ''}`}
-                role="status"
-              >
-                <div className="quiz-retry-intro-emblem">
-                  <PerfectEmblem
-                    variant={isPractice ? 'practice' : 'review'}
-                    size={116}
-                  />
+              {/* 練習／複習完成與完美作答全螢幕過場特效層（提案 2：橫向焦點光帶＋完美作答水印與彩帶；settle 時完全消失） */}
+              {finishStep === 'summary' && (
+                <div
+                  className={`quiz-summary-fx phase-${summaryPhase}${practiceClass}${
+                    summary.perfect ? ' perfect' : ''
+                  }${
+                    summaryPhase === 'settle' ||
+                    summaryPhase === 'ready' ||
+                    leaving
+                      ? ' vanished'
+                      : ''
+                  }`}
+                  aria-hidden="true"
+                >
+                  <div className="quiz-summary-fx-ribbon" />
+                  {summary.perfect && (
+                    <div className="quiz-summary-fx-watermark">PERFECT</div>
+                  )}
+                  {summary.perfect && summaryPhase === 'climax' && (
+                    <div className="quiz-perfect-confetti">
+                      {confetti.map((style, i) => (
+                        <span
+                          key={i}
+                          style={{
+                            ...style,
+                            animationDelay: `${(i % 7) * 0.06}s`,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <p className="quiz-retry-intro-title">完美作答</p>
-                <p className="quiz-retry-intro-text">
-                  {summary.total} 題全部一次答對
-                </p>
-                <button
-                  className="quiz-retry-intro-btn"
-                  onClick={() => handleLeave()}
-                  autoFocus
+              )}
+
+              {/* 全螢幕過場特效層（提案 A：小幅為輕量單波、里程碑為雙波＋水印、100% 為三波＋翠綠轉場＋彩帶；settle 時完全消失） */}
+              {finishStep === 'mastery' && masteryGain && (
+                <div
+                  className={`quiz-mastery-fx tier-${masteryGain.tier} phase-${masteryPhase}${
+                    masteryGain.reachedComplete && masteryPhase !== 'buildup'
+                      ? ' complete'
+                      : ''
+                  }${
+                    masteryPhase === 'settle' ||
+                    masteryPhase === 'ready' ||
+                    leaving
+                      ? ' vanished'
+                      : ''
+                  }`}
+                  aria-hidden="true"
                 >
-                  查看結果
-                </button>
-                <button
-                  className="quiz-retry-intro-btn quiz-retry-intro-exit"
-                  onClick={() => handleLeave('/practice')}
-                >
-                  退出
-                </button>
+                  <div className="quiz-mastery-fx-glow" />
+                  <div className="quiz-mastery-fx-wave w1" />
+                  {masteryGain.tier !== 'small' && (
+                    <div className="quiz-mastery-fx-wave w2" />
+                  )}
+                  {masteryGain.reachedComplete && (
+                    <div className="quiz-mastery-fx-wave w3" />
+                  )}
+                  {masteryGain.milestonePercent !== undefined && (
+                    <div className="quiz-mastery-fx-watermark">
+                      {masteryGain.milestonePercent}%
+                    </div>
+                  )}
+                  {masteryGain.reachedComplete &&
+                    masteryPhase === 'climax' && (
+                      <div className="quiz-perfect-confetti">
+                        {confetti.map((style, i) => (
+                          <span
+                            key={i}
+                            style={{
+                              ...style,
+                              animationDelay: `${(i % 7) * 0.06}s`,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                </div>
+              )}
+
+              <div className="quiz-finish-stage">
+                {(finishStep === 'summary' || summaryExiting) && (() => {
+                  const summaryHeroCentered =
+                    summaryPhase === 'buildup' || summaryPhase === 'climax'
+                  const summaryBodyVisible =
+                    summaryPhase === 'settle' || summaryPhase === 'ready'
+
+                  return (
+                    <div
+                      key="summary"
+                      className={`quiz-finish-slot${
+                        summaryExiting ? ' exiting' : ''
+                      }`}
+                      aria-hidden={summaryExiting || undefined}
+                    >
+                      {summary.perfect ? (
+                        <div
+                          className={`quiz-retry-intro quiz-summary quiz-perfect phase-${summaryPhase}${practiceClass}${
+                            leaving ? ' leaving' : ''
+                          }`}
+                          role="status"
+                        >
+                          <div
+                            className={`quiz-retry-intro-emblem quiz-summary-hero${
+                              summaryHeroCentered ? ' centered' : ' docked'
+                            }`}
+                          >
+                            <div className="quiz-summary-hero-inner">
+                              <PerfectEmblem
+                                variant={isPractice ? 'practice' : 'review'}
+                                size={116}
+                              />
+                            </div>
+                          </div>
+                          <div
+                            className={`quiz-summary-body${
+                              summaryBodyVisible ? ' visible' : ''
+                            }`}
+                          >
+                            <p className="quiz-retry-intro-title">完美作答</p>
+                            <p className="quiz-retry-intro-text">
+                              {summary.total} 題全部一次答對
+                            </p>
+                          </div>
+                          <div
+                            className={`quiz-summary-actions${
+                              summaryFooterVisible ? ' visible' : ''
+                            }`}
+                          >
+                            {masteryGain ? (
+                              <button
+                                className="quiz-retry-intro-btn"
+                                onClick={handleShowMastery}
+                                disabled={summaryExiting}
+                              >
+                                繼續
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  className="quiz-retry-intro-btn"
+                                  onClick={() => handleLeave()}
+                                >
+                                  查看結果
+                                </button>
+                                <button
+                                  className="quiz-retry-intro-btn quiz-retry-intro-exit"
+                                  onClick={() => handleLeave('/practice')}
+                                >
+                                  退出
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <div
+                          className={`quiz-retry-intro quiz-summary phase-${summaryPhase}${practiceClass}${
+                            leaving ? ' leaving' : ''
+                          }`}
+                          role="status"
+                        >
+                          <div
+                            className={`quiz-retry-intro-emblem quiz-summary-hero${
+                              summaryHeroCentered ? ' centered' : ' docked'
+                            }`}
+                          >
+                            <div className="quiz-summary-hero-inner">
+                              <CompleteEmblem
+                                variant={isPractice ? 'practice' : 'review'}
+                                full={
+                                  summary.first + summary.retry ===
+                                  summary.total
+                                }
+                                size={104}
+                              />
+                            </div>
+                          </div>
+                          <div
+                            className={`quiz-summary-body${
+                              summaryBodyVisible ? ' visible' : ''
+                            }`}
+                          >
+                            <p className="quiz-retry-intro-title">
+                              {isPractice ? '練習完成' : '複習完成'}
+                            </p>
+                            <p className="quiz-summary-count">
+                              {summaryDisplayCount}
+                              <span> / {summary.total} 題</span>
+                            </p>
+                            <div className="quiz-summary-bar" aria-hidden>
+                              <div
+                                className="first"
+                                style={{ width: `${summaryFirstPct}%` }}
+                              />
+                              <div
+                                className="retry"
+                                style={{ width: `${summaryRetryPct}%` }}
+                              />
+                              {summaryShimmer && (
+                                <span className="complete-shimmer" />
+                              )}
+                            </div>
+                            <p className="quiz-retry-intro-text">
+                              第一次答對{' '}
+                              <b
+                                className={`first${
+                                  summaryPopFirst ? ' highlight-pop' : ''
+                                }`}
+                              >
+                                {summary.first}
+                              </b>{' '}
+                              題，再練答對{' '}
+                              <b
+                                className={`retry${
+                                  summaryPopRetry ? ' highlight-pop' : ''
+                                }`}
+                              >
+                                {summary.retry}
+                              </b>{' '}
+                              題
+                            </p>
+                            <p
+                              className={`quiz-summary-message${
+                                summaryFooterVisible ? ' visible' : ''
+                              }`}
+                            >
+                              {summary.message}
+                            </p>
+                          </div>
+                          <div
+                            className={`quiz-summary-actions${
+                              summaryFooterVisible ? ' visible' : ''
+                            }`}
+                          >
+                            {masteryGain ? (
+                              <button
+                                className="quiz-retry-intro-btn"
+                                onClick={handleShowMastery}
+                                disabled={summaryExiting}
+                              >
+                                繼續
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  className="quiz-retry-intro-btn"
+                                  onClick={() => handleLeave()}
+                                >
+                                  查看結果
+                                </button>
+                                <button
+                                  className="quiz-retry-intro-btn quiz-retry-intro-exit"
+                                  onClick={() => handleLeave('/practice')}
+                                >
+                                  退出
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
+
+                {finishStep === 'mastery' && masteryGain && (() => {
+                  const heroCentered =
+                    masteryPhase === 'buildup' || masteryPhase === 'climax'
+                  const bodyVisible =
+                    masteryPhase === 'settle' || masteryPhase === 'ready'
+                  const emblemComplete =
+                    masteryGain.reachedComplete && masteryPhase !== 'buildup'
+
+                  return (
+                    <div key="mastery" className="quiz-finish-slot entering">
+                      <div
+                        className={`quiz-retry-intro quiz-summary quiz-mastery tier-${masteryGain.tier} phase-${masteryPhase}${practiceClass}${
+                          emblemComplete ? ' complete' : ''
+                        }${leaving ? ' leaving' : ''}`}
+                        role="status"
+                      >
+                        <div
+                          className={`quiz-retry-intro-emblem quiz-mastery-hero${
+                            heroCentered ? ' centered' : ' docked'
+                          }`}
+                        >
+                          <div className="quiz-mastery-hero-inner">
+                            <MasteryEmblem
+                              beforeRatio={masteryGain.beforeRatio}
+                              afterRatio={masteryGain.afterRatio}
+                              surging={
+                                masterySurging || masteryPhase === 'climax'
+                              }
+                              complete={emblemComplete}
+                              size={104}
+                            />
+                          </div>
+                        </div>
+
+                        <div
+                          className={`quiz-mastery-body${
+                            bodyVisible ? ' visible' : ''
+                          }`}
+                        >
+                          <p className="quiz-mastery-subject">{subject.name}</p>
+                          <p className="quiz-retry-intro-title">
+                            {masteryGain.reachedComplete
+                              ? '完全掌握！'
+                              : masteryGain.tier === 'milestone'
+                                ? '里程碑達成'
+                                : '掌握度提升'}
+                          </p>
+                          <div className="quiz-mastery-headline">
+                            <span
+                              className={`quiz-mastery-percent${
+                                masteryDisplayPercent === 100 ? ' complete' : ''
+                              }`}
+                            >
+                              {masteryDisplayPercent}%
+                            </span>
+                            <span
+                              className={`quiz-mastery-delta${
+                                masteryPop ? ' pop' : ''
+                              }`}
+                            >
+                              +{masteryGain.gained}{' '}
+                              {masteryGain.isVocabulary ? '項' : '題'}
+                            </span>
+                          </div>
+                          <div
+                            className="quiz-mastery-bar"
+                            role="progressbar"
+                            aria-label="掌握度進度"
+                            aria-valuemin={0}
+                            aria-valuemax={masteryGain.after.total}
+                            aria-valuenow={masteryDisplayMastered}
+                          >
+                            <div
+                              className="base"
+                              style={{
+                                width: `${masteryGain.beforeRatio * 100}%`,
+                              }}
+                            />
+                            <div
+                              className={`gain${
+                                masterySurging ? ' surging' : ''
+                              }${
+                                masteryGain.beforeRatio > 0 ? ' has-base' : ''
+                              }`}
+                              style={{
+                                width: masterySurging
+                                  ? `${
+                                      (masteryGain.afterRatio -
+                                        masteryGain.beforeRatio) *
+                                      100
+                                    }%`
+                                  : '0%',
+                              }}
+                            />
+                            {masteryShimmer && (
+                              <span className="complete-shimmer" />
+                            )}
+                          </div>
+                          <p className="quiz-retry-intro-text">
+                            已掌握{' '}
+                            <b
+                              className={`mastery-count${
+                                masteryPop ? ' highlight-pop' : ''
+                              }`}
+                            >
+                              {masteryDisplayMastered}
+                            </b>{' '}
+                            / {masteryGain.after.total}{' '}
+                            {masteryGain.isVocabulary ? '項' : '題'}
+                          </p>
+                          <p
+                            className={`quiz-summary-message${
+                              masteryFooterVisible ? ' visible' : ''
+                            }`}
+                          >
+                            {masteryGain.reachedComplete
+                              ? '這個題庫的每一題都已經牢牢記住了'
+                              : masteryGain.afterPercent >= 80
+                                ? '已經掌握大部分內容，離全部拿下不遠了'
+                                : masteryGain.afterPercent >= 50
+                                  ? '進度過半，持續累積很快就能全部掌握'
+                                  : '每天累積一點，記住的題目越來越多'}
+                          </p>
+                        </div>
+
+                        <div
+                          className={`quiz-summary-actions${
+                            masteryFooterVisible ? ' visible' : ''
+                          }`}
+                        >
+                          <button
+                            className="quiz-retry-intro-btn"
+                            onClick={() => handleLeave()}
+                          >
+                            查看結果
+                          </button>
+                          <button
+                            className="quiz-retry-intro-btn quiz-retry-intro-exit"
+                            onClick={() => handleLeave('/practice')}
+                          >
+                            退出
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
             </>
-          ) : subject && finished ? (
-            //* 複習完成：藍色是第一次答對、橘色是再練答對（分段雙色進度條推進）
-            <div
-              className={`quiz-retry-intro quiz-summary${practiceClass}${leaving ? ' leaving' : ''}`}
-              role="status"
-            >
-              <div className="quiz-retry-intro-emblem">
-                <CompleteEmblem
-                  variant={isPractice ? 'practice' : 'review'}
-                  full={summary.first + summary.retry === summary.total}
-                  size={104}
-                />
-              </div>
-              <p className="quiz-retry-intro-title">
-                {isPractice ? '練習完成' : '複習完成'}
-              </p>
-              <p className="quiz-summary-count">
-                {summaryDisplayCount}
-                <span> / {summary.total} 題</span>
-              </p>
-              <div className="quiz-summary-bar" aria-hidden>
-                <div
-                  className="first"
-                  style={{ width: `${summaryFirstPct}%` }}
-                />
-                <div
-                  className="retry"
-                  style={{ width: `${summaryRetryPct}%` }}
-                />
-                {summaryShimmer && <span className="complete-shimmer" />}
-              </div>
-              <p className="quiz-retry-intro-text">
-                第一次答對{' '}
-                <b
-                  className={`first${summaryPopFirst ? ' highlight-pop' : ''}`}
-                >
-                  {summary.first}
-                </b>{' '}
-                題，再練答對{' '}
-                <b
-                  className={`retry${summaryPopRetry ? ' highlight-pop' : ''}`}
-                >
-                  {summary.retry}
-                </b>{' '}
-                題
-              </p>
-              <p
-                className={`quiz-summary-message${
-                  summaryFooterVisible ? ' visible' : ''
-                }`}
-              >
-                {summary.message}
-              </p>
-              <div
-                className={`quiz-summary-actions${
-                  summaryFooterVisible ? ' visible' : ''
-                }`}
-              >
-                <button
-                  className="quiz-retry-intro-btn"
-                  onClick={() => handleLeave()}
-                  autoFocus
-                >
-                  查看結果
-                </button>
-                <button
-                  className="quiz-retry-intro-btn quiz-retry-intro-exit"
-                  onClick={() => handleLeave('/practice')}
-                >
-                  退出
-                </button>
-              </div>
-            </div>
           ) : subject && showRetryIntro ? (
             //* 再練一次的過渡畫面
             <div

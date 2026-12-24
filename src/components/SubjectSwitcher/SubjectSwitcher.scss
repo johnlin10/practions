@@ -151,20 +151,3 @@
     flex-shrink: 0;
   }
 }
-
-.switcher-add-btn {
-  color: var(--text-white) !important;
-  background-color: var(--primary-color) !important;
-  border-color: var(--primary-dark-color) !important;
-  box-shadow: 0 3px 0 var(--primary-dark-color) !important;
-
-  &:not(:disabled):hover {
-    background-color: var(--primary-dark-color) !important;
-    border-color: var(--primary-darker-color) !important;
-    box-shadow: 0 3px 0 var(--primary-darker-color) !important;
-  }
-
-  &:not(:disabled):active {
-    box-shadow: 0 0 0 var(--primary-darker-color) !important;
-  }
-}

@@ -3,6 +3,7 @@ import { render } from '@testing-library/react'
 import {
   CompleteEmblem,
   FeedbackBadge,
+  MasteryEmblem,
   PerfectEmblem,
   PreparingEmblem,
   RetryEmblem,
@@ -54,5 +55,26 @@ describe('MotionGraphics（2D 向量動效系統）', () => {
     expect(container.querySelectorAll('.mg-perfect-charge-node')).toHaveLength(
       12,
     )
+  })
+
+  it('掌握度獎章依 surging 與 complete 切換狀態類別與圖示', () => {
+    const { container, rerender } = render(
+      <MasteryEmblem beforeRatio={0.2} afterRatio={0.35} surging={false} />,
+    )
+    expect(container.querySelector('.mg-mastery-emblem')).not.toBeNull()
+    expect(container.querySelector('.mg-mastery-emblem.surging')).toBeNull()
+    expect(container.querySelector('.mg-mastery-ring-progress')).toBeNull()
+
+    rerender(
+      <MasteryEmblem
+        beforeRatio={0.2}
+        afterRatio={1}
+        surging
+        complete
+      />,
+    )
+    expect(
+      container.querySelector('.mg-mastery-emblem.surging.complete'),
+    ).not.toBeNull()
   })
 })
