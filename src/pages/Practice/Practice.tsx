@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import './Practice.scss'
 
@@ -16,9 +16,10 @@ import {
   dueToday,
   useWrongQuestions,
 } from '@/data/wrongQuestions'
-import { useHistoryReady } from '@/data/historyStore'
+import { useHistoryReady, useHistoryStore } from '@/data/historyStore'
+import { useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
-import { buildPracticeFlow } from '@/data/practice'
+import { buildPracticeFlow, recommendPracticeMode } from '@/data/practice'
 import {
   useActiveSubject,
   useEnrollment,
@@ -75,6 +76,8 @@ function Practice(): React.ReactElement {
   const subject = useActiveSubject()
 
   const allWrongGroups = useWrongQuestions()
+  const history = useHistoryStore()
+  const masteryMap = useMastery()
   const ready = useHistoryReady()
   const { reviewLimit, practiceLimit, practiceSpelling } = useSettingsStore()
 
@@ -85,6 +88,28 @@ function Practice(): React.ReactElement {
 
   const [infoOpen, setInfoOpen] = useState<'practice' | 'review' | null>(null)
   const closeInfo = (): void => setInfoOpen(null)
+
+  const wrongGroups = useMemo(
+    () =>
+      subject
+        ? allWrongGroups.filter((g) => g.subject.id === subject.id)
+        : [],
+    [allWrongGroups, subject],
+  )
+  const dueGroup = useMemo(() => dueToday(wrongGroups)[0], [wrongGroups])
+  const recommendation = useMemo(
+    () =>
+      ready && subject
+        ? recommendPracticeMode({
+            subject,
+            history,
+            dueItems: dueGroup?.items ?? [],
+            reviewLimit,
+            mastery: masteryMap.get(subject.id),
+          })
+        : null,
+    [ready, subject, history, dueGroup, reviewLimit, masteryMap],
+  )
 
   if (!enrollmentReady) {
     return (
@@ -109,10 +134,6 @@ function Practice(): React.ReactElement {
     )
   }
 
-  // 僅顯示當前題庫的錯題與待複習項目
-  const wrongGroups = allWrongGroups.filter((g) => g.subject.id === subject.id)
-  const dueGroups = dueToday(wrongGroups)
-  const dueGroup = dueGroups[0]
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
   const locked = isSubjectLocked(subject)
 
@@ -159,7 +180,11 @@ function Practice(): React.ReactElement {
           ) : (
             <>
               {/* 隨手練 */}
-              <div className="practice-section">
+              <div
+                className={`practice-section${
+                  recommendation === 'practice' ? ' recommended' : ''
+                }`}
+              >
                 <div className="practice-section-title">
                   <span className="practice-icon material-symbols-rounded fill">
                     exercise
@@ -178,6 +203,9 @@ function Practice(): React.ReactElement {
                       info
                     </span>
                   </button>
+                  {recommendation === 'practice' && (
+                    <span className="practice-recommended-badge">建議</span>
+                  )}
                 </div>
                 <div className="practice-summary">
                   <p>
@@ -199,7 +227,11 @@ function Practice(): React.ReactElement {
               </div>
 
               {/* 錯題複習：當前題庫的待複習錯題 */}
-              <div className="practice-section review">
+              <div
+                className={`practice-section review${
+                  recommendation === 'review' ? ' recommended' : ''
+                }`}
+              >
                 <div className="practice-section-title">
                   <span className="practice-icon material-symbols-rounded fill">
                     replay
@@ -218,6 +250,9 @@ function Practice(): React.ReactElement {
                       info
                     </span>
                   </button>
+                  {recommendation === 'review' && (
+                    <span className="practice-recommended-badge">建議</span>
+                  )}
                   {dueGroup && (
                     <span className="practice-section-count">
                       <strong>{dueGroup.items.length}</strong> 題待複習

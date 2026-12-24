@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { buildPracticeFlow, defaultPracticeSubject } from '@/data/practice'
+import {
+  buildPracticeFlow,
+  defaultPracticeSubject,
+  recommendPracticeMode,
+} from '@/data/practice'
+import type { WrongItem } from '@/data/wrongQuestions'
 import { subjects } from '@/data/subjects'
 import { appSettingsSchema } from '@/schemas/settings'
 import type { HistoryRecord } from '@/types'
@@ -76,5 +81,160 @@ describe('appSettingsSchema 隨手練', () => {
     expect(appSettingsSchema.parse({ practiceLimit: 80 }).practiceLimit).toBe(
       20,
     )
+  })
+})
+
+describe('recommendPracticeMode', () => {
+  const subject = subjects.accounting
+  const now = new Date('2026-10-10T14:00:00')
+  const itemWithStreak = (count: number) =>
+    ({ streak: { count, day: '2026-10-08', at: 1 } }) as unknown as WrongItem
+
+  const makeHistory = (
+    date: string,
+    flowMode: 'standard' | 'practice' | 'review',
+    questionIds: string[],
+    correctCount = questionIds.length,
+  ) =>
+    ({
+      id: `${flowMode}-${date}`,
+      subject: {
+        id: subject.id,
+        name: subject.name,
+        baseQuestionType: subject.baseQuestionType,
+      },
+      recordType: 'standard',
+      flowMode,
+      date: new Date(date),
+      duration: 0,
+      results: {
+        totalQuestions: questionIds.length,
+        totalCorrect: correctCount,
+        overallCorrectRate: String(
+          Math.round((correctCount / Math.max(questionIds.length, 1)) * 100),
+        ),
+        questionResults: questionIds.map((id, i) => ({
+          questionId: id,
+          userAnswer: 0,
+          correctAnswer: 0,
+          isCorrect: i < correctCount,
+          isUnanswered: false,
+        })),
+      },
+    }) as unknown as HistoryRecord
+
+  it('無待複習錯題：未完全掌握時推薦隨手練，100% 掌握時不特別推薦', () => {
+    expect(
+      recommendPracticeMode({
+        subject,
+        history: [],
+        dueItems: [],
+        reviewLimit: 15,
+        now,
+      }),
+    ).toBe('practice')
+
+    expect(
+      recommendPracticeMode({
+        subject,
+        history: [],
+        dueItems: [],
+        reviewLimit: 15,
+        mastery: {
+          mastered: subject.questions.length,
+          total: subject.questions.length,
+          modes: [],
+        },
+        now,
+      }),
+    ).toBeNull()
+  })
+
+  it('錯題積壓很多時，前幾輪會持續穩定推薦錯題複習，今日複習達相當份量後才轉隨手練', () => {
+    const halfSeen = subject.questions
+      .slice(0, Math.floor(subject.questions.length * 0.5))
+      .map((q) => q.id)
+    const baseHistory = [makeHistory('2026-10-08T10:00:00', 'practice', halfSeen)]
+    const bigDue = Array.from({ length: 82 }, (_, i) =>
+      itemWithStreak(i < 20 ? 1 : 0),
+    )
+
+    // 還沒複習、複習 1 輪（15 題）、複習 2 輪（30 題）：都穩定推薦錯題複習
+    expect(
+      recommendPracticeMode({
+        subject,
+        history: baseHistory,
+        dueItems: bigDue,
+        reviewLimit: 15,
+        now,
+      }),
+    ).toBe('review')
+
+    const after1Round = [
+      ...baseHistory,
+      makeHistory('2026-10-10T10:00:00', 'review', halfSeen.slice(0, 15)),
+    ]
+    expect(
+      recommendPracticeMode({
+        subject,
+        history: after1Round,
+        dueItems: bigDue,
+        reviewLimit: 15,
+        now,
+      }),
+    ).toBe('review')
+
+    const after2Rounds = [
+      ...after1Round,
+      makeHistory('2026-10-10T11:00:00', 'review', halfSeen.slice(15, 30)),
+    ]
+    expect(
+      recommendPracticeMode({
+        subject,
+        history: after2Rounds,
+        dueItems: bigDue,
+        reviewLimit: 15,
+        now,
+      }),
+    ).toBe('review')
+
+    // 複習達 3 輪（45 題）後，今日複習迫切度衰減，自然轉推薦隨手練
+    const after3Rounds = [
+      ...after2Rounds,
+      makeHistory('2026-10-10T12:00:00', 'review', halfSeen.slice(30, 45)),
+    ]
+    expect(
+      recommendPracticeMode({
+        subject,
+        history: after3Rounds,
+        dueItems: bigDue,
+        reviewLimit: 15,
+        now,
+      }),
+    ).toBe('practice')
+  })
+
+  it('題庫絕大多數沒看過且只剩少數 3/7/14 天回顧題時，不硬綁在錯題複習', () => {
+    const fewSeen = subject.questions.slice(0, 15).map((q) => q.id)
+    const rec = recommendPracticeMode({
+      subject,
+      history: [makeHistory('2026-10-01T10:00:00', 'practice', fewSeen)],
+      dueItems: [itemWithStreak(2), itemWithStreak(3), itemWithStreak(2)],
+      reviewLimit: 15,
+      now,
+    })
+    expect(rec).toBe('practice')
+  })
+
+  it('剛做完低正確率的模擬測驗產生新錯題時，強烈推薦錯題複習', () => {
+    const seen = subject.questions.slice(0, 50).map((q) => q.id)
+    const rec = recommendPracticeMode({
+      subject,
+      history: [makeHistory('2026-10-10T13:00:00', 'standard', seen, 18)],
+      dueItems: Array.from({ length: 20 }, () => itemWithStreak(0)),
+      reviewLimit: 15,
+      now,
+    })
+    expect(rec).toBe('review')
   })
 })
