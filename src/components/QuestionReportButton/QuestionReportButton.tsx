@@ -1,6 +1,7 @@
 import React from 'react'
 import type { AnswerSnapshot } from '@/data/feedback'
 import { findSubject } from '@/data/subjects'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import { openFeedback } from '@/utils/feedbackModal'
 import './QuestionReportButton.scss'
 
@@ -14,14 +15,15 @@ interface QuestionReportButtonProps {
 
 /**
  * [component] QuestionReportButton
- * 題目旁的小旗子：打開回報彈窗，自動帶入題庫與題號。
+ * 題目旁的小旗子：打開回報彈窗，自動帶入題庫與題號。自訂題庫由使用者自行修改，不顯示。
  */
 function QuestionReportButton({
   subjectId,
   questionId,
   answer,
   className,
-}: QuestionReportButtonProps): React.ReactElement {
+}: QuestionReportButtonProps): React.ReactElement | null {
+  if (isCustomBankId(subjectId)) return null
   const name = findSubject(subjectId)?.name ?? subjectId
   return (
     <button

@@ -24,6 +24,7 @@ export const bankTitle = (subject: SubjectConfig): string =>
 // 只寫題庫的內容（題數、題型），不重複標題的題庫名稱
 export const bankDescription = (subject: SubjectConfig): string => {
   const count = subject.questions.length
+  if (count === 0) return '這個題庫目前沒有題目。'
   if (isVocabulary(subject)) return `共 ${count} 個單字，英中對照，附發音。`
   const types = [...new Set(subject.questions.map((q) => q.type))].map(
     (t) => QUESTION_TYPE_LABELS[t],

@@ -146,36 +146,11 @@ span.lock-time {
 .single-bank {
   min-height: 100dvh;
   background-color: var(--background-color);
-  padding: 48px 12px 48px 12px;
+  // 上方多讓出 14px 給邊線與把手（App.scss 的 $sheet-inset），以下固定與吸附的位置也是
+  padding: 62px 12px 48px 12px;
 
   @media (min-width: 800px) {
-    padding: 48px 24px;
-    padding-bottom: 176px;
-  }
-
-  // 關閉按鈕正下方就是顯示選項的按鈕，這裡拿掉外框、陰影與上抬，跟左上角的圓環一樣只留圖示
-  > .close-btn {
-    z-index: 2000;
-    position: fixed !important;
-    top: 9px;
-    right: 12px;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: none;
-    box-shadow: none;
-    translate: none;
-
-    &:not(:disabled):hover {
-      background-color: var(--background-color);
-      border: none;
-      box-shadow: none;
-    }
-
-    &:not(:disabled):active {
-      transform: scale(0.94);
-      box-shadow: none;
-    }
+    padding: 62px 24px 176px;
   }
 
   // 掌握度：左上角只有一個圓環（跟右上角的關閉按鈕一樣 40px），百分比在中間，點了彈出詳細比例
@@ -183,8 +158,8 @@ span.lock-time {
   > .mastery-btn {
     z-index: 2000;
     position: fixed;
-    // 關閉按鈕被全域樣式上抬 3px，圓環跟著放在 9px，兩者上下對齊
-    top: 9px;
+    // 與關閉按鈕（index.scss）上下對齊
+    top: calc(23px + var(--sheet-scroll, 0px));
     left: 12px;
     width: 40px;
     height: 40px;
@@ -246,9 +221,9 @@ span.lock-time {
       top: 0;
       color: var(--text-color);
       // 左右留出固定在角落的按鈕（12px + 40px），較長的標題換行，不會壓到按鈕
-      // 上方 12px＋固定行高 1.45（中英文標題同高）：吸附時第一行中心約 29px，
-      // 對齊左右固定在 top 9px、高 40px 的圓環與關閉按鈕
-      padding: 12px 48px 18px;
+      // 上方 26px＋固定行高 1.45（中英文標題同高）：吸附時第一行中心約 43px，
+      // 對齊左右固定在 top 23px、高 40px 的圓環與關閉按鈕
+      padding: 26px 48px 18px;
       line-height: 1.45;
       text-align: center;
       background-color: var(--background-color);
@@ -256,6 +231,31 @@ span.lock-time {
       > span.lock-time {
         margin-top: 12px;
       }
+    }
+
+    // 遮擋與觸控範圍延伸到螢幕左右邊緣（同 App.scss 的 h1::before），從標題兩側也能往下拉
+    > h2::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      inset: 0 auto 0 50%;
+      width: 100vw;
+      transform: translateX(-50%);
+      background-color: var(--background-color);
+    }
+
+    // 捲動後的單行名稱，平常藏起來（見下方 data-scrolled）
+    > h2::after {
+      content: attr(data-name);
+      position: absolute;
+      top: 26px;
+      left: 48px;
+      right: 48px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--text-color);
+      opacity: 0;
     }
 
     > .locked-message {
@@ -302,7 +302,7 @@ span.lock-time {
       align-items: flex-start;
       gap: 12px;
       position: sticky;
-      top: 60px;
+      top: 74px;
       width: 100%;
 
       // 漸層從搜尋框底部圓角開始的位置（往上 12px）起算，蓋住兩側圓角外露出的內容；
@@ -395,6 +395,43 @@ span.lock-time {
 
         p {
           margin: 0;
+        }
+
+        // 自訂題庫：右側是編輯題庫的文字按鈕
+        &.custom {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+          padding-right: 9px;
+
+          > p {
+            min-width: 0;
+            overflow-wrap: anywhere;
+          }
+
+          > button {
+            flex-shrink: 0;
+            padding: 0;
+            font-size: inherit;
+            font-weight: 600;
+            color: var(--practice-text-color);
+            background: none;
+            border: none;
+            box-shadow: none;
+            translate: none;
+
+            &:not(:disabled):hover,
+            &:not(:disabled):active {
+              background: none;
+              border: none;
+              box-shadow: none;
+            }
+
+            > .material-symbols-rounded {
+              font-size: 1.1rem;
+            }
+          }
         }
       }
 
@@ -610,6 +647,17 @@ span.lock-time {
   }
 }
 
+// 捲動後名稱只顯示一行，放不下以「…」省略：搜尋框固定吸附在第一行下方，第二行會被它蓋住。
+// 標題的高度不變，只裁掉第一行以下（26px＋一行＋18px），列表才不會跳動
+html[data-scrolled='true'] .single-bank div.single-bank-container > h2 {
+  color: transparent;
+  clip-path: inset(0 -100vw calc(100% - 44px - 1.45em));
+
+  &::after {
+    opacity: 1;
+  }
+}
+
 // 捲動後搜尋區下方浮現層級漸層（data-scrolled 由 App.tsx 標記，透明度同一般頁面標題）
 html[data-scrolled='true']
   .single-bank
@@ -644,6 +692,11 @@ html[data-scrolled='true']
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+  }
+
+  // 標題的遮擋會往下延伸，留間距才不會蓋住說明框的上緣；位置同練習頁（.practice-home）
+  .bank-not-ready {
+    margin-top: 24px;
   }
 
   .bank-inline-mastery {

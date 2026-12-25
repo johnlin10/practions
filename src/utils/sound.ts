@@ -379,7 +379,7 @@ const CTA_SELECTOR = [
 
 const FLAT_SELECTOR = [
   '.settings-list-group-item',
-  '.single-bank > .close-btn',
+  '.close-btn',
   '.single-bank > .mastery-btn',
   '.single-bank .masked',
   '.practice-adjust-btn',

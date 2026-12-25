@@ -178,13 +178,41 @@ $sheet-out: sheet-out 0.46s cubic-bezier(0.38, 0.06, 0.2, 1) forwards;
   animation: none;
 }
 
-// 開啟：新畫面（詳情頁）從底部滑入，蓋在靜止的列表上
+// 上一層的畫面：詳情頁蓋上來時縮小退到後面，關閉時再放大回來，看得出上下兩層。
+// 縮小後露出的四周與頁面背景同色
+$behind-scale: 0.93;
+
+html:is([data-nav='up'], [data-nav='down'])::view-transition {
+  background-color: var(--background-color);
+}
+
+html[data-nav='up']::view-transition-old(root) {
+  animation: behind-out 0.55s cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+html[data-nav='down']::view-transition-new(root) {
+  animation: behind-in 0.46s cubic-bezier(0.38, 0.06, 0.2, 1) both;
+}
+
+@keyframes behind-out {
+  to {
+    transform: scale($behind-scale);
+  }
+}
+
+@keyframes behind-in {
+  from {
+    transform: scale($behind-scale);
+  }
+}
+
+// 開啟：新畫面（詳情頁）從底部滑入，蓋在縮小的上一層上
 html[data-nav='up']::view-transition-new(root) {
   z-index: 1;
   animation: $sheet-in;
 }
 
-// 關閉：舊畫面（詳情頁）往下滑出，露出底下靜止的列表
+// 關閉：舊畫面（詳情頁）往下滑出，露出底下放大回來的上一層
 html[data-nav='down']::view-transition-old(root) {
   z-index: 1;
   animation: $sheet-out;
@@ -197,49 +225,100 @@ html:has(.my-subjects-page) {
   overscroll-behavior-y: none;
 }
 
-// 往下拉放開後關閉：拍下的畫面上方是拉下來時空出的背景，裁掉（留下 2px 邊線與圓角），露出底下的列表
+// 往下拉放開後關閉：拍下的畫面上方是拉下來時空出的背景，裁掉，露出底下的列表
 html.sheet-swipe-closing::view-transition-old(root) {
-  clip-path: inset(calc(var(--sheet-offset) - 2px) 0 0 0 round 14px 14px 0 0);
+  clip-path: inset(var(--sheet-offset) 0 0 0);
 }
 
-// 往下拉的時候，頁面上緣加一條邊線，看得出整頁被拉下來
-// 用 outline 才有完整的圓角邊線，左右兩邊在畫面外，看到的只有上緣
-.single-bank.swiping,
-.single-history.swiping,
-.my-subjects-page.swiping {
-  outline: 2px solid var(--border-color);
-}
-
-// 詳情頁上邊緣外側的柔和漸層：一條背景色、往上淡出的帶子，與詳情頁同步移動
-// fixed 在畫面上緣之外，平常看不到；自己命名（sheet-edge），轉場時疊在整頁畫面之上
+// 詳情頁的視窗外觀：上方兩角是圓角邊線，中間有可以往下拉的把手，打開後一直留在畫面頂端
+// ::before 是上緣外側的柔和漸層，一條背景色、往上淡出的帶子，平常在畫面外
+// 往下拉時固定的元素要加上捲動的距離（--sheet-scroll，見 useSwipeToClose）
+// ::after 是邊線與把手，左右兩邊的線在畫面外；標題的遮擋會蓋住捲到上面的內容，不會露在邊線外
+// 頁面上方的內容都往下讓出 $sheet-inset：關閉按鈕（index.scss）、題庫頁與紀錄頁的標題各自加上
 $sheet-edge: 120px;
+$sheet-radius: 28px;
+$sheet-inset: 14px;
 
-.single-bank,
+.my-subjects-page,
 .single-history,
-.my-subjects-page {
-  &::before {
+.single-bank:not(.embedded) {
+  // 往下拉時邊線跟著頁面，裁掉左右超出的部分
+  overflow-x: clip;
+
+  &::before,
+  &::after {
     content: '';
-    view-transition-name: sheet-edge;
     position: fixed;
-    top: -$sheet-edge;
+    pointer-events: none;
+  }
+
+  &::before {
+    top: calc(var(--sheet-scroll, 0px) - #{$sheet-edge});
     left: 0;
     right: 0;
     height: $sheet-edge;
     background: fade.fade-gradient(var(--background-color), to top);
-    pointer-events: none;
   }
 
-  // 往下拉時頁面有 transform，漸層會貼在頁面上緣外側，往上讓出邊線的 2px，不然會蓋住邊線
-  &.swiping::before {
-    top: calc(-#{$sheet-edge} - 2px);
+  &::after {
+    --handle: color-mix(
+      in srgb,
+      var(--text-color) 32%,
+      var(--background-color)
+    );
+    z-index: 102;
+    top: calc(6px + var(--sheet-scroll, 0px));
+    left: -2px;
+    right: -2px;
+    height: $sheet-radius;
+    border: 2px solid var(--border-color);
+    border-bottom: none;
+    border-radius: $sheet-radius $sheet-radius 0 0;
+  }
+
+  // 把手只在觸控裝置顯示，滑鼠不能往下拉
+  @media (pointer: coarse) {
+    &::after {
+      background:
+        radial-gradient(circle closest-side, var(--handle) 90%, transparent)
+          calc(50% - 16px) 6px / 5px 5px,
+        radial-gradient(circle closest-side, var(--handle) 90%, transparent)
+          calc(50% + 16px) 6px / 5px 5px,
+        linear-gradient(var(--handle), var(--handle)) 50% 6px / 32px 5px;
+      background-repeat: no-repeat;
+    }
   }
 }
 
-html[data-nav='up']::view-transition-new(sheet-edge):only-child {
+.my-subjects-page {
+  padding-top: calc(48px + #{$sheet-inset});
+
+  > .page-container > h1 {
+    top: calc(12px + #{$sheet-inset});
+
+    // 遮擋也要擋住觸控，從標題區往下拉時才不會碰到捲到底下、看不見的按鈕
+    &::before {
+      top: calc(-36px - #{$sheet-inset});
+      pointer-events: auto;
+    }
+  }
+}
+
+// 只有正在移動的詳情頁單獨擷取上緣的漸層（轉場時疊在整頁畫面之上）；上一層也是詳情頁時不擷取，跟著整頁縮放。
+// 開啟時移動的是新畫面、關閉時是舊畫面：data-nav-updated 在換成新畫面時加上（useSlideNavigate）
+html:is(
+    [data-nav='up'][data-nav-updated],
+    [data-nav='down']:not([data-nav-updated])
+  )
+  :is(.my-subjects-page, .single-history, .single-bank)::before {
+  view-transition-name: sheet-edge;
+}
+
+html[data-nav='up']::view-transition-new(sheet-edge) {
   animation: $sheet-in;
 }
 
-html[data-nav='down']::view-transition-old(sheet-edge):only-child {
+html[data-nav='down']::view-transition-old(sheet-edge) {
   animation: $sheet-out;
 }
 

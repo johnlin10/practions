@@ -589,10 +589,12 @@ export interface HistoryDerived<T> {
  * 紀錄變動後排到空閒時重算，重算完成前先沿用上次的結果，不擋換頁與畫面更新；
  * 開啟 App 後也先在空閒時算好，第一次打開頁面就不用等。
  * key：紀錄以外也會影響結果的條件（例如題庫的考試鎖定），變了一樣排到空閒時重算
+ * watch：訂閱這些條件的變動；沒有給的話，等下次讀取時才會發現變了
  */
 export function deriveFromHistory<T>(
   compute: (history: readonly HistoryRecord[]) => T,
   key: () => string = () => '',
+  watch?: (listener: () => void) => () => void,
 ): HistoryDerived<T> {
   let result:
     | { history: readonly HistoryRecord[]; key: string; value: T }
@@ -616,6 +618,7 @@ export function deriveFromHistory<T>(
     })
   }
   subscribe(schedule)
+  watch?.(schedule)
   schedule()
   return {
     subscribe: (listener) => {

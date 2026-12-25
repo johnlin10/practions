@@ -21,6 +21,8 @@ import {
   useEnrollment,
   useEnrollmentDataReady,
 } from '@/data/enrollmentStore'
+import { useCustomBankStatus } from '@/data/customBankStore'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import { showLegalNoticeOnce } from '@/pages/Legal/notice'
 import { useUpdatePrompt } from '@/utils/serviceWorker'
 import { enableUiSound } from '@/utils/sound'
@@ -43,6 +45,10 @@ function App(): React.ReactElement {
   const enrollmentReady = useEnrollmentDataReady()
   const enrollment = useEnrollment()
   const history = useHistoryStore()
+  // 用到自訂題庫時，等本機資料讀完再顯示頁面，避免還沒讀到就顯示「找不到題庫」
+  const customBanksLoading =
+    useCustomBankStatus() === 'loading' &&
+    [...enrollment.enrolled, ...pathname.split('/')].some(isCustomBankId)
   useUpdatePrompt()
 
   useEffect(() => {
@@ -98,7 +104,7 @@ function App(): React.ReactElement {
       {/* 進出第二層時，上層畫面左緣的柔和漸層（App.scss） */}
       <div className="push-edge" aria-hidden="true" />
       <main id="main-content" tabIndex={-1}>
-        <Outlet />
+        {customBanksLoading ? <div className="page" /> : <Outlet />}
       </main>
       <FeedbackModal />
       <Dialog />

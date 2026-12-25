@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS, PVQC_LIMITS } from '../../types/settings'
 
 // components
 import Stepper from '../../components/Stepper/Stepper'
+import BankNotReady from '../../components/BankNotReady/BankNotReady'
 import Switch from '../../components/Switch/Switch'
 import SegmentedControl from '../../components/SegmentedControl/SegmentedControl'
 import SubjectPicker from '../../components/SubjectPicker/SubjectPicker'
@@ -24,7 +25,7 @@ import { usePVQCSettings } from '../../hooks/useSettings'
 
 // data
 import { buildOfficialFlow } from '../../data/pvqc-official'
-import { subjects } from '../../data/subjects'
+import { findSubject, subjects } from '../../data/subjects'
 import { masteryPercent, useMastery } from '../../data/mastery'
 import { showAlert, showConfirm } from '../../utils/dialog'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
@@ -36,6 +37,7 @@ import {
   useEnrollmentReady,
 } from '@/data/enrollmentStore'
 import { isSubjectLocked } from '../Bank/utils/bankHelpers'
+import { isCustomBankId } from '@/schemas/custom-bank'
 
 // 可用於 PVQC 的題庫：所有單字題庫
 const PVQC_SUBJECTS = Object.values(subjects).filter(
@@ -79,7 +81,7 @@ function PVQCSetup({
       return
     }
     const enrolledPvqc = enrollment.enrolled.find(
-      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+      (id) => findSubject(id)?.baseQuestionType === 'vocabulary',
     )
     if (enrolledPvqc) {
       setActiveSubject(enrolledPvqc)
@@ -94,16 +96,27 @@ function PVQCSetup({
   ])
 
   const { pvqcSettings, updatePVQCSettings } = usePVQCSettings()
-  const questionCount = pvqcSettings.defaultQuestionCount
+  // 單字較少的自訂題庫，每個測驗最多就是全部單字
+  const custom = isCustomBankId(embeddedSubjectId ?? '')
+  const maxCount = Math.min(
+    PVQC_LIMITS.questionCount.max,
+    custom
+      ? (findSubject(embeddedSubjectId ?? '')?.questions.length ?? 0)
+      : Infinity,
+  )
+  const questionCount = Math.min(maxCount, pvqcSettings.defaultQuestionCount)
   const autoTime = pvqcSettings.autoTime
   // 自動建議開著時，時間跟著題數算；手動調時間就關掉自動建議
   const timePerStage = autoTime
     ? suggestPvqcMinutes(questionCount)
     : pvqcSettings.defaultTimePerStage
   const isDefault =
-    questionCount === DEFAULT_SETTINGS.pvqc.defaultQuestionCount &&
+    pvqcSettings.defaultQuestionCount ===
+      DEFAULT_SETTINGS.pvqc.defaultQuestionCount &&
     autoTime === DEFAULT_SETTINGS.pvqc.autoTime
-  const [setupMode, setSetupMode] = useState<SetupMode>('official')
+  // 自訂題庫沒有官方模擬（每階段 100 題、固定及格標準）
+  const [pickedMode, setSetupMode] = useState<SetupMode>('official')
+  const setupMode = custom ? 'custom' : pickedMode
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>(
     embeddedSubjectId ?? PVQC_SUBJECTS[0]?.id ?? '',
   )
@@ -128,7 +141,7 @@ function PVQCSetup({
       )
     }
     const hasEnrolledPvqc = enrollment.enrolled.some(
-      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+      (id) => findSubject(id)?.baseQuestionType === 'vocabulary',
     )
     if (!hasEnrolledPvqc) {
       return <Navigate to="/subjects?tab=catalog" replace />
@@ -156,7 +169,7 @@ function PVQCSetup({
    * @returns {void}
    */
   const startPVQC = async (): Promise<void> => {
-    const subject = subjects[subjectId]
+    const subject = findSubject(subjectId)
     if (!subject) return
     if (isSubjectLocked(subject)) {
       void showAlert('此科目目前處於鎖定狀態，無法進行測驗')
@@ -228,7 +241,7 @@ function PVQCSetup({
 
   // 官方模擬模式預覽資訊
   const officialPreview = buildOfficialFlow(includeSpelling)
-  const currentSubject = subjects[subjectId]
+  const currentSubject = findSubject(subjectId)
   const locked = currentSubject ? isSubjectLocked(currentSubject) : false
 
   const body = locked ? (
@@ -237,6 +250,8 @@ function PVQCSetup({
         這個題庫目前處於正式考試鎖定期間，暫時無法開始測驗。可點擊左上角的題庫名稱切換其他題庫。
       </p>
     </div>
+  ) : custom && currentSubject && !currentSubject.quizOpen ? (
+    <BankNotReady subject={currentSubject} />
   ) : (
     <>
       {!embeddedSubjectId && (
@@ -272,17 +287,19 @@ function PVQCSetup({
       )}
 
       {/* 模式切換 */}
-      <SegmentedControl
-        className="setup-mode-switch"
-        size="lg"
-        label="設定模式"
-        value={setupMode}
-        onChange={setSetupMode}
-        options={[
-          { value: 'official', label: '官方模擬', icon: 'verified' },
-          { value: 'custom', label: '自訂測驗', icon: 'tune' },
-        ]}
-      />
+      {!custom && (
+        <SegmentedControl
+          className="setup-mode-switch"
+          size="lg"
+          label="設定模式"
+          value={setupMode}
+          onChange={setSetupMode}
+          options={[
+            { value: 'official', label: '官方模擬', icon: 'verified' },
+            { value: 'custom', label: '自訂測驗', icon: 'tune' },
+          ]}
+        />
+      )}
 
       {setupMode === 'official' ? (
         <>
@@ -364,6 +381,8 @@ function PVQCSetup({
                     updatePVQCSettings({ defaultQuestionCount: v })
                   }
                   {...PVQC_LIMITS.questionCount}
+                  min={Math.min(PVQC_LIMITS.questionCount.min, maxCount)}
+                  max={maxCount}
                   unit="題"
                 />
               </div>

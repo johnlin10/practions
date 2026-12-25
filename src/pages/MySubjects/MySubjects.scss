@@ -1,11 +1,6 @@
 @use '../../styles/list-group';
 
 .my-subjects-page {
-  // 同紀錄詳情頁：關閉按鈕蓋在標題列上
-  > .close-btn {
-    z-index: 101;
-  }
-
   .my-subjects-switch {
     margin-top: 24px;
   }
@@ -206,42 +201,6 @@
 
     p {
       margin: 0;
-    }
-  }
-
-  .my-subjects-coming-soon {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border-radius: 12px;
-    border: 2px dashed var(--divider-color);
-    color: var(--text-muted-color);
-
-    .my-subjects-coming-soon-icon {
-      font-size: 22px;
-      flex-shrink: 0;
-      color: var(--text-muted-color);
-    }
-
-    .my-subjects-coming-soon-body {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-
-      strong {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: var(--foreground-800);
-      }
-
-      p {
-        margin: 0;
-        font-size: 0.82rem;
-        line-height: 1.5;
-        color: var(--text-muted-color);
-      }
     }
   }
 }

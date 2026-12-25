@@ -1,0 +1,605 @@
+@use '../../styles/fade';
+@use '../../styles/list-group';
+
+// 主要按鈕：同我的題庫的「加入」
+@mixin primary-button {
+  color: var(--text-white);
+  background-color: var(--primary-color);
+  border-color: var(--primary-dark-color);
+  box-shadow: 0 3px 0 var(--primary-dark-color);
+
+  &:not(:disabled):hover {
+    background-color: var(--primary-dark-color);
+    border-color: var(--primary-darker-color);
+    box-shadow: 0 3px 0 var(--primary-darker-color);
+  }
+
+  &:not(:disabled):active {
+    box-shadow: 0 0 0 var(--primary-darker-color);
+  }
+}
+
+// 平面按鈕：拿掉全域按鈕的外框、陰影與上抬
+@mixin flat-button {
+  background: none;
+  border: none;
+  box-shadow: none;
+  translate: none;
+
+  &:not(:disabled):hover,
+  &:not(:disabled):active {
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+// 這幾頁沒有底部導覽列，按鈕固定在畫面底部；內容不滿一頁時推到最下面
+.custom-bank-page {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+  border-radius: 0;
+
+  > .page-container {
+    border-radius: 0;
+
+    // 題庫名稱較長時，不要壓到右上角的關閉按鈕
+    > h1 {
+      padding-right: 40px;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // 沒有底部按鈕的分頁自己留白
+  > .page-container:last-child {
+    padding-bottom: calc(48px + env(safe-area-inset-bottom));
+  }
+}
+
+.custom-bank-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 20px;
+  border-radius: 0;
+
+  // 搜尋框與列表靠近一點
+  &.compact {
+    gap: 12px;
+  }
+}
+
+.custom-bank-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 0 9px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-muted-color);
+  border-radius: 0;
+
+  > .material-symbols-rounded {
+    font-size: 1rem;
+  }
+
+  &.warn {
+    color: var(--review-text-color);
+  }
+
+  > button {
+    @include flat-button;
+    padding: 0 4px;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--practice-text-color);
+  }
+}
+
+.custom-bank-page .custom-bank-status + .my-subjects-switch {
+  margin-top: 16px;
+}
+
+.custom-bank-note {
+  margin-top: -16px;
+  padding: 0 9px;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-muted-color);
+
+  .compact > & {
+    margin-top: 0;
+  }
+}
+
+.custom-bank-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 0;
+}
+
+.custom-bank-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 9px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground-800);
+  border-radius: 0;
+
+  > span {
+    font-size: 0.75rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted-color);
+  }
+}
+
+.custom-bank-error {
+  padding: 0 9px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--danger-text-color);
+}
+
+// 外觀同意見回饋的說明框。字級固定 16px 以上：iPhone 上小於 16px 的輸入框會讓整頁放大
+.custom-bank-input[type='text'],
+.custom-bank-textarea {
+  width: 100%;
+  padding: 0 12px;
+  font: inherit;
+  font-size: max(1rem, 16px);
+  color: var(--foreground-900);
+  background-color: var(--background-color);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+  outline: none;
+
+  &::placeholder {
+    color: var(--text-muted-color);
+    opacity: 1;
+  }
+
+  &:focus {
+    border-color: var(--primary-color);
+  }
+}
+
+.custom-bank-textarea {
+  display: block;
+  padding: 10px 12px;
+  line-height: 1.5;
+  resize: none;
+  // 支援的瀏覽器跟著內容長高，不支援的在框內捲動
+  field-sizing: content;
+  min-height: calc(3lh + 24px);
+  max-height: 50dvh;
+}
+
+.custom-bank-group {
+  @include list-group.titled-list;
+
+  &.has-title:first-child {
+    margin-top: calc(#{list-group.$title-space} - 8px);
+  }
+}
+
+.custom-bank-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  color: var(--foreground-900);
+  border-radius: 0;
+
+  // 外框 12px 扣掉 2px 邊框
+  &:first-of-type {
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+  }
+
+  &:last-child {
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  strong {
+    font-size: 0.96rem;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  &.danger strong {
+    color: var(--danger-text-color);
+  }
+}
+
+button.custom-bank-row {
+  @include flat-button;
+
+  &:not(:disabled):hover {
+    background-color: var(--fill-color);
+  }
+}
+
+// 分隔線要蓋過上面平面按鈕的 border: none
+.custom-bank-group > .custom-bank-row:not(:last-child),
+.custom-bank-group > .custom-bank-row:not(:last-child):not(:disabled):hover,
+.custom-bank-group > .custom-bank-row:not(:last-child):not(:disabled):active {
+  border-bottom: 2px solid var(--divider-color);
+}
+
+button.custom-bank-row:not(:disabled):active {
+  transform: none;
+}
+
+.custom-bank-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.custom-bank-text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+
+  &.word {
+    font-weight: 600;
+  }
+}
+
+.custom-bank-meta {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--foreground-600);
+  overflow-wrap: anywhere;
+
+  // 設定列右側目前的值：過長時截斷
+  &.value {
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.custom-bank-number {
+  align-self: flex-start;
+  min-width: 30px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted-color);
+}
+
+.custom-bank-icon {
+  flex-shrink: 0;
+  font-size: 1.35rem;
+  color: var(--text-muted-color);
+
+  &.on {
+    color: var(--primary-color);
+  }
+}
+
+.custom-bank-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 36px 20px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--text-muted-color);
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+}
+
+/* ------------------------------ 匯入 ------------------------------ */
+
+.custom-bank-textarea.paste {
+  min-height: 220px;
+  tab-size: 4;
+}
+
+// 選擇檔案
+.custom-bank-empty.file {
+  gap: 12px;
+  border-style: dashed;
+  border-color: var(--border-color);
+
+  > .material-symbols-rounded {
+    font-size: 2rem;
+  }
+
+  > button {
+    @include primary-button;
+    padding: 9px 20px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 12px;
+  }
+}
+
+// 新增、更新、待修正的數量
+.custom-bank-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 4px;
+    font-size: 0.8rem;
+    color: var(--text-muted-color);
+    border-radius: 0;
+
+    &:not(:last-child) {
+      border-right: 2px solid var(--divider-color);
+    }
+  }
+
+  strong {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground-900);
+  }
+
+  .warn strong {
+    color: var(--danger-text-color);
+  }
+}
+
+// 待修正的原因
+.custom-bank-reason {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--danger-text-color);
+  overflow-wrap: anywhere;
+}
+
+// 列表內的按鈕比列表小一級
+.custom-bank-row > .custom-bank-row-action {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+// 欄位說明
+.custom-bank-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 20px;
+  overflow-y: auto;
+
+  dt {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--foreground-900);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--foreground-600);
+  }
+}
+
+/* ------------------------------ 選項 ------------------------------ */
+
+// 選中的選項與選擇器往上抬 3px，留出空間才不會貼到標籤
+.custom-bank-options,
+.custom-bank-answer {
+  padding-top: 3px;
+  border-radius: 0;
+}
+
+.custom-bank-options {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.custom-bank-option {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+  color: var(--foreground-900);
+  background-color: var(--background-color);
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+
+  &:focus-within {
+    border-color: var(--primary-color);
+  }
+
+  // 正確答案：同題庫的正確選項
+  &.correct {
+    color: var(--correct-text-color);
+    background-color: var(--correct-background-color);
+    border-color: var(--correct-border-color);
+    box-shadow: 0 3px 0 var(--correct-border-color);
+    translate: 0 -3px;
+  }
+
+  > button {
+    @include flat-button;
+    flex-shrink: 0;
+    min-height: 46px;
+    color: inherit;
+
+    > .material-symbols-rounded {
+      font-size: 1.35rem;
+      color: var(--text-muted-color);
+    }
+  }
+
+  > .custom-bank-option-mark {
+    gap: 8px;
+    padding: 0 8px 0 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  > .custom-bank-option-remove {
+    width: 40px;
+    padding: 0;
+
+    > .material-symbols-rounded {
+      font-size: 1.2rem;
+    }
+  }
+
+  &.correct > .custom-bank-option-mark > .material-symbols-rounded {
+    color: inherit;
+  }
+
+  > input[type='text'],
+  > input[type='text']:focus {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+    padding: 0;
+    font: inherit;
+    font-size: max(1rem, 16px);
+    color: inherit;
+    background: none;
+    border: none;
+    border-radius: 0;
+  }
+}
+
+.custom-bank-option > button:not(:disabled):active,
+.custom-bank-add:not(:disabled):active {
+  transform: none;
+}
+
+.custom-bank-add {
+  @include flat-button;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 8px 9px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--practice-text-color);
+
+  > .material-symbols-rounded {
+    font-size: 1.2rem;
+  }
+}
+
+/* ------------------------------ 底部按鈕 ------------------------------ */
+
+.custom-bank-dock {
+  z-index: 100;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  max-width: 640px;
+  margin: auto auto 0;
+  padding: 24px 0 calc(16px + env(safe-area-inset-bottom));
+  border-radius: 0;
+
+  // 平塗到畫面左右邊緣，上緣往上淡出（同題庫頁底部的加入提示）
+  &::before {
+    content: '';
+    z-index: -1;
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 100vw;
+    transform: translateX(-50%);
+    background:
+      linear-gradient(var(--background-color), var(--background-color)) bottom /
+        100% calc(100% - 20px) no-repeat,
+      fade.fade-gradient(var(--background-color), to top) top / 100% 20px
+        no-repeat;
+    pointer-events: none;
+  }
+
+  > button {
+    flex: 1;
+    gap: 6px;
+    padding: 11px 12px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: 12px;
+
+    > .material-symbols-rounded {
+      font-size: 20px;
+    }
+
+    &.primary {
+      @include primary-button;
+    }
+  }
+}
+
+/* ------------------------------ 彈窗 ------------------------------ */
+
+// 彈窗裡的說明文字
+.custom-bank-form > p:not([class]) {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+// 修正一題的欄位較多，盡量用滿畫面高度
+.modal.custom-bank-fix {
+  max-height: 88dvh;
+
+  .my-subjects-switch {
+    margin-top: 0;
+  }
+}
+
+.custom-bank-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 12px 20px;
+  overflow-y: auto;
+}
+
+.modal-actions > button {
+  &.custom-bank-primary {
+    @include primary-button;
+  }
+
+  &.custom-bank-danger {
+    color: var(--danger-text-color);
+  }
+}

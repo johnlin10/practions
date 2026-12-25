@@ -11,12 +11,31 @@ rules_version = '2';
 //   - spelling: string（選填，長度 0..1000）- 報考 Spelling 選考的設定（JSON 字串）
 //   - enrollment: string（選填，長度 0..4000）- 使用者選課／報考科目設定（JSON 字串）
 //   - tourV4: bool（選填）- 是否看過 4.0 新功能導覽（換裝置不再出現）
+//   - customBanks: string（選填，長度 0..10000）- 自訂題庫的加入清單（JSON 字串）；
+//     不能放進 enrollment，v4.3.1 以前的版本會濾掉不認得的題庫再寫回來
 //
 // 集合：users/{uid}/records
 // 文件 ID：{recordId}
 // 欄位：
 //   - date: string（必填）- 測驗日期字串，供排序使用
 //   - data: string（必填）- 整筆測驗紀錄與引用快照的 JSON 字串
+//
+// 集合：users/{uid}/banks（自訂題庫的資訊，只有本人能讀寫）
+// 文件 ID：{bankId}（cb_ 加 12 碼小寫英數字）
+// 欄位（全部必填）：
+//   - kind: string - questions | vocabulary（建立後不能改）
+//   - name: string（1..30）、description: string（0..100）
+//   - version: int - 每次修改剛好加 1，兩台裝置同時修改時只有一個會成功
+//   - nextQuestionNumber: int - 下一個題號，只增不減
+//   - createdAt / updatedAt: int - 裝置時間（毫秒）
+//   - count: int（0..1000）- 題數
+//   - chunks: int（0..30）- 題目分成幾塊
+//
+// 集合：users/{uid}/banks/{bankId}/chunks（自訂題庫的題目）
+// 文件 ID：{n}（從 0 開始）
+// 欄位：
+//   - version: int - 必須與同一批次寫入的題庫資訊相同
+//   - data: string - 題目陣列的 JSON 字串
 //
 // 集合：reports（回報與建議）
 // 文件 ID：自動產生
@@ -63,12 +82,13 @@ service cloud.firestore {
     // Domain Validators（資料結構驗證，create 與 update 共用）
     // ===============================================================
 
-    // 驗證使用者個人檔案（users/{uid}）：暱稱、Spelling 選考設定、選課設定（JSON 字串）與是否看過 4.0 導覽，皆可省略
+    // 驗證使用者個人檔案（users/{uid}）：暱稱、Spelling 選考設定、選課設定（JSON 字串）是否看過 4.0 導覽與自訂題庫清單，皆可省略
     function isValidUserProfile(data) {
-      return data.keys().hasOnly(['nickname', 'spelling', 'enrollment', 'tourV4'])
+      return data.keys().hasOnly(['nickname', 'spelling', 'enrollment', 'tourV4', 'customBanks'])
         && (!('nickname' in data) || (data.nickname is string && data.nickname.size() <= 40))
         && (!('spelling' in data) || (data.spelling is string && data.spelling.size() <= 1000))
         && (!('enrollment' in data) || (data.enrollment is string && data.enrollment.size() <= 4000))
+        && (!('customBanks' in data) || (data.customBanks is string && data.customBanks.size() <= 10000))
         && (!('tourV4' in data) || data.tourV4 is bool);
     }
 
@@ -82,6 +102,30 @@ service cloud.firestore {
     // 驗證字串欄位長度
     function isShortString(value, max) {
       return value is string && value.size() <= max;
+    }
+
+    // 驗證自訂題庫的資訊（users/{uid}/banks/{bankId}）
+    function isValidBank(bankId, data) {
+      return bankId.matches('cb_[a-z0-9]{12}')
+        && hasExactFields(data, ['kind', 'name', 'description', 'version', 'nextQuestionNumber',
+          'createdAt', 'updatedAt', 'count', 'chunks'])
+        && data.kind in ['questions', 'vocabulary']
+        && isShortString(data.name, 30)
+        && data.name.size() >= 1
+        && isShortString(data.description, 100)
+        && data.version is int && data.version >= 1
+        && data.nextQuestionNumber is int && data.nextQuestionNumber >= 1
+        && data.createdAt is int
+        && data.updatedAt is int
+        && data.count is int && data.count >= 0 && data.count <= 1000
+        && data.chunks is int && data.chunks >= 0 && data.chunks <= 30;
+    }
+
+    // 修改自訂題庫：版本剛好加 1，題號不能倒退，種類不變
+    function isNextBankVersion(data, before) {
+      return data.version == before.version + 1
+        && data.nextQuestionNumber >= before.nextQuestionNumber
+        && data.kind == before.kind;
     }
 
     // 驗證新建立的回報（reports/{reportId}）：階段固定 new、沒有回覆、時間由伺服器決定
@@ -126,6 +170,30 @@ service cloud.firestore {
       match /records/{recordId} {
         allow read, delete: if isOwner(uid);
         allow create, update: if isOwner(uid) && isValidRecord(request.resource.data);
+      }
+
+      // 自訂題庫：只有本人能讀寫，管理員也不能讀
+      match /banks/{bankId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && isValidBank(bankId, request.resource.data);
+        allow update: if isOwner(uid)
+          && isValidBank(bankId, request.resource.data)
+          && isNextBankVersion(request.resource.data, resource.data);
+
+        // 題目：必須跟題庫資訊在同一批次寫入（版本相同，而且是這次才更新的版本）
+        match /chunks/{chunkId} {
+          function bankPath() {
+            return /databases/$(database)/documents/users/$(uid)/banks/$(bankId);
+          }
+          allow read, delete: if isOwner(uid);
+          allow create, update: if isOwner(uid)
+            && chunkId.matches('[0-9]{1,2}')
+            && hasExactFields(request.resource.data, ['version', 'data'])
+            && request.resource.data.data is string
+            && request.resource.data.version == getAfter(bankPath()).data.version
+            && (!exists(bankPath())
+              || get(bankPath()).data.version != request.resource.data.version);
+        }
       }
     }
 

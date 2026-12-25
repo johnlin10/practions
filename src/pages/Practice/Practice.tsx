@@ -7,6 +7,8 @@ import Stepper from '@/components/Stepper/Stepper'
 import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
 import RecentRecords from '@/pages/History/ui/RecentRecords'
 import Modal from '@/components/Modal/Modal'
+import BankNotReady from '@/components/BankNotReady/BankNotReady'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import Switch from '@/components/Switch/Switch'
 
 // data
@@ -91,9 +93,7 @@ function Practice(): React.ReactElement {
 
   const wrongGroups = useMemo(
     () =>
-      subject
-        ? allWrongGroups.filter((g) => g.subject.id === subject.id)
-        : [],
+      subject ? allWrongGroups.filter((g) => g.subject.id === subject.id) : [],
     [allWrongGroups, subject],
   )
   const dueGroup = useMemo(() => dueToday(wrongGroups)[0], [wrongGroups])
@@ -135,15 +135,24 @@ function Practice(): React.ReactElement {
   }
 
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
+  const dueKinds = countByKind(dueGroup?.items ?? [])
   const locked = isSubjectLocked(subject)
+
+  const practiceFlow = buildPracticeFlow(
+    subject,
+    practiceLimit,
+    practiceSpelling,
+  )
+  // 題目較少的自訂題庫，實際題數會比設定的少
+  const practiceCount = practiceFlow.stages.reduce(
+    (sum, stage) =>
+      sum + Math.min(stage.questionCount, subject.questions.length),
+    0,
+  )
 
   const start = (): void => {
     if (locked) return
-    const customFlowConfig = buildPracticeFlow(
-      subject,
-      practiceLimit,
-      practiceSpelling,
-    )
+    const customFlowConfig = practiceFlow
     prepareQuizAudio(subject, customFlowConfig)
     slideTo(`/quiz/${subject.id}`, 'jump', {
       state: { customFlowConfig },
@@ -177,6 +186,8 @@ function Practice(): React.ReactElement {
                 」。可點擊左上角的題庫名稱切換其他題庫。
               </p>
             </div>
+          ) : isCustomBankId(subject.id) && !subject.quizOpen ? (
+            <BankNotReady subject={subject} />
           ) : (
             <>
               {/* 隨手練 */}
@@ -209,7 +220,7 @@ function Practice(): React.ReactElement {
                 </div>
                 <div className="practice-summary">
                   <p>
-                    {practiceLimit} 題
+                    {practiceCount} 題
                     {isVocabulary &&
                       (practiceSpelling ? '・含 Spelling' : '・不含 Spelling')}
                   </p>
@@ -261,15 +272,19 @@ function Practice(): React.ReactElement {
                 </div>
                 {!ready ? null : dueGroup ? (
                   <>
-                    <div className="practice-summary">
-                      <p>
-                        {[
-                          ...countByKind(dueGroup.items).map(
-                            ([label, n]) => `${label} ${n}`,
-                          ),
-                          `每次最多 ${reviewLimit} 題`,
-                        ].join('・')}
+                    {/* 只有一種題型時，題數就是標題旁的總數，不重複顯示 */}
+                    {dueKinds.length > 1 && (
+                      <p className="practice-kinds">
+                        {dueKinds.map(([label, n], index) => (
+                          <span key={label}>
+                            {label} {n}
+                            {index < dueKinds.length - 1 && '・'}
+                          </span>
+                        ))}
                       </p>
+                    )}
+                    <div className="practice-summary">
+                      <p>每次最多 {reviewLimit} 題</p>
                       <button
                         className="practice-adjust-btn"
                         onClick={() => setSettingsOpen('review')}

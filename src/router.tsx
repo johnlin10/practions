@@ -18,6 +18,10 @@ import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
 import Onboarding from './pages/Onboarding/Onboarding'
 import MySubjects from './pages/MySubjects/MySubjects'
+import CreateBank from './pages/CustomBank/CreateBank'
+import EditBank from './pages/CustomBank/EditBank'
+import EditQuestion from './pages/CustomBank/EditQuestion'
+import ImportBank from './pages/CustomBank/ImportBank'
 import Guide from './pages/Guide/Guide'
 import Install from './pages/Install/Install'
 import Learning from './pages/Learning/Learning'
@@ -59,6 +63,18 @@ export const router = createBrowserRouter(
         { path: '/', element: <Home /> },
         { path: '/onboarding', element: <Onboarding /> },
         { path: '/subjects', element: <MySubjects /> },
+        { path: '/subjects/new', element: <CreateBank /> },
+        { path: '/subjects/:bankId', element: <EditBank /> },
+        { path: '/subjects/:bankId/import', element: <ImportBank /> },
+        // key：從新增切換到編輯時重新開始，不沿用正在輸入的內容
+        {
+          path: '/subjects/:bankId/new',
+          element: <EditQuestion key="new" />,
+        },
+        {
+          path: '/subjects/:bankId/:questionId',
+          element: <EditQuestion key="edit" />,
+        },
         { path: '/quiz', element: <Quiz /> },
         { path: '/quiz/:subjectId', element: <Quiz /> },
         ...legacyRedirects('/quiz'),

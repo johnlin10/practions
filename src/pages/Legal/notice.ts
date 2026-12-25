@@ -26,7 +26,7 @@ export function showLegalNoticeOnce(): void {
   const markSeen = () => write(LEGAL_SEEN_KEY, LEGAL_UPDATED)
   if (!returning) return markSeen()
   void showAlert(
-    '隱私權政策補充了登入後會保存的練習設定，包括加入的題庫與 Spelling 選考設定。\n\n繼續使用 Practions 即表示您同意更新後的內容，完整條文可以在「設定」頁查看。',
+    '隱私權政策補充了自訂題庫的保存方式：登入後，您建立的題庫會保存到帳號，只有您本人能讀取與修改。\n\n繼續使用 Practions 即表示您同意更新後的內容，完整條文可以在「設定」頁查看。',
     { title: '服務條款與隱私權政策已更新', confirmText: '我知道了' },
   ).then(markSeen)
 }

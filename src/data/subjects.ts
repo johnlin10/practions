@@ -21218,9 +21218,22 @@ export const LEGACY_SUBJECTS: Record<string, { id: string; offset: number }> = {
   },
 }
 
-/** 依科目 ID 找題庫，舊 ID 會對應到目前的科目。 */
+// 自訂題庫，由 customBankStore 讀取本機資料後放進來。
+// 不放進 subjects：只列官方題庫的地方（題庫目錄、新手引導、給搜尋引擎的頁面）直接用 subjects
+let customSubjects: Record<string, SubjectConfig> = {}
+
+export function setCustomSubjects(next: Record<string, SubjectConfig>): void {
+  customSubjects = next
+}
+
+export const getCustomSubjects = (): SubjectConfig[] =>
+  Object.values(customSubjects)
+
+/** 依科目 ID 找題庫，包含自訂題庫；舊 ID 會對應到目前的科目。 */
 export function findSubject(id: string): SubjectConfig | undefined {
-  return subjects[id] ?? subjects[LEGACY_SUBJECTS[id]?.id]
+  return (
+    subjects[id] ?? customSubjects[id] ?? subjects[LEGACY_SUBJECTS[id]?.id]
+  )
 }
 
 /** 舊科目的題號換成目前題庫的題號；不是舊科目就原樣回傳。 */

@@ -8,6 +8,7 @@
 import { initializeApp } from 'firebase/app'
 import {
   GoogleAuthProvider,
+  connectAuthEmulator,
   deleteUser,
   getAuth,
   getRedirectResult,
@@ -20,6 +21,7 @@ import {
 import {
   clearIndexedDbPersistence,
   collection,
+  connectFirestoreEmulator,
   deleteDoc,
   doc,
   getDoc,
@@ -57,9 +59,26 @@ import {
   attachEnrollmentCloud,
   clearEnrollment,
   detachEnrollmentCloud,
+  receiveCustomEnrollment,
   receiveEnrollment,
 } from './enrollmentStore'
+import { bankRemote, removeAllBanks, watchBanks } from './cloudBanks'
+import { clearCustomBanks } from './customBankStore'
+import {
+  attachBankCloud,
+  detachBankCloud,
+  failCloudBanks,
+  receiveCloudBanks,
+} from './customBankSync'
+import {
+  checkConnection,
+  isOnline,
+  onConnectionChange,
+} from '@/utils/connection'
 import { detachTourCloud, receiveTourSeen } from './tourStore'
+
+// 本機測試：VITE_FIREBASE_EMULATOR=1 時改連 Firebase 模擬器，不會碰到正式資料
+const emulated = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR
 
 const app = initializeApp({
   apiKey: 'AIzaSyBomeNW605CZk-RN7LSQ7krjNfPUXaiLGo',
@@ -69,7 +88,7 @@ const app = initializeApp({
     location.hostname === 'localhost'
       ? 'practions-22f27.firebaseapp.com'
       : location.host,
-  projectId: 'practions-22f27',
+  projectId: emulated ? 'demo-practions' : 'practions-22f27',
   appId: '1:980630113104:web:f9c23048e14dc032b9ba55',
 })
 const auth = getAuth(app)
@@ -79,11 +98,17 @@ const db = initializeFirestore(app, {
   }),
 })
 
+if (emulated) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9099')
+  connectFirestoreEmulator(db, '127.0.0.1', 8080)
+}
+
 // 單次批次上限 500 筆；刪除只有 id，以筆數分批（寫入由 historyStore 依大小分好批）
 const BATCH_SIZE = 100
 
 let unsubscribe: Unsubscribe | null = null
 let unsubscribeProfile: Unsubscribe | null = null
+let unsubscribeBanks: Unsubscribe | null = null
 let started = false
 // 正在整頁導向登入：Firebase 啟動時回報的「未登入」不能清掉導向前寫入的旗標
 let redirecting = false
@@ -94,7 +119,7 @@ let lastMeta = { fromCache: true, hasPendingWrites: false }
 function updateSync(): void {
   if (!unsubscribe) return
   const { fromCache, hasPendingWrites } = lastMeta
-  if (!navigator.onLine) patchAuthState({ sync: 'offline' })
+  if (!isOnline()) patchAuthState({ sync: 'offline' })
   // 還沒跟伺服器確認過（剛開啟、正在重新連線）或有紀錄在上傳
   else if (fromCache || hasPendingWrites) patchAuthState({ sync: 'syncing' })
   else patchAuthState({ sync: 'synced' })
@@ -140,6 +165,17 @@ async function syncLocal(): Promise<void> {
   }
 }
 
+/** 停止監聽雲端資料。 */
+function stopWatching(): void {
+  unsubscribe?.()
+  unsubscribe = null
+  unsubscribeProfile?.()
+  unsubscribeProfile = null
+  unsubscribeBanks?.()
+  unsubscribeBanks = null
+  detachBankCloud()
+}
+
 /** 開始監聽登入狀態（可重複呼叫）。 */
 export function start(): void {
   if (started) return
@@ -151,14 +187,15 @@ export function start(): void {
   })
 
   // 網路斷線或恢復時 Firestore 不一定立刻通知，自己再更新一次
-  window.addEventListener('online', updateSync)
-  window.addEventListener('offline', updateSync)
+  onConnectionChange(updateSync)
+  for (const event of ['online', 'offline'])
+    window.addEventListener(event, () => {
+      updateSync()
+      if (auth.currentUser) void checkConnection()
+    })
 
   onAuthStateChanged(auth, (user) => {
-    unsubscribe?.()
-    unsubscribe = null
-    unsubscribeProfile?.()
-    unsubscribeProfile = null
+    stopWatching()
 
     if (!user) {
       if (!redirecting) remove(STORAGE_KEYS.SIGNED_IN)
@@ -206,6 +243,14 @@ export function start(): void {
             (error) => console.warn('[cloud] 儲存題庫清單失敗：', error),
           )
         })
+        // 離線且沒有快取：還不知道帳號裡有什麼，等連線後再合併，避免蓋掉雲端的清單
+        if (!data && snapshot.metadata.fromCache) return
+        // 自訂題庫的清單另外存一欄，舊版才不會把不認得的題庫濾掉
+        receiveCustomEnrollment(data?.customBanks, (customBanks) => {
+          setDoc(profileDoc(user.uid), { customBanks }, { merge: true }).catch(
+            (error) => console.warn('[cloud] 儲存自訂題庫清單失敗：', error),
+          )
+        })
       },
       (error) => {
         // 讀取失敗（例如規則尚未部署）時不影響測驗紀錄同步，維持 Google 顯示名稱
@@ -215,6 +260,14 @@ export function start(): void {
       },
     )
 
+    attachBankCloud(bankRemote(db, user.uid))
+    unsubscribeBanks = watchBanks(
+      db,
+      user.uid,
+      receiveCloudBanks,
+      failCloudBanks,
+    )
+
     let first = true
     unsubscribe = onSnapshot(
       query(recordsOf(user.uid), orderBy('date')),
@@ -222,6 +275,9 @@ export function start(): void {
       { includeMetadataChanges: true },
       (snapshot) => {
         receiveCloud(snapshot.docs.map((d) => d.get('data') as string))
+        // 原本連著、現在變成快取資料：可能斷線了，實際確認一次
+        if (snapshot.metadata.fromCache && !lastMeta.fromCache)
+          void checkConnection()
         lastMeta = snapshot.metadata
         updateSync()
         if (first) {
@@ -457,13 +513,11 @@ export async function getNicknames(
 export async function signOut(): Promise<void> {
   // 尚未上傳的紀錄會隨快取一起清掉，先確認都送出了
   await flushPendingWrites('還有紀錄尚未上傳到雲端，請連上網路後再登出')
-  unsubscribe?.()
-  unsubscribe = null
-  unsubscribeProfile?.()
-  unsubscribeProfile = null
+  stopWatching()
   await firebaseSignOut(auth)
   clearSpelling()
   clearEnrollment()
+  await clearCustomBanks()
   await resetAndReload()
 }
 
@@ -512,16 +566,18 @@ export async function deleteAccount(): Promise<boolean> {
     await flushPendingWrites('還有紀錄尚未上傳，請確認網路連線後再試一次')
     const snapshot = await getDocsFromServer(recordsOf(user.uid))
     await sinkFor(user.uid).remove(snapshot.docs.map((d) => d.id))
+    // 自訂題庫：先停止同步，否則會把刪除當成其他裝置的修改
+    unsubscribeBanks?.()
+    unsubscribeBanks = null
+    detachBankCloud()
+    await removeAllBanks(db, user.uid)
     // 回報也一併刪除
     const reports = await getDocsFromServer(
       query(collection(db, 'reports'), where('uid', '==', user.uid)),
     )
     await Promise.all(reports.docs.map((d) => deleteDoc(d.ref)))
     await deleteDoc(profileDoc(user.uid)).catch(() => {})
-    unsubscribe?.()
-    unsubscribe = null
-    unsubscribeProfile?.()
-    unsubscribeProfile = null
+    stopWatching()
     await deleteUser(user)
   } catch (error) {
     console.error('[cloud] 刪除帳號失敗：', error)
@@ -533,6 +589,7 @@ export async function deleteAccount(): Promise<boolean> {
   remove(STORAGE_KEYS.SIGNED_IN)
   clearSpelling()
   clearEnrollment()
+  await clearCustomBanks()
   await resetAndReload()
   return true
 }

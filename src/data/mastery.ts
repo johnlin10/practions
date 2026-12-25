@@ -13,6 +13,10 @@ import type { SubjectConfig } from '@/types/quiz-flows'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
 import {
+  getCustomBankRevision,
+  subscribeCustomBanks,
+} from '@/data/customBankStore'
+import {
   countsSpelling,
   getSpellingPrefs,
   subscribeSpelling,
@@ -139,10 +143,11 @@ export function collectMastery(
   return result
 }
 
-// 紀錄或報考 Spelling 的設定變動後在空閒時重算，不擋換頁（deriveFromHistory）
+// 紀錄、報考 Spelling 的設定或自訂題庫變動後在空閒時重算，不擋換頁（deriveFromHistory）
 const mastery = deriveFromHistory(
   (history) => collectMastery(history),
-  () => JSON.stringify(getSpellingPrefs()),
+  () => `${JSON.stringify(getSpellingPrefs())}|${getCustomBankRevision()}`,
+  subscribeCustomBanks,
 )
 
 // 設定變動時通知畫面重新讀取（讀取時發現過期就排到空閒時重算）

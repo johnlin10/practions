@@ -1,5 +1,6 @@
 import { SubjectConfig } from '../../../types/quiz-flows'
-import { QuestionTypeId } from '../../../types/questions'
+import { Question, QuestionTypeId } from '../../../types/questions'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import type {
   BankGroup,
   BankMask,
@@ -192,3 +193,29 @@ export const CHOICE_VIEW_OPTIONS: { value: BankOptions; label: string }[] = [
   { value: 'all', label: '全部選項' },
   { value: 'answer', label: '只看正確答案' },
 ]
+
+/** 題目是否符合搜尋關鍵字（沒有關鍵字時都符合）；# 開頭為搜尋題號。 */
+export const matchesSearch = (
+  question: Question,
+  searchTerm: string,
+): boolean => {
+  if (!searchTerm) return true
+  if (searchTerm.startsWith('#')) return question.id === searchTerm.slice(1)
+
+  const term = searchTerm.toLowerCase()
+  const texts =
+    question.type === 'vocabulary'
+      ? [question.english, question.chinese]
+      : 'options' in question
+        ? [question.question, ...question.options]
+        : [question.question]
+  return texts.some((text) => text.toLowerCase().includes(term))
+}
+
+/** 題庫的題數，自訂的單字題庫以「個單字」計算。 */
+export const countLabel = (subject: SubjectConfig): string =>
+  `${subject.questions.length} ${
+    isCustomBankId(subject.id) && subject.baseQuestionType === 'vocabulary'
+      ? '個單字'
+      : '題'
+  }`

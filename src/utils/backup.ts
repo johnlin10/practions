@@ -1,5 +1,5 @@
 /**
- * 測驗紀錄備份檔的匯出與匯入（設定頁與轉移教學頁共用）
+ * 測驗紀錄備份檔的匯出與匯入（設定頁與轉移教學頁共用），以及儲存檔案到裝置的共用函式
  */
 import {
   exportHistory,
@@ -15,15 +15,10 @@ const isIOS =
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 /**
- * 匯出備份檔。iOS 用分享選單（主畫面 App 無法直接下載檔案，
+ * 把檔案交給使用者儲存。iOS 用分享選單（主畫面 App 無法直接下載檔案，
  * 使用者在選單點「儲存到檔案」），其他裝置直接下載。
  */
-export async function downloadBackup(): Promise<void> {
-  const file = new File(
-    [exportHistory()],
-    `practions-history-${new Date().toLocaleDateString('sv')}.json`,
-    { type: 'application/json' },
-  )
+export async function saveFile(file: File): Promise<void> {
   if (isIOS && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] })
@@ -40,6 +35,17 @@ export async function downloadBackup(): Promise<void> {
   link.download = file.name
   link.click()
   URL.revokeObjectURL(url)
+}
+
+/** 匯出備份檔。 */
+export function downloadBackup(): Promise<void> {
+  return saveFile(
+    new File(
+      [exportHistory()],
+      `practions-history-${new Date().toLocaleDateString('sv')}.json`,
+      { type: 'application/json' },
+    ),
+  )
 }
 
 /** 匯入使用者選擇的備份檔，以彈窗顯示結果。 */

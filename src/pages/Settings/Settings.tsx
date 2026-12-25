@@ -5,6 +5,7 @@ import { useQuizHistory } from '@/hooks/useQuizHistory'
 import { downloadBackup, importBackup } from '@/utils/backup'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import { deleteAccount, signOut, useAuth } from '@/data/authStore'
+import { flushBankSync } from '@/data/customBankSync'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import { applyUpdate, useNewVersion } from '@/utils/serviceWorker'
 import { GUIDE_PATH } from '@/pages/Guide/meta'
@@ -163,13 +164,29 @@ function Settings(): React.ReactElement {
 
   const handleSignOut = async (): Promise<void> => {
     if (authBusy) return
-    const ok = await showConfirm('測驗紀錄會保留在雲端，下次登入即可看到。', {
-      title: '確定要退出登錄嗎？',
-      confirmText: '退出登錄',
-    })
+    const ok = await showConfirm(
+      '測驗紀錄與自訂題庫會保留在帳號，下次登入即可看到。',
+      {
+        title: '確定要退出登錄嗎？',
+        confirmText: '退出登錄',
+      },
+    )
     if (!ok) return
     setAuthBusy(true)
     try {
+      // 登出會清除這台裝置上的自訂題庫，還沒存進帳號的先提醒
+      const unsynced = await flushBankSync(auth.uid)
+      if (unsynced.length > 0) {
+        const names = unsynced.map((bank) => `「${bank.name}」`).join('、')
+        const leave = await showConfirm(
+          `${names}有修改尚未保存到帳號。現在登出，這些修改將會遺失。`,
+          { title: '還有修改尚未同步', confirmText: '仍要登出', danger: true },
+        )
+        if (!leave) {
+          setAuthBusy(false)
+          return
+        }
+      }
       await signOut()
     } catch (error) {
       void showAlert((error as Error).message)
@@ -180,9 +197,9 @@ function Settings(): React.ReactElement {
   const handleDeleteAccount = async (): Promise<void> => {
     if (authBusy) return
     const ok = await showConfirm(
-      `您在 Practions 的帳號與所有雲端測驗紀錄${
+      `您在 Practions 的帳號、所有雲端測驗紀錄${
         hasHistory ? `（${history.length} 筆）` : ''
-      }都會永久刪除，這台裝置上的紀錄也會一併清除，且無法復原。\n\n需要保留紀錄的話，請先匯出測驗紀錄。`,
+      }與自訂題庫都會永久刪除，這台裝置上的資料也會一併清除，且無法復原。\n\n如需保留，請先匯出測驗紀錄與自訂題庫。`,
       {
         title: '確定要刪除帳號嗎？',
         confirmText: '刪除帳號',

@@ -21,6 +21,10 @@ import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { currentQuestionId, findSubject, subjects } from '@/data/subjects'
 import { deriveFromHistory } from '@/data/historyStore'
+import {
+  getCustomBankRevision,
+  subscribeCustomBanks,
+} from '@/data/customBankStore'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
 
 // 在幾個不同的日子答對後移出（也是掌握度的「已掌握」門檻）
@@ -201,7 +205,7 @@ export interface AnsweredEvent {
 
 /**
  * 依時間順序列出所有紀錄（含複習與「再練一次」）的每一筆作答。
- * 沒作答、題庫已不存在的科目略過。錯題與掌握度都從這裡算。
+ * 沒作答、題庫已不存在的科目、題庫裡已刪除的題目略過。錯題、掌握度與分析都從這裡算。
  */
 export function* answeredInOrder(
   history: readonly HistoryRecord[],
@@ -209,9 +213,15 @@ export function* answeredInOrder(
   const chronological = [...history].sort(
     (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
   )
+  const questionIds = new Map<SubjectConfig, Set<string>>()
   for (const record of chronological) {
     const subject = findSubject(record.subject.id)
     if (!subject) continue
+    let ids = questionIds.get(subject)
+    if (!ids) {
+      ids = new Set(subject.questions.map((q) => q.id))
+      questionIds.set(subject, ids)
+    }
     const date = new Date(record.date)
     for (const { mode, results } of allSectionsOf(record)) {
       for (const result of results) {
@@ -220,9 +230,14 @@ export function* answeredInOrder(
           result.userAnswer === undefined ||
           result.userAnswer === null
         if (unanswered || !result.questionId) continue
+        const questionId = currentQuestionId(
+          record.subject.id,
+          result.questionId,
+        )
+        if (!ids.has(questionId)) continue
         yield {
           subject,
-          questionId: currentQuestionId(record.subject.id, result.questionId),
+          questionId,
           mode,
           isCorrect: result.isCorrect,
           date,
@@ -454,12 +469,17 @@ export function buildReviewFlow(
 }
 
 // 紀錄變動後在空閒時重算，不擋換頁（deriveFromHistory）。
-// 鎖定中的題庫不列入錯題，鎖定會隨時間變，所以目前鎖住哪些題庫變了也要重算
-const wrongQuestions = deriveFromHistory(collectWrongQuestions, () =>
-  Object.values(subjects)
-    .filter(isSubjectLocked)
-    .map((subject) => subject.id)
-    .join(),
+// 鎖定中的題庫不列入錯題，鎖定會隨時間變，所以目前鎖住哪些題庫變了也要重算；自訂題庫修改後也是
+const wrongQuestions = deriveFromHistory(
+  collectWrongQuestions,
+  () =>
+    [
+      ...Object.values(subjects)
+        .filter(isSubjectLocked)
+        .map((subject) => subject.id),
+      getCustomBankRevision(),
+    ].join(),
+  subscribeCustomBanks,
 )
 
 /** 目前的錯題（紀錄變動時自動重新計算）。 */

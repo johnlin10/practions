@@ -69,6 +69,10 @@ describe('buildQuizFlow', () => {
   })
 
   it('題數上限不超過題庫題數', () => {
+    // 題目不足最少題數的自訂題庫：全部題目
+    expect(maxQuizCount({ ...erp, questions: erp.questions.slice(0, 3) })).toBe(
+      3,
+    )
     expect(maxQuizCount(erp)).toBe(100)
     expect(maxQuizCount(accounting)).toBe(
       Math.min(100, Math.floor(accounting.questions.length / 5) * 5),

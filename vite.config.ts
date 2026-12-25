@@ -337,7 +337,12 @@ function readChangelog(): ChangelogEntry[] {
         .trim(),
     })
   }
-  return entries
+  // 最新一則是 Beta（Beta 站）時列出全部；正式站只列出正式版
+  const isBeta = ({ version }: ChangelogEntry): boolean =>
+    /Alpha|Beta/.test(version)
+  return entries.length > 0 && isBeta(entries[0])
+    ? entries
+    : entries.filter((entry) => !isBeta(entry))
 }
 
 // PostCSS 節點只用到這幾個欄位（postcss 是 Vite 的相依套件，專案沒有直接安裝，不引用它的型別）
