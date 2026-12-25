@@ -4,7 +4,8 @@
  */
 import type { HistoryRecord } from '@/types'
 import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
-import { QUIZ_MODES } from '@/types/quiz-modes'
+import { isCustomBankId } from '@/schemas/custom-bank'
+import { stageLabel } from '@/types/quiz-modes'
 import { findSubject, getCustomSubjects, subjects } from '@/data/subjects'
 import {
   masteryPercent,
@@ -66,7 +67,6 @@ export function buildPracticeFlow(
     (mode) => includeSpelling || mode !== 'pvqc_write',
   )
   const stages = modes.map((mode, i) => {
-    const { name, description } = QUIZ_MODES[mode]
     return {
       stageId: modes.length > 1 ? `practice-${mode}` : 'main',
       mode,
@@ -74,10 +74,7 @@ export function buildPracticeFlow(
       questionCount:
         Math.floor(count / modes.length) + (i < count % modes.length ? 1 : 0),
       timeLimit: 0,
-      label:
-        mode === 'standard'
-          ? undefined
-          : `${name.replace('PVQC ', '')}（${description}）`,
+      label: stageLabel(mode, isCustomBankId(subject.id)),
     }
   })
   return {

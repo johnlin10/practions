@@ -7,6 +7,7 @@ import { updateSettings } from '@/data/settingsStore'
 import { subjects } from '@/data/subjects'
 import { QUIZ_MODES } from '@/types/quiz-modes'
 import type { SubjectConfig } from '@/types/quiz-flows'
+import { buildWordQuizFlow } from '@/utils/quiz-plan'
 import { answerKey, retryStageId } from '@/utils/answer-key'
 import { generateDetailedResults } from '@/utils/detailed-results'
 import { isShuffledOrder } from '@/utils/option-order'
@@ -178,5 +179,45 @@ describe('optionOrders（隨機排列選項與再練一次重洗）', () => {
       isShuffledOrder(round1Order) ? round1Order : undefined,
     )
     expect(q2Result?.optionOrder).toBeUndefined()
+  })
+})
+
+describe('自訂單字題庫的混合測驗', () => {
+  it('每個單字只考一次；作答、上一題、跳題後都切到那一題的題型', () => {
+    const subject = subjects.pvqc_ai
+    const { result } = renderHook(() => useQuiz(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QuizProvider>{children}</QuizProvider>
+      ),
+    })
+    act(() =>
+      result.current.startQuiz({
+        ...subject,
+        flowConfig: buildWordQuizFlow(subject, 20, 10),
+      }),
+    )
+    const inSync = () => {
+      const { currentStage, sequenceStages, currentQuestionIndex } =
+        result.current.quizState
+      expect(currentStage.stageId).toBe(
+        sequenceStages![currentQuestionIndex].stageId,
+      )
+    }
+    const ids = result.current.quizState.currentQuestions.map((q) => q.id)
+    expect(ids).toHaveLength(20)
+    expect(new Set(ids).size).toBe(20)
+    expect(result.current.hasNextStage()).toBe(false)
+    inSync()
+    ids.forEach((id, i) => {
+      act(() => result.current.handleNext(i))
+      inSync()
+      act(() => result.current.submitAnswer(id, '?'))
+      inSync()
+    })
+    act(() => result.current.handlePrev())
+    inSync()
+    const state = result.current.quizState
+    expect(Object.keys(state.answers)).toHaveLength(20)
+    expect(generateDetailedResults(state).totalQuestions).toBe(20)
   })
 })

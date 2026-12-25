@@ -14,11 +14,19 @@ import type {
   DetailedQuestionResult,
   HistoryRecord,
   RetryResult,
+  WordResult,
 } from '@/types'
+import { WORD_KINDS } from '@/types'
 import type { Question } from '@/types/questions'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
 import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
-import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
+import {
+  QUIZ_MODES,
+  modeName,
+  stageLabel,
+  type QuizModeId,
+} from '@/types/quiz-modes'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import { currentQuestionId, findSubject, subjects } from '@/data/subjects'
 import { deriveFromHistory } from '@/data/historyStore'
 import {
@@ -169,6 +177,20 @@ export function retryCorrectKeys(record: HistoryRecord): Set<string> {
   )
 }
 
+/** 單字練習的逐字結果；其他紀錄為空陣列。格式不對的項目略過（理由同 retryResultsOf）。 */
+export function wordResultsOf(record: HistoryRecord): WordResult[] {
+  const list: unknown = record.results?.words
+  if (!Array.isArray(list)) return []
+  return list.filter(
+    (word): word is WordResult =>
+      typeof word?.questionId === 'string' &&
+      typeof word.english === 'string' &&
+      typeof word.chinese === 'string' &&
+      WORD_KINDS.includes(word.kind) &&
+      typeof word.isCorrect === 'boolean',
+  )
+}
+
 /**
  * 錯題複習、隨手練紀錄的結算：一次答對、再練答對、還要加強各幾題。
  * 其他紀錄回傳 null。
@@ -178,6 +200,15 @@ export function reviewSummary(
 ): { first: number; retry: number; remaining: number; total: number } | null {
   if (record.flowMode !== 'review' && record.flowMode !== 'practice')
     return null
+  const words = wordResultsOf(record)
+  if (words.length) {
+    const first = words.filter((word) => word.isCorrect).length
+    const retry = words.filter(
+      (word) => !word.isCorrect && word.retryCorrect,
+    ).length
+    const total = words.length
+    return { first, retry, remaining: total - first - retry, total }
+  }
   const retried = retryCorrectKeys(record)
   let first = 0
   let retry = 0
@@ -413,13 +444,16 @@ function pickItems(items: readonly WrongItem[], limit: number): WrongItem[] {
 }
 
 /** 各題型的錯題數，依題型順序：標準題庫為單選／多選／是非，PVQC 為測驗一：寫等。 */
-export function countByKind(items: readonly WrongItem[]): [string, number][] {
+export function countByKind(
+  items: readonly WrongItem[],
+  custom = false,
+): [string, number][] {
   const counts = new Map<string, number>()
   for (const item of [...items].sort((a, b) => kindOrder(a) - kindOrder(b))) {
     const label =
       item.mode === 'standard'
         ? QUESTION_TYPE_LABELS[item.question.type].replace('題', '')
-        : QUIZ_MODES[item.mode].name.replace('PVQC ', '')
+        : modeName(item.mode, custom)
     counts.set(label, (counts.get(label) ?? 0) + 1)
   }
   return [...counts]
@@ -442,17 +476,13 @@ export function buildReviewFlow(
     const questionIds = items
       .filter((item) => item.mode === mode)
       .map((item) => item.question.id)
-    const { name, description } = QUIZ_MODES[mode]
     return {
       stageId: modes.length > 1 ? `review-${mode}` : 'main',
       mode,
       questionCount: questionIds.length,
       timeLimit: 0,
       questionIds,
-      label:
-        mode === 'standard'
-          ? undefined
-          : `${name.replace('PVQC ', '')}（${description}）`,
+      label: stageLabel(mode, isCustomBankId(group.subject.id)),
     }
   })
   return {

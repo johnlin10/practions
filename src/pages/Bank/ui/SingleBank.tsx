@@ -435,7 +435,7 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                   <MasteryPercent percent={masteryPercent(mastery)} />
                 </strong>
                 {mastery.modes.length === 1 &&
-                  `已掌握 ${mastery.mastered} / ${mastery.total} 題`}
+                  `已掌握 ${mastery.mastered} / ${mastery.total} ${isVocabulary ? '個單字' : '題'}`}
               </p>
               <MasteryBar percent={masteryPercent(mastery)} />
               {mastery.modes.length > 1 && (

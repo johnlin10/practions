@@ -21,6 +21,17 @@ import {
 import { useHistoryReady, useHistoryStore } from '@/data/historyStore'
 import { useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
+import {
+  WORD_STAGES,
+  chooseWords,
+  collectWordStates,
+  countStages,
+  usesWordPractice,
+  wordsOf,
+} from '@/data/wordPractice'
+import { primeSpeech } from '@/utils/tts'
+import { unlockSound } from '@/utils/sound'
+import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import { buildPracticeFlow, recommendPracticeMode } from '@/data/practice'
 import {
   useActiveSubject,
@@ -28,7 +39,12 @@ import {
   useEnrollmentReady,
 } from '@/data/enrollmentStore'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
-import { PRACTICE_LIMITS, REVIEW_LIMITS } from '@/types/settings'
+import {
+  PRACTICE_LIMITS,
+  REVIEW_LIMITS,
+  WORD_LIMITS,
+  WORD_NEW_LIMITS,
+} from '@/types/settings'
 import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { LEARNING_PATH } from '@/pages/Learning/meta'
@@ -48,6 +64,25 @@ const PRACTICE_INFO: [string, string][] = [
   [
     '可調整題數',
     '按「調整」可以設定每次的題數；單字題庫還能選擇是否包含 Spelling（看中拼英）。',
+  ],
+]
+
+const WORD_INFO: [string, string][] = [
+  [
+    '依序練習辨識、重組與拼寫',
+    '先認得單字的意思與發音，再用字母拼出單字，最後自己拼寫。每個階段答對 2 次，就進入下一階段。',
+  ],
+  [
+    '混合多種題型',
+    '每輪混合配對、選擇、聽力、字母填空與拼寫，題型依每個單字的階段安排。答錯的單字會在最後再練一次。',
+  ],
+  [
+    '在兩個不同日子拼寫正確，才算已掌握',
+    '已掌握的單字會在 3 天、7 天與 14 天後再次確認；答錯時回到拼寫階段。',
+  ],
+  [
+    '可調整每次單字數',
+    '按「調整」可以設定每次的單字數，以及最多加入幾個新單字。',
   ],
 ]
 
@@ -81,7 +116,13 @@ function Practice(): React.ReactElement {
   const history = useHistoryStore()
   const masteryMap = useMastery()
   const ready = useHistoryReady()
-  const { reviewLimit, practiceLimit, practiceSpelling } = useSettingsStore()
+  const {
+    reviewLimit,
+    practiceLimit,
+    practiceSpelling,
+    wordLimit,
+    wordNewLimit,
+  } = useSettingsStore()
 
   const [settingsOpen, setSettingsOpen] = useState<
     'practice' | 'review' | null
@@ -99,7 +140,7 @@ function Practice(): React.ReactElement {
   const dueGroup = useMemo(() => dueToday(wrongGroups)[0], [wrongGroups])
   const recommendation = useMemo(
     () =>
-      ready && subject
+      ready && subject && !usesWordPractice(subject)
         ? recommendPracticeMode({
             subject,
             history,
@@ -110,6 +151,19 @@ function Practice(): React.ReactElement {
         : null,
     [ready, subject, history, dueGroup, reviewLimit, masteryMap],
   )
+
+  // 自訂單字題庫：以單字練習取代隨手練
+  const wordPlan = useMemo(() => {
+    if (!subject || !usesWordPractice(subject)) return null
+    const words = wordsOf(subject)
+    const states = collectWordStates(history, subject.id)
+    const { review, fresh } = chooseWords(words, states, {
+      limit: wordLimit,
+      newLimit: wordNewLimit,
+    })
+    const stages = countStages(words, states)
+    return { stages, review: review.length, fresh: fresh.length }
+  }, [subject, history, wordLimit, wordNewLimit])
 
   if (!enrollmentReady) {
     return (
@@ -135,7 +189,7 @@ function Practice(): React.ReactElement {
   }
 
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
-  const dueKinds = countByKind(dueGroup?.items ?? [])
+  const dueKinds = countByKind(dueGroup?.items ?? [], !!wordPlan)
   const locked = isSubjectLocked(subject)
 
   const practiceFlow = buildPracticeFlow(
@@ -158,6 +212,36 @@ function Practice(): React.ReactElement {
       state: { customFlowConfig },
     })
   }
+
+  const startWords = (): void => {
+    // 要在點擊當下解鎖，手機才能自動播放發音與音效
+    primeSpeech()
+    unlockSound()
+    slideTo(`/practice/words/${subject.id}`, 'jump')
+  }
+
+  const infoContent: Record<
+    'practice' | 'review',
+    { title: string; lead: string; items: [string, string][] }
+  > = {
+    practice: wordPlan
+      ? {
+          title: '單字練習',
+          lead: '從認得到拼得出來，依每個單字的進度安排題目。',
+          items: WORD_INFO,
+        }
+      : {
+          title: '隨手練',
+          lead: '利用零碎時間練習，優先練還沒掌握的題目。',
+          items: PRACTICE_INFO,
+        },
+    review: {
+      title: '錯題複習',
+      lead: '每天複習測驗和隨手練答錯的題目，直到真正記住。',
+      items: REVIEW_INFO,
+    },
+  }
+  const info = infoContent[infoOpen ?? 'practice']
 
   return (
     <div className="page">
@@ -198,14 +282,14 @@ function Practice(): React.ReactElement {
               >
                 <div className="practice-section-title">
                   <span className="practice-icon material-symbols-rounded fill">
-                    exercise
+                    {wordPlan ? 'school' : 'exercise'}
                   </span>
-                  <span>隨手練</span>
+                  <span>{wordPlan ? '單字練習' : '隨手練'}</span>
                   <button
                     type="button"
                     className="practice-info-btn"
                     onClick={() => setInfoOpen('practice')}
-                    aria-label="了解隨手練"
+                    aria-label={wordPlan ? '了解單字練習' : '了解隨手練'}
                   >
                     <span
                       className="material-symbols-rounded"
@@ -218,11 +302,35 @@ function Practice(): React.ReactElement {
                     <span className="practice-recommended-badge">建議</span>
                   )}
                 </div>
+                {/* 登入中的紀錄到達前先留白，避免閃出「未學習」 */}
+                {wordPlan && (
+                  <dl className="practice-stages">
+                    {WORD_STAGES.map((stage, i) => (
+                      <div key={stage}>
+                        <dd>{ready ? wordPlan.stages[i] : '–'}</dd>
+                        <dt>{stage}</dt>
+                      </div>
+                    ))}
+                  </dl>
+                )}
                 <div className="practice-summary">
                   <p>
-                    {practiceCount} 題
-                    {isVocabulary &&
-                      (practiceSpelling ? '・含 Spelling' : '・不含 Spelling')}
+                    {!wordPlan
+                      ? `${practiceCount} 題${
+                          !isVocabulary
+                            ? ''
+                            : practiceSpelling
+                              ? '・含 Spelling'
+                              : '・不含 Spelling'
+                        }`
+                      : !ready
+                        ? '正在載入學習進度…'
+                        : [
+                            wordPlan.fresh > 0 && `${wordPlan.fresh} 個新單字`,
+                            wordPlan.review > 0 && `${wordPlan.review} 個複習`,
+                          ]
+                            .filter(Boolean)
+                            .join('・') || '目前沒有需要練習的單字'}
                   </p>
                   <button
                     className="practice-adjust-btn"
@@ -232,94 +340,103 @@ function Practice(): React.ReactElement {
                     調整
                   </button>
                 </div>
-                <button className="practice-start-btn" onClick={start}>
+                <button
+                  className="practice-start-btn"
+                  onClick={wordPlan ? startWords : start}
+                  disabled={
+                    !!wordPlan &&
+                    (!ready || wordPlan.fresh + wordPlan.review === 0)
+                  }
+                >
                   開始練習
                 </button>
               </div>
 
-              {/* 錯題複習：當前題庫的待複習錯題 */}
-              <div
-                className={`practice-section review${
-                  recommendation === 'review' ? ' recommended' : ''
-                }`}
-              >
-                <div className="practice-section-title">
-                  <span className="practice-icon material-symbols-rounded fill">
-                    replay
-                  </span>
-                  <span>錯題複習</span>
-                  <button
-                    type="button"
-                    className="practice-info-btn"
-                    onClick={() => setInfoOpen('review')}
-                    aria-label="了解錯題複習"
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
+              {/* 錯題複習：當前題庫的待複習錯題。單字練習會自己安排複習，測驗有錯題時才顯示 */}
+              {(!wordPlan || wrongGroups.length > 0) && (
+                <div
+                  className={`practice-section review${
+                    recommendation === 'review' ? ' recommended' : ''
+                  }`}
+                >
+                  <div className="practice-section-title">
+                    <span className="practice-icon material-symbols-rounded fill">
+                      replay
+                    </span>
+                    <span>錯題複習</span>
+                    <button
+                      type="button"
+                      className="practice-info-btn"
+                      onClick={() => setInfoOpen('review')}
+                      aria-label="了解錯題複習"
                     >
-                      info
-                    </span>
-                  </button>
-                  {recommendation === 'review' && (
-                    <span className="practice-recommended-badge">建議</span>
-                  )}
-                  {dueGroup && (
-                    <span className="practice-section-count">
-                      <strong>{dueGroup.items.length}</strong> 題待複習
-                    </span>
+                      <span
+                        className="material-symbols-rounded"
+                        aria-hidden="true"
+                      >
+                        info
+                      </span>
+                    </button>
+                    {recommendation === 'review' && (
+                      <span className="practice-recommended-badge">建議</span>
+                    )}
+                    {dueGroup && (
+                      <span className="practice-section-count">
+                        <strong>{dueGroup.items.length}</strong> 題待複習
+                      </span>
+                    )}
+                  </div>
+                  {!ready ? null : dueGroup ? (
+                    <>
+                      {/* 只有一種題型時，題數就是標題旁的總數，不重複顯示 */}
+                      {dueKinds.length > 1 && (
+                        <p className="practice-kinds">
+                          {dueKinds.map(([label, n], index) => (
+                            <span key={label}>
+                              {label} {n}
+                              {index < dueKinds.length - 1 && '・'}
+                            </span>
+                          ))}
+                        </p>
+                      )}
+                      <div className="practice-summary">
+                        <p>每次最多 {reviewLimit} 題</p>
+                        <button
+                          className="practice-adjust-btn"
+                          onClick={() => setSettingsOpen('review')}
+                        >
+                          <span className="material-symbols-rounded">tune</span>
+                          調整
+                        </button>
+                      </div>
+                      <button
+                        className="review-start-btn"
+                        onClick={() => {
+                          const customFlowConfig = buildReviewFlow(
+                            dueGroup,
+                            reviewLimit,
+                          )
+                          prepareQuizAudio(dueGroup.subject, customFlowConfig)
+                          slideTo(`/quiz/${dueGroup.subject.id}`, 'jump', {
+                            state: { customFlowConfig },
+                          })
+                        }}
+                      >
+                        開始複習
+                      </button>
+                    </>
+                  ) : (
+                    <p className="review-empty">
+                      <span className="material-symbols-rounded fill">
+                        check_circle
+                      </span>
+                      {wrongGroups.length > 0
+                        ? '今日錯題複習已完成'
+                        : '目前沒有錯題'}
+                    </p>
                   )}
                 </div>
-                {!ready ? null : dueGroup ? (
-                  <>
-                    {/* 只有一種題型時，題數就是標題旁的總數，不重複顯示 */}
-                    {dueKinds.length > 1 && (
-                      <p className="practice-kinds">
-                        {dueKinds.map(([label, n], index) => (
-                          <span key={label}>
-                            {label} {n}
-                            {index < dueKinds.length - 1 && '・'}
-                          </span>
-                        ))}
-                      </p>
-                    )}
-                    <div className="practice-summary">
-                      <p>每次最多 {reviewLimit} 題</p>
-                      <button
-                        className="practice-adjust-btn"
-                        onClick={() => setSettingsOpen('review')}
-                      >
-                        <span className="material-symbols-rounded">tune</span>
-                        調整
-                      </button>
-                    </div>
-                    <button
-                      className="review-start-btn"
-                      onClick={() => {
-                        const customFlowConfig = buildReviewFlow(
-                          dueGroup,
-                          reviewLimit,
-                        )
-                        prepareQuizAudio(dueGroup.subject, customFlowConfig)
-                        slideTo(`/quiz/${dueGroup.subject.id}`, 'jump', {
-                          state: { customFlowConfig },
-                        })
-                      }}
-                    >
-                      開始複習
-                    </button>
-                  </>
-                ) : (
-                  <p className="review-empty">
-                    <span className="material-symbols-rounded fill">
-                      check_circle
-                    </span>
-                    {wrongGroups.length > 0
-                      ? '今日錯題複習已完成'
-                      : '目前沒有錯題'}
-                  </p>
-                )}
-              </div>
+              )}
             </>
           )}
           <RecentRecords subjectId={subject.id} scope="practice" />
@@ -328,35 +445,70 @@ function Practice(): React.ReactElement {
         <Modal
           open={settingsOpen === 'practice'}
           onClose={closeSettings}
-          title="隨手練設定"
+          title={wordPlan ? '單字練習設定' : '隨手練設定'}
           actions={<button onClick={closeSettings}>完成</button>}
         >
-          <div className="practice-settings">
-            <div className="practice-option">
-              <p>題數</p>
-              <Stepper
-                label="隨手練題數"
-                value={practiceLimit}
-                onChange={(v) => updateSettings({ practiceLimit: v })}
-                {...PRACTICE_LIMITS}
-                unit="題"
-              />
-            </div>
-            {isVocabulary && (
-              <label className="practice-option">
-                <p>
-                  包含 Spelling
-                  <small>看中拼英</small>
-                </p>
-                <Switch
-                  checked={practiceSpelling}
-                  onChange={(practiceSpelling) =>
-                    updateSettings({ practiceSpelling })
-                  }
+          {wordPlan ? (
+            <>
+              <div className="practice-settings">
+                {(
+                  [
+                    ['每次單字數', 'wordLimit', wordLimit, WORD_LIMITS],
+                    [
+                      '最多新單字',
+                      'wordNewLimit',
+                      wordNewLimit,
+                      WORD_NEW_LIMITS,
+                    ],
+                  ] as const
+                ).map(([label, key, value, choices]) => (
+                  <div className="practice-option" key={key}>
+                    <p>{label}</p>
+                    <SegmentedControl
+                      label={label}
+                      value={String(value)}
+                      onChange={(v) => updateSettings({ [key]: Number(v) })}
+                      options={choices.map((n) => ({
+                        value: String(n),
+                        label: String(n),
+                      }))}
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="practice-settings-note">
+                先安排需要複習的單字，再依題庫順序加入新單字。最多新單字設為 0
+                時，只複習學過的單字。
+              </p>
+            </>
+          ) : (
+            <div className="practice-settings">
+              <div className="practice-option">
+                <p>題數</p>
+                <Stepper
+                  label="隨手練題數"
+                  value={practiceLimit}
+                  onChange={(v) => updateSettings({ practiceLimit: v })}
+                  {...PRACTICE_LIMITS}
+                  unit="題"
                 />
-              </label>
-            )}
-          </div>
+              </div>
+              {isVocabulary && (
+                <label className="practice-option">
+                  <p>
+                    包含 Spelling
+                    <small>看中拼英</small>
+                  </p>
+                  <Switch
+                    checked={practiceSpelling}
+                    onChange={(practiceSpelling) =>
+                      updateSettings({ practiceSpelling })
+                    }
+                  />
+                </label>
+              )}
+            </div>
+          )}
         </Modal>
         <Modal
           open={settingsOpen === 'review'}
@@ -380,24 +532,18 @@ function Practice(): React.ReactElement {
         <Modal
           open={infoOpen !== null}
           onClose={closeInfo}
-          title={infoOpen === 'review' ? '錯題複習' : '隨手練'}
+          title={info.title}
           actions={<button onClick={closeInfo}>知道了</button>}
         >
           <div className="practice-info">
-            <p className="practice-info-lead">
-              {infoOpen === 'review'
-                ? '每天複習測驗和隨手練答錯的題目，直到真正記住。'
-                : '利用零碎時間練習，優先練還沒掌握的題目。'}
-            </p>
+            <p className="practice-info-lead">{info.lead}</p>
             <ul className="practice-info-list">
-              {(infoOpen === 'review' ? REVIEW_INFO : PRACTICE_INFO).map(
-                ([title, text]) => (
-                  <li key={title}>
-                    <strong>{title}</strong>
-                    <span>{text}</span>
-                  </li>
-                ),
-              )}
+              {info.items.map(([title, text]) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  <span>{text}</span>
+                </li>
+              ))}
               <li>
                 <button
                   type="button"

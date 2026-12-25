@@ -1,5 +1,6 @@
 import type { HistoryRecord } from '@/types'
 import { findSubject } from '@/data/subjects'
+import { wordResultsOf } from '@/data/wrongQuestions'
 import type { FlowMode } from '@/types/quiz-flows'
 
 /** 練習的紀錄（錯題複習、隨手練）放在練習頁，其餘放在測驗頁。 */
@@ -19,7 +20,9 @@ export function recordModeLabel(record: HistoryRecord): string {
   return flowMode === 'review'
     ? '錯題複習'
     : flowMode === 'practice'
-      ? '隨手練'
+      ? wordResultsOf(record).length > 0
+        ? '單字練習'
+        : '隨手練'
       : flowMode === 'pvqc_official'
         ? 'PVQC 官方'
         : flowMode === 'pvqc_custom'

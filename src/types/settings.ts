@@ -85,6 +85,9 @@ export interface QuizPlan {
   count: number
   autoTime: boolean
   minutes: number
+  // 自訂單字題庫：要不要出聽力題與拼寫題，沒有設定時都出
+  listening?: boolean
+  spelling?: boolean
 }
 
 // 通用設定介面
@@ -101,6 +104,9 @@ export interface AppSettings {
   practiceLimit: number
   // 隨手練單字題庫時是否包含 Spelling（看中拼英）
   practiceSpelling: boolean
+  // 單字練習每次幾個單字、其中最多幾個新單字
+  wordLimit: number
+  wordNewLimit: number
   // 隨手練手動選的題庫 ID；空字串表示還沒選過
   practiceSubject: string
   // 手動選題庫的時間（毫秒）：之後有作答就改用最後作答的題庫
@@ -164,6 +170,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   quizPlans: {},
   practiceLimit: 20,
   practiceSpelling: false,
+  wordLimit: 10,
+  wordNewLimit: 5,
   practiceSubject: '',
   practiceSubjectAt: 0,
   shuffleOptions: true,
@@ -191,6 +199,10 @@ export const REVIEW_LIMITS = { min: 5, max: 30, step: 5 }
 
 // 隨手練每次題數可調整的範圍（含）與每次增減的量
 export const PRACTICE_LIMITS = { min: 10, max: 50, step: 5 }
+
+// 單字練習的選項：每次單字數、最多新單字
+export const WORD_LIMITS = [5, 10, 15]
+export const WORD_NEW_LIMITS = [0, 3, 5]
 
 // PVQC 自訂測驗可調整的範圍（含）與每次增減的量（PVQC 測驗設定頁）
 export const PVQC_LIMITS = {

@@ -101,6 +101,7 @@ function BottomNav(): React.ReactElement {
     '/quiz/',
     '/history/',
     '/practice/history/',
+    '/practice/words/',
     '/bank/',
     '/guide/',
     '/onboarding',

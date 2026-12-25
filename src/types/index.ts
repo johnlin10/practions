@@ -46,6 +46,33 @@ export interface RetryResult {
   isCorrect: boolean
 }
 
+// 單字練習的題型，依階段：辨識（英選中、聽音選中、中選英）、重組（字母填空、字母重組）、拼寫（看中文、只聽發音）
+export const WORD_KINDS = [
+  'read',
+  'listen',
+  'recall',
+  'fill',
+  'build',
+  'spell',
+  'dict',
+] as const
+export type WordKind = (typeof WORD_KINDS)[number]
+
+// 單字練習中一個單字的結果；英文與中文直接存在紀錄裡，題庫改過或刪除後仍可顯示
+export interface WordResult {
+  questionId: string
+  english: string
+  chinese: string
+  kind: WordKind
+  isCorrect: boolean
+  // 使用了提示：答對也不計入答對次數
+  hinted?: boolean
+  // 這一輪第一次出現；known 為按了「我認得這個單字」
+  card?: 'new' | 'known'
+  // 答錯後「再練一次」有沒有答對
+  retryCorrect?: boolean
+}
+
 // 階段結果介面（用於多階段測驗）
 export interface DetailedStageResult {
   stageId: string
@@ -77,6 +104,9 @@ export interface DetailedQuizResults {
 
   // 整體是否通過（僅 pvqc_official 模式有意義：所有階段皆 passed 才為 true）
   overallPassed?: boolean
+
+  // 單字練習的逐字結果（自訂單字題庫）；有這個欄位時沒有 questionResults 的內容
+  words?: WordResult[]
 
   // 錯題複習「再練一次」的結果（不計分，只用來判斷錯題）
   retryResults?: RetryResult[]

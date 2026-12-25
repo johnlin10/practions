@@ -25,6 +25,13 @@ type AnswerHandler = (
 
 const QuizContext = createContext<QuizContextType | undefined>(undefined)
 
+/** 換題後，打散各階段的流程要切到那一題自己階段的作答方式。 */
+const syncStage = (state: QuizState): QuizState => ({
+  ...state,
+  currentStage:
+    state.sequenceStages?.[state.currentQuestionIndex] ?? state.currentStage,
+})
+
 /**
  * [component] QuizProvider
  * 測驗上下文提供者
@@ -73,16 +80,22 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     // 遍歷所有階段
     const shuffleEnabled = !flowConfig.debug && getSettings().shuffleOptions
     const optionOrders: Record<string, number[]> = {}
+    // 打散的測驗（自訂單字題庫）：每個單字只考一次，不會換個作答方式又出現
+    const used =
+      flowConfig.mixStages && flowConfig.flowMode === 'standard'
+        ? new Set<string>()
+        : null
     flowConfig.stages.forEach((stage) => {
       // 依題數（與出題組成）抽題；偵錯模式依原本順序出全部題目
       const picked = flowConfig.debug
         ? [...questions]
         : pickQuestions(
-            questions,
+            used ? questions.filter((q) => !used.has(q.id)) : questions,
             stage,
             mastered?.get(`${id}/${stage.mode || 'standard'}`),
           )
       allStagesQuestions[stage.stageId] = picked
+      picked.forEach((q) => used?.add(q.id))
       if (shuffleEnabled) {
         for (const question of picked) {
           const order = buildOptionOrder(question, true)
@@ -364,7 +377,7 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
       }
 
       const next = handler(prev, questionId, answer)
-      if (!instant || next === prev) return next
+      if (!instant || next === prev) return syncStage(next)
 
       // 即時回饋：不自動跳題（按「繼續」才往下）；不用按「檢查」的題目點了就檢查
       const autoCheck = !needsCheckButton(
@@ -424,12 +437,7 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     if (currentQuestionIndex < currentQuestions.length - 1) {
       setQuizState((prev) => {
         const index = prev.currentQuestionIndex + 1
-        return {
-          ...prev,
-          currentQuestionIndex: index,
-          // 打散各階段時，每題切到自己階段的作答方式
-          currentStage: prev.sequenceStages?.[index] ?? prev.currentStage,
-        }
+        return syncStage({ ...prev, currentQuestionIndex: index })
       })
       return 'continue'
     }
@@ -608,13 +616,15 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
    * @returns {void}
    */
   const handlePrev = (): void => {
-    setQuizState((prev) => ({
-      ...prev,
-      currentQuestionIndex:
-        prev.currentQuestionIndex > 0
-          ? prev.currentQuestionIndex - 1
-          : prev.currentQuestionIndex,
-    }))
+    setQuizState((prev) =>
+      syncStage({
+        ...prev,
+        currentQuestionIndex:
+          prev.currentQuestionIndex > 0
+            ? prev.currentQuestionIndex - 1
+            : prev.currentQuestionIndex,
+      }),
+    )
   }
 
   /**
@@ -627,23 +637,23 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     setQuizState((prev) => {
       if (typeof targetIndex === 'number') {
         // 如果提供了目標索引，直接跳轉到該索引（PreviewAllQuestions 使用）
-        return {
+        return syncStage({
           ...prev,
           currentQuestionIndex: Math.min(
             Math.max(0, targetIndex),
             prev.currentQuestions.length - 1
           ),
-        }
+        })
       }
 
       // 否則按照原邏輯進行下一題
-      return {
+      return syncStage({
         ...prev,
         currentQuestionIndex:
           prev.currentQuestionIndex < prev.currentQuestions.length - 1
             ? prev.currentQuestionIndex + 1
             : prev.currentQuestionIndex,
-      }
+      })
     })
   }
 
@@ -705,6 +715,8 @@ export function QuizProvider({ children }: QuizProviderProps): JSX.Element {
     if (!quizState.flowConfig || !quizState.flowConfig.stages) {
       return false
     }
+    // 打散各階段時是一份測驗，沒有下一階段
+    if (quizState.sequenceStages) return false
     return quizState.currentStageIndex < quizState.flowConfig.stages.length - 1
   }
 

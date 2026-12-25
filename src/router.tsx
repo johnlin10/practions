@@ -16,6 +16,7 @@ import SubjectInsight from './pages/SubjectInsight/SubjectInsight'
 import SubjectStuck from './pages/SubjectInsight/SubjectStuck'
 import PVQCSetup from './pages/PVQC/PVQCSetup'
 import Practice from './pages/Practice/Practice'
+import WordPractice from './pages/WordPractice/WordPractice'
 import Onboarding from './pages/Onboarding/Onboarding'
 import MySubjects from './pages/MySubjects/MySubjects'
 import CreateBank from './pages/CustomBank/CreateBank'
@@ -80,6 +81,7 @@ export const router = createBrowserRouter(
         ...legacyRedirects('/quiz'),
         { path: '/pvqc', element: <PVQCSetup /> },
         { path: '/practice', element: <Practice /> },
+        { path: '/practice/words/:subjectId', element: <WordPractice /> },
         // 錯題複習併進練習頁前的網址
         { path: '/review', element: <Navigate to="/practice" replace /> },
         {

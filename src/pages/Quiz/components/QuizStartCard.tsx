@@ -4,6 +4,7 @@ import Switch from '@/components/Switch/Switch'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import BankNotReady from '@/components/BankNotReady/BankNotReady'
+import { usesWordPractice } from '@/data/wordPractice'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
 import type { SubjectConfig } from '@/types/quiz-flows'
@@ -11,6 +12,7 @@ import type { QuizPlan } from '@/types/settings'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
 import {
   buildQuizFlow,
+  buildWordQuizFlow,
   maxQuizCount,
   QUIZ_COUNT,
   QUIZ_MINUTES,
@@ -40,18 +42,25 @@ function QuizStartCard({
     ? suggestMinutes(subject, count)
     : (saved?.minutes ?? subject.flowConfig.totalTimeLimit)
 
+  // 自訂單字題庫：混合各種作答方式，可以不出聽力題或拼寫題
+  const words = usesWordPractice(subject)
+  const unit = words ? '個單字' : '題'
+  const listening = saved?.listening ?? true
+  const spelling = saved?.spelling ?? true
+
   const save = (next: Partial<QuizPlan>): void => {
     updateSettings({
       quizPlans: {
         ...quizPlans,
-        [subject.id]: { count, autoTime, minutes, ...next },
+        [subject.id]: { ...saved, count, autoTime, minutes, ...next },
       },
     })
   }
 
   const composition =
     stage.composition && scaleComposition(stage.composition, count)
-  const isDefault = count === stage.questionCount && autoTime
+  const isDefault =
+    count === stage.questionCount && autoTime && listening && spelling
   // 恢復成題庫的預設題數與時間（即官方規格）
   const reset = (): void => {
     const { [subject.id]: _removed, ...rest } = quizPlans
@@ -68,7 +77,9 @@ function QuizStartCard({
     )
   }
 
-  if (subject.questions.length === 0) return <BankNotReady subject={subject} />
+  // 單字太少也還不能測驗
+  if (subject.questions.length === 0 || (words && !subject.quizOpen))
+    return <BankNotReady subject={subject} />
 
   return (
     <>
@@ -76,7 +87,9 @@ function QuizStartCard({
         <div className="quiz-plan-option">
           <p>
             題數
-            <small>題庫共 {subject.questions.length} 題</small>
+            <small>
+              題庫共 {subject.questions.length} {unit}
+            </small>
           </p>
           <Stepper
             label="測驗題數"
@@ -113,6 +126,30 @@ function QuizStartCard({
             onChange={(value) => save({ autoTime: value })}
           />
         </label>
+        {words && (
+          <>
+            <label className="quiz-plan-option">
+              <p>
+                聽力題
+                <small>聽發音，選出中文或英文</small>
+              </p>
+              <Switch
+                checked={listening}
+                onChange={(value) => save({ listening: value })}
+              />
+            </label>
+            <label className="quiz-plan-option">
+              <p>
+                拼寫題
+                <small>看中文，拼寫英文單字</small>
+              </p>
+              <Switch
+                checked={spelling}
+                onChange={(value) => save({ spelling: value })}
+              />
+            </label>
+          </>
+        )}
         <div className="quiz-plan-option">
           <p>
             重置設定
@@ -127,6 +164,11 @@ function QuizStartCard({
         </div>
       </div>
 
+      {words && (
+        <p className="single-quiz-composition">
+          各題型混合出題，每個單字只出現一次。
+        </p>
+      )}
       {composition && (
         <p className="single-quiz-composition">
           出題組成：
@@ -142,7 +184,12 @@ function QuizStartCard({
         type="button"
         className="single-quiz-start-btn"
         onClick={() => {
-          const customFlowConfig = buildQuizFlow(subject, count, minutes)
+          const customFlowConfig = words
+            ? buildWordQuizFlow(subject, count, minutes, {
+                listening,
+                spelling,
+              })
+            : buildQuizFlow(subject, count, minutes)
           prepareQuizAudio(subject, customFlowConfig)
           slideTo(`/quiz/${subject.id}`, 'jump', {
             state: { customFlowConfig },

@@ -130,6 +130,42 @@
     }
   }
 
+  // 單字練習：各階段的單字數，五格並排、直線分隔
+  > .practice-stages {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0;
+    text-align: center;
+    border: 2px solid var(--divider-color);
+    border-radius: 12px;
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 10px 2px;
+      border-radius: 0;
+
+      &:not(:first-child) {
+        border-left: 2px solid var(--divider-color);
+      }
+    }
+
+    dd {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-color);
+    }
+
+    dt {
+      font-size: 0.8rem;
+      white-space: nowrap;
+      color: var(--foreground-600);
+    }
+  }
+
   // 設定摘要與「調整」：「調整」的按鈕內距抵掉，文字貼齊右緣
   > .practice-summary {
     display: flex;
@@ -298,6 +334,14 @@
   > label.practice-option {
     cursor: pointer;
   }
+}
+
+.practice-settings-note {
+  margin: 0;
+  padding: 2px 29px 8px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-muted-color);
 }
 
 // 隨手練／錯題複習說明彈窗：說明文字＋外框列表（同上方設定彈窗的 .practice-settings）

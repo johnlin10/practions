@@ -1,3 +1,4 @@
+import WordResults from './WordResults'
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
@@ -21,7 +22,11 @@ import {
   useHistoryReady,
   useHistoryStore,
 } from '@/data/historyStore'
-import { retryCorrectKeys, reviewSummary } from '@/data/wrongQuestions'
+import {
+  retryCorrectKeys,
+  reviewSummary,
+  wordResultsOf,
+} from '@/data/wrongQuestions'
 
 // types
 import { HistoryRecord, DetailedQuestionResult } from '../../../types'
@@ -660,6 +665,8 @@ function SingleHistory(): React.ReactElement {
     )
   }
 
+  // 單字練習：逐字結果存在 words，不是題目
+  const words = wordResultsOf(record)
   const flowMode =
     record.flowMode ||
     (record.recordType === 'pvqc' ? 'pvqc_custom' : 'standard')
@@ -667,7 +674,9 @@ function SingleHistory(): React.ReactElement {
     flowMode === 'review'
       ? '錯題複習'
       : flowMode === 'practice'
-        ? '隨手練'
+        ? words.length > 0
+          ? '單字練習'
+          : '隨手練'
         : flowMode === 'pvqc_official'
           ? 'PVQC 官方模擬'
           : flowMode === 'pvqc_custom'
@@ -744,21 +753,21 @@ function SingleHistory(): React.ReactElement {
                 <p className="label">一次答對</p>
                 <p className="value">
                   {review.first}
-                  <span> 題</span>
+                  <span> {words.length > 0 ? '個' : '題'}</span>
                 </p>
               </div>
               <div>
                 <p className="label">重練答對</p>
                 <p className="value retry">
                   {review.retry}
-                  <span> 題</span>
+                  <span> {words.length > 0 ? '個' : '題'}</span>
                 </p>
               </div>
               <div>
                 <p className="label">待加強</p>
                 <p className="value">
                   {review.remaining}
-                  <span> 題</span>
+                  <span> {words.length > 0 ? '個' : '題'}</span>
                 </p>
               </div>
             </div>
@@ -808,17 +817,29 @@ function SingleHistory(): React.ReactElement {
             aria-pressed={showWrongOnly}
           >
             <span className="material-symbols-rounded fill">filter_list</span>
-            <p>{review ? '只顯示待加強的題目' : '只顯示錯誤題目'}</p>
+            <p>
+              {words.length > 0
+                ? '只顯示待加強的單字'
+                : review
+                  ? '只顯示待加強的題目'
+                  : '只顯示錯誤題目'}
+            </p>
           </button>
-          <button
-            className={`filter-switch ${sortByQuestionId ? 'active' : ''}`}
-            onClick={() => setSortByQuestionId(!sortByQuestionId)}
-            aria-pressed={sortByQuestionId}
-          >
-            <span className="material-symbols-outlined">swap_vert</span>
-            <p>依題號排序</p>
-          </button>
+          {words.length === 0 && (
+            <button
+              className={`filter-switch ${sortByQuestionId ? 'active' : ''}`}
+              onClick={() => setSortByQuestionId(!sortByQuestionId)}
+              aria-pressed={sortByQuestionId}
+            >
+              <span className="material-symbols-outlined">swap_vert</span>
+              <p>依題號排序</p>
+            </button>
+          )}
         </div>
+
+        {words.length > 0 && (
+          <WordResults words={words} weakOnly={showWrongOnly} />
+        )}
 
         <div className="questions-list">
           {questionGroups.map((group, groupIndex) => (

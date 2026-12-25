@@ -87,6 +87,13 @@
       font-weight: 700;
       line-height: 1.35;
       text-align: center;
+      // 很長的單字放不下時換行，不超出畫面
+      overflow-wrap: anywhere;
+
+      // 自訂單字題庫：跟單字練習一樣，題目不加外框
+      .word-quiz & {
+        border-color: transparent;
+      }
 
       // 英文單字字距歸零
       &.english {

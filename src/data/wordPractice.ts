@@ -1,0 +1,402 @@
+/**
+ * 單字練習（自訂單字題庫）：每個單字依序經過辨識、重組、拼寫，最後是已掌握。
+ *
+ * - 每個階段答對 2 次進入下一階段；拼寫的 2 次要在不同日子（isNextSession），才算已掌握。
+ * - 已掌握後依 REVIEW_GAPS 再次確認（之後維持最後一個間隔），答錯回到拼寫。
+ * - 連續兩輪答錯，換成較簡單的題型。使用提示與「再練一次」不計入答對次數。
+ *
+ * 進度不另外保存：每次都從作答紀錄依時間重算，跟著紀錄一起同步、匯出與刪除。
+ */
+import type { HistoryRecord, WordKind, WordResult } from '@/types'
+import type { VocabularyQuestion } from '@/types/questions'
+import type { SubjectConfig } from '@/types/quiz-flows'
+import { isCustomBankId } from '@/schemas/custom-bank'
+import {
+  REMOVE_AFTER,
+  REVIEW_GAPS,
+  dayOf,
+  dueDay,
+  isNextSession,
+  wordResultsOf,
+} from '@/data/wrongQuestions'
+import { shuffle } from '@/utils/pick-questions'
+
+export const WORD_STAGES = ['未學習', '辨識', '重組', '拼寫', '已掌握'] as const
+export type WordStage = 0 | 1 | 2 | 3 | 4
+
+export interface WordState {
+  stage: WordStage
+  // 這個階段已答對幾次
+  count: number
+  // 連續幾輪答錯
+  miss: number
+  // 已掌握後通過幾次再次確認（最多到最後一個間隔）
+  gap: number
+  last?: WordKind
+  // 最近一次練習的時間（毫秒）
+  seen: number
+  // 最近一次計入的答對
+  day: string
+  at: number
+}
+
+export const NEW_WORD: WordState = {
+  stage: 0,
+  count: 0,
+  miss: 0,
+  gap: 0,
+  seen: 0,
+  day: '',
+  at: 0,
+}
+
+/** 題型屬於哪個階段。 */
+const stageOf = (kind: WordKind): WordStage =>
+  kind === 'spell' || kind === 'dict'
+    ? 3
+    : kind === 'fill' || kind === 'build'
+      ? 2
+      : 1
+
+/** 使用單字練習的題庫：自訂的單字題庫。 */
+export const usesWordPractice = (
+  subject: Pick<SubjectConfig, 'id' | 'baseQuestionType'>,
+): boolean =>
+  subject.baseQuestionType === 'vocabulary' && isCustomBankId(subject.id)
+
+export const wordsOf = (subject: SubjectConfig): VocabularyQuestion[] =>
+  subject.questions.filter((q) => q.type === 'vocabulary')
+
+/** 看過單字卡：進入辨識；認得的單字先算答對一次，這一輪再答對就進入重組。 */
+export const meetWord = (
+  state: WordState,
+  known: boolean,
+  now: Date,
+): WordState =>
+  state.stage
+    ? state
+    : { ...state, stage: 1, count: known ? 1 : 0, seen: now.getTime() }
+
+/** 現在可不可以練：拼寫的第二次要隔天，已掌握的到期才出現。 */
+export function isWordDue(state: WordState, now: Date): boolean {
+  if (state.stage === 4) return dayOf(now) >= confirmDay(state)
+  if (state.stage === 3 && state.count > 0)
+    return isNextSession({ count: 1, day: state.day, at: state.at }, now)
+  return state.stage > 0
+}
+
+/** 已掌握的單字下一次再次確認的日期。 */
+const confirmDay = ({ gap, day, at }: WordState): string =>
+  dueDay({ count: REMOVE_AFTER + gap, day, at }) ?? day
+
+/** 作答一次後的進度。 */
+export function answerWord(
+  prev: WordState,
+  {
+    kind,
+    isCorrect,
+    hinted,
+  }: Pick<WordResult, 'kind' | 'isCorrect' | 'hinted'>,
+  now: Date,
+): WordState {
+  const state = { ...prev, last: kind, seen: now.getTime() }
+  if (!isCorrect) {
+    if (state.stage === 4)
+      return { ...state, stage: 3, count: 0, gap: 0, miss: 1 }
+    const miss = state.miss + 1
+    // 重組答錯一次先不變，其他階段這一次重新累積
+    if (miss < 2 || state.stage < 2)
+      return { ...state, miss, count: state.stage === 2 ? state.count : 0 }
+    if (state.stage === 3) return { ...state, miss: 0, stage: 2, count: 1 }
+    return state.count
+      ? { ...state, miss: 0, count: 0 }
+      : { ...state, miss: 0, stage: 1 }
+  }
+  if (hinted) return state
+  // 兩台裝置離線練習時，合併後可能出現比目前階段簡單、或還沒到時間的題目，不累積
+  if (stageOf(kind) < Math.min(state.stage, 3) || !isWordDue(state, now))
+    return state
+  const counted = { ...state, miss: 0, day: dayOf(now), at: now.getTime() }
+  if (state.stage === 4)
+    return { ...counted, gap: Math.min(state.gap + 1, REVIEW_GAPS.length - 1) }
+  if (state.count === 0) return { ...counted, count: 1 }
+  return { ...counted, stage: (state.stage + 1) as WordStage, count: 0 }
+}
+
+/** 這次答錯後，下一輪會不會換成較簡單的題目。 */
+export const isEased = (before: WordState, after: WordState): boolean =>
+  before.stage < 4 &&
+  before.miss === 1 &&
+  after.miss === 0 &&
+  (after.stage < before.stage || after.count < before.count)
+
+/** 從作答紀錄算出題庫裡每個單字的進度，key 為題號；沒學過的不在裡面。 */
+export function collectWordStates(
+  history: readonly HistoryRecord[],
+  subjectId: string,
+): Map<string, WordState> {
+  const states = new Map<string, WordState>()
+  const records = history
+    .filter((record) => record.subject?.id === subjectId)
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+  for (const record of records) {
+    const now = new Date(record.date)
+    for (const word of wordResultsOf(record)) {
+      const state = states.get(word.questionId) ?? NEW_WORD
+      states.set(
+        word.questionId,
+        answerWord(
+          // 沒有單字卡的紀錄（例如第一次學習的紀錄被刪除）一樣從辨識開始
+          meetWord(state, word.card === 'known', now),
+          word,
+          now,
+        ),
+      )
+    }
+  }
+  return states
+}
+
+/** 各階段的單字數，依 WORD_STAGES 的順序；題庫已刪除的單字不算。 */
+export function countStages(
+  words: readonly VocabularyQuestion[],
+  states: ReadonlyMap<string, WordState>,
+): number[] {
+  const counts = WORD_STAGES.map(() => 0)
+  for (const { id } of words) counts[states.get(id)?.stage ?? 0]++
+  return counts
+}
+
+/** 這一輪要練的單字：先放需要複習的（最久沒練的在前），再依題庫順序補新單字。 */
+export function chooseWords(
+  words: readonly VocabularyQuestion[],
+  states: ReadonlyMap<string, WordState>,
+  { limit, newLimit }: { limit: number; newLimit: number },
+  now = new Date(),
+): { review: VocabularyQuestion[]; fresh: VocabularyQuestion[] } {
+  const stateOf = (word: VocabularyQuestion): WordState =>
+    states.get(word.id) ?? NEW_WORD
+  const review = words
+    .filter((word) => isWordDue(stateOf(word), now))
+    .sort((a, b) => {
+      const [x, y] = [stateOf(a), stateOf(b)]
+      return x.seen - y.seen || y.stage - x.stage
+    })
+    .slice(0, limit)
+  const fresh = words
+    .filter((word) => stateOf(word).stage === 0)
+    .slice(0, Math.min(newLimit, limit - review.length))
+  return { review, fresh }
+}
+
+export type WordStep =
+  | { kind: 'card'; words: VocabularyQuestion[]; index: number; total: number }
+  | { kind: 'match' | 'hear'; words: VocabularyQuestion[] }
+  | { kind: WordKind; words: VocabularyQuestion[] }
+
+const RECOGNIZE: WordKind[] = ['read', 'listen', 'recall']
+
+function kindFor(state: WordState, index: number): WordKind {
+  if (state.stage >= 3) return state.count ? 'dict' : 'spell'
+  if (state.stage === 2) return state.count ? 'build' : 'fill'
+  // 辨識的三種題型輪流，避開上次出過的
+  const kinds = RECOGNIZE.filter((kind) => kind !== state.last)
+  return kinds[index % kinds.length]
+}
+
+/** 配對用的單字：最多 5 個，英文與中文都不重複，才只有一種配法。 */
+function pickPairs(words: readonly VocabularyQuestion[]): VocabularyQuestion[] {
+  const used = new Set<string>()
+  const picked: VocabularyQuestion[] = []
+  for (const word of words) {
+    const keys = [`en:${word.english.toLowerCase()}`, `zh:${word.chinese}`]
+    if (picked.length === 5 || keys.some((key) => used.has(key))) continue
+    keys.forEach((key) => used.add(key))
+    picked.push(word)
+  }
+  return picked
+}
+
+/** 安排一輪：新單字先看單字卡並馬上配對，接著每個單字考一次，相鄰兩題盡量不同題型。 */
+export function planWords(
+  { review, fresh }: ReturnType<typeof chooseWords>,
+  states: ReadonlyMap<string, WordState>,
+): WordStep[] {
+  const steps: WordStep[] = fresh.map((word, i) => ({
+    kind: 'card',
+    words: [word],
+    index: i + 1,
+    total: fresh.length,
+  }))
+  const inStage = (stage: WordStage): VocabularyQuestion[] =>
+    review.filter((word) => states.get(word.id)?.stage === stage)
+
+  if (fresh.length) {
+    const pairs = pickPairs([...fresh, ...inStage(1), ...inStage(2)])
+    if (pairs.length > 2) steps.push({ kind: 'match', words: pairs })
+  }
+
+  let pool = [...shuffle(review), ...fresh].map((word, i) => ({
+    kind: kindFor(states.get(word.id) ?? NEW_WORD, i),
+    words: [word],
+  }))
+  const tests: WordStep[] = []
+  while (pool.length) {
+    const last = tests[tests.length - 1]?.kind
+    const others = pool.filter((step) => step.kind !== last)
+    const left = (kind: WordKind): number =>
+      pool.filter((step) => step.kind === kind).length
+    // 剩最多的題型先出，最後才不會連續好幾題一樣
+    const next = (others.length ? others : pool).reduce((a, b) =>
+      left(b.kind) > left(a.kind) ? b : a,
+    )
+    tests.push(next)
+    pool = pool.filter((step) => step !== next)
+  }
+
+  const hear = pickPairs(
+    shuffle(review).filter((word) => states.get(word.id)!.stage < 4),
+  )
+  if (hear.length === 5)
+    tests.splice(tests.length >> 1, 0, { kind: 'hear', words: hear })
+  return [...steps, ...tests]
+}
+
+/** 答錯後「再練一次」換成較簡單的題型。 */
+export const EASIER: Record<WordKind, WordKind> = {
+  read: 'listen',
+  listen: 'read',
+  recall: 'read',
+  fill: 'recall',
+  build: 'fill',
+  spell: 'build',
+  dict: 'build',
+}
+
+/** 選了「現在不做聽力題」後改出的題型。 */
+export const withoutListening = <K extends WordStep['kind']>(kind: K) =>
+  kind === 'listen'
+    ? 'read'
+    : kind === 'hear'
+      ? 'match'
+      : kind === 'dict'
+        ? 'spell'
+        : kind
+
+/* ------------------------------ 字母方塊 ------------------------------ */
+
+export interface Tile {
+  text: string
+  // 空白與符號固定顯示，不用填
+  fixed: boolean
+}
+
+const LETTERS = /[\p{L}\p{N}]+/gu
+const SYLLABLES =
+  /[^aeiouy]*[aeiouy]+(?:[^aeiouy]*$|[^aeiouy](?=[^aeiouy]))?|[^aeiouy]+$/gi
+// 方塊太少（一眼就看出來）或太多（手機放不下）時換一種切法
+const MAX_LETTERS = 8
+const MIN_CHUNKS = 3
+const MAX_CHUNKS = 10
+
+/** 把單字拆成方塊：短的用單一字母，長的用字母組，很長的片語用整個單字。 */
+export function splitWord(english: string): Tile[] {
+  const cut = (split: (run: string) => string[]): Tile[] => {
+    const tiles: Tile[] = []
+    let end = 0
+    for (const match of english.matchAll(LETTERS)) {
+      if (match.index > end)
+        tiles.push({ text: english.slice(end, match.index), fixed: true })
+      split(match[0]).forEach((text) => tiles.push({ text, fixed: false }))
+      end = match.index + match[0].length
+    }
+    if (end < english.length)
+      tiles.push({ text: english.slice(end), fixed: true })
+    return tiles
+  }
+  const count = (tiles: Tile[]): number => tiles.filter((t) => !t.fixed).length
+
+  const letters = cut((run) => [...run])
+  if (count(letters) <= MAX_LETTERS) return letters
+  const chunks = cut((run) => run.match(SYLLABLES) ?? [run])
+  if (count(chunks) < MIN_CHUNKS)
+    return count(letters) <= MAX_LETTERS + 4 ? letters : chunks
+  const whole = cut((run) => [run])
+  return count(chunks) > MAX_CHUNKS && count(whole) >= MIN_CHUNKS
+    ? whole
+    : chunks
+}
+
+export interface TilePuzzle {
+  tiles: Tile[]
+  // 要填的位置（tiles 的索引）
+  gaps: number[]
+  // 可以選的方塊（已打散，字母填空會混入用不到的）
+  choices: string[]
+}
+
+const EXTRA_LETTERS = [...'abcdeghilmnoprstu']
+const EXTRA_CHUNKS = ['tion', 'ment', 'er', 'ing', 'con', 'ter', 'pre', 'al']
+
+/** 字母填空（fill）保留第一格並混入用不到的方塊；字母重組（build）全部打散。 */
+export function buildPuzzle(
+  english: string,
+  kind: 'fill' | 'build',
+): TilePuzzle {
+  const tiles = splitWord(english)
+  const open = tiles.flatMap((tile, i) => (tile.fixed ? [] : [i]))
+  const gaps =
+    kind === 'build' || open.length < 2
+      ? open
+      : shuffle(open.slice(1))
+          .slice(0, Math.max(2, Math.round(open.length * 0.4)))
+          .sort((a, b) => a - b)
+  const need = gaps.map((i) => tiles[i].text)
+
+  // 只有一兩格時沒得選，重組也混入用不到的
+  const extraCount = kind === 'fill' || need.length < 3 ? 2 : 0
+  const upper = english === english.toUpperCase()
+  const single = open.every((i) => tiles[i].text.length === 1)
+  const present = new Set(open.map((i) => tiles[i].text.toLowerCase()))
+  const extra = shuffle(single ? EXTRA_LETTERS : EXTRA_CHUNKS)
+    .filter((text) => !present.has(text))
+    .slice(0, extraCount)
+    .map((text) => (upper ? text.toUpperCase() : text))
+
+  let choices = shuffle([...need, ...extra])
+  // 不要一打散就是答案；像 aa 這種怎麼排都一樣的試幾次就好
+  for (let i = 0; i < 10 && choices.join() === need.join(); i++)
+    choices = shuffle(choices)
+  return { tiles, gaps, choices }
+}
+
+/* ------------------------------ 作答紀錄 ------------------------------ */
+
+/** 一輪單字練習的紀錄。questionResults 留空，v4.4 以前的版本讀到時會略過逐題內容。 */
+export function buildWordRecord(
+  subject: SubjectConfig,
+  words: WordResult[],
+  startedAt: Date,
+  now = new Date(),
+): HistoryRecord {
+  const totalCorrect = words.filter((word) => word.isCorrect).length
+  return {
+    id: `${now.getTime()}${Math.random().toString(36).slice(2, 6)}`,
+    subject: {
+      id: subject.id,
+      name: subject.name,
+      baseQuestionType: 'vocabulary',
+    },
+    recordType: 'standard',
+    flowMode: 'practice',
+    date: now,
+    duration: now.getTime() - startedAt.getTime(),
+    results: {
+      totalCorrect,
+      totalQuestions: words.length,
+      overallCorrectRate: `${Math.round((totalCorrect / Math.max(words.length, 1)) * 100)}%`,
+      questionResults: [],
+      words,
+    },
+  }
+}

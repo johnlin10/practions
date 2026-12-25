@@ -105,3 +105,29 @@ export function needsCheckButton(
     mode === 'pvqc_read_listen'
   )
 }
+
+// 自訂單字題庫不一定是 PVQC 的單字，作答方式直接寫出怎麼作答
+const WORD_MODE_NAMES: Partial<Record<QuizModeId, string>> = {
+  pvqc_write: '看中文拼寫英文',
+  pvqc_read: '看英文選中文',
+  pvqc_listen_chinese: '聽發音選中文',
+  pvqc_listen_english: '聽發音選英文',
+  pvqc_pronunciation: '看中文選發音',
+  pvqc_read_listen: '看英文選發音',
+}
+
+/** 作答方式的名稱：PVQC 為「測驗一：寫」，自訂單字題庫為「看中文拼寫英文」。 */
+export const modeName = (mode: QuizModeId, custom: boolean): string =>
+  (custom && WORD_MODE_NAMES[mode]) ||
+  QUIZ_MODES[mode].name.replace('PVQC ', '')
+
+/** 紀錄裡的階段名稱：PVQC 後面加上作答方式，一般題庫沒有。 */
+export const stageLabel = (
+  mode: QuizModeId,
+  custom: boolean,
+): string | undefined =>
+  mode === 'standard'
+    ? undefined
+    : custom
+      ? modeName(mode, custom)
+      : `${modeName(mode, custom)}（${QUIZ_MODES[mode].description}）`

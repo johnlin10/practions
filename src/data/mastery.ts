@@ -5,6 +5,7 @@
  * 沒報考 Spelling 選考的題庫不算「測驗一：寫」，總數 = 字數 × 5，見 spelling.ts）。
  * 在 REMOVE_AFTER 個不同的日子答對才算掌握（同一天重複答對只算一次），
  * 之後再答錯就掉回來（同時回到錯題）。
+ * 自訂單字題庫以單字計算，只看單字練習的進度（wordPractice.ts）。
  * 總數以目前題庫為準；沒作答過的題庫不列出。
  */
 import { useSyncExternalStore } from 'react'
@@ -12,6 +13,7 @@ import type { HistoryRecord } from '@/types'
 import type { SubjectConfig } from '@/types/quiz-flows'
 import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
+import { findSubject } from '@/data/subjects'
 import {
   getCustomBankRevision,
   subscribeCustomBanks,
@@ -28,6 +30,12 @@ import {
   nextStreak,
   type Streak,
 } from '@/data/wrongQuestions'
+import {
+  collectWordStates,
+  countStages,
+  usesWordPractice,
+  wordsOf,
+} from '@/data/wordPractice'
 
 // PVQC 的六種作答方式，依測驗一到六
 const PVQC_MODES = (Object.keys(QUIZ_MODES) as QuizModeId[]).filter(
@@ -117,7 +125,26 @@ export function collectMastery(
 ): Map<string, SubjectMastery> {
   const { streaks, subjects } = collectStreaks(history)
   const result = new Map<string, SubjectMastery>()
+  // 自訂單字題庫只做過單字練習時，不在上面的逐題作答裡
+  for (const record of history) {
+    const subject = record.results?.words && findSubject(record.subject.id)
+    if (subject) subjects.set(subject.id, subject)
+  }
   for (const subject of subjects.values()) {
+    if (usesWordPractice(subject)) {
+      const words = wordsOf(subject)
+      const states = collectWordStates(history, subject.id)
+      const mastered = countStages(words, states)[4]
+      const total = words.length
+      result.set(subject.id, {
+        mastered,
+        total,
+        modes: [
+          { mode: 'standard', mastered, total, practiced: states.size > 0 },
+        ],
+      })
+      continue
+    }
     const ids = subject.questions.map((q) => q.id)
     const practicedWrite = streaks.has(`${subject.id}/pvqc_write`)
     const modes = countedModes(subject, practicedWrite, prefs).map(

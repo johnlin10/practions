@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react'
 import type { HistoryRecord } from '@/types'
 import type { FlowMode } from '@/types/quiz-flows'
 import { deriveFromHistory } from '@/data/historyStore'
-import { dayOf } from '@/data/wrongQuestions'
+import { dayOf, wordResultsOf } from '@/data/wrongQuestions'
 import { findSubject } from '@/data/subjects'
 import { isPracticeRecord } from '@/pages/History/meta'
 
@@ -175,6 +175,9 @@ function primaryAnswerOutcomes(record: HistoryRecord): boolean[] {
     }
     return outcomes
   }
+
+  const words = wordResultsOf(record)
+  if (words.length) return words.map((word) => word.isCorrect)
 
   if (results.questionResults?.length) {
     return results.questionResults.map((item) => {

@@ -9,7 +9,8 @@ import { useSyncExternalStore } from 'react'
 import type { HistoryRecord } from '@/types'
 import type { SubjectConfig } from '@/types/quiz-flows'
 import { QUESTION_TYPE_LABELS, type Question } from '@/types/questions'
-import { QUIZ_MODES, type QuizModeId } from '@/types/quiz-modes'
+import { isCustomBankId } from '@/schemas/custom-bank'
+import { QUIZ_MODES, modeName, type QuizModeId } from '@/types/quiz-modes'
 import { deriveFromHistory } from '@/data/historyStore'
 import { findSubject } from '@/data/subjects'
 import { getSpellingPrefs, type SpellingPrefs } from '@/data/spelling'
@@ -317,7 +318,7 @@ const accuracyOf = (events: readonly AnsweredEvent[]): number | null =>
 /** 題型或作答方式的名稱（PVQC 用「測驗一：寫」，其他用「單選題」） */
 function groupName(subject: SubjectConfig, event: AnsweredEvent): string {
   if (event.mode !== 'standard')
-    return QUIZ_MODES[event.mode].name.replace('PVQC ', '')
+    return modeName(event.mode, isCustomBankId(subject.id))
   const question = subject.questions.find((q) => q.id === event.questionId)
   return question ? QUESTION_TYPE_LABELS[question.type] : ''
 }

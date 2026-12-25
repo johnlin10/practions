@@ -21,6 +21,8 @@ import {
   SNOW_AMOUNTS,
   SNOW_WINDS,
   SPEECH_RATES,
+  WORD_LIMITS,
+  WORD_NEW_LIMITS,
   type SpeechRate,
 } from '@/types/settings'
 import { suggestPvqcMinutes } from '@/utils/quiz-plan'
@@ -62,6 +64,8 @@ export const appSettingsSchema = z.object({
         count: z.number().int().positive(),
         autoTime: z.boolean(),
         minutes: z.number().int().positive(),
+        listening: z.boolean().optional(),
+        spelling: z.boolean().optional(),
       }),
     )
     .catch(DEFAULT_SETTINGS.quizPlans),
@@ -72,6 +76,14 @@ export const appSettingsSchema = z.object({
     .max(PRACTICE_LIMITS.max)
     .catch(DEFAULT_SETTINGS.practiceLimit),
   practiceSpelling: z.boolean().catch(DEFAULT_SETTINGS.practiceSpelling),
+  wordLimit: z
+    .number()
+    .refine((v) => WORD_LIMITS.includes(v))
+    .catch(DEFAULT_SETTINGS.wordLimit),
+  wordNewLimit: z
+    .number()
+    .refine((v) => WORD_NEW_LIMITS.includes(v))
+    .catch(DEFAULT_SETTINGS.wordNewLimit),
   practiceSubject: z.string().catch(DEFAULT_SETTINGS.practiceSubject),
   practiceSubjectAt: z.number().catch(DEFAULT_SETTINGS.practiceSubjectAt),
   shuffleOptions: z.boolean().catch(DEFAULT_SETTINGS.shuffleOptions),

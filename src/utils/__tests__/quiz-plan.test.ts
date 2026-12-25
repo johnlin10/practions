@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { subjects } from '@/data/subjects'
 import {
   buildQuizFlow,
+  buildWordQuizFlow,
   maxQuizCount,
   scaleComposition,
   suggestMinutes,
@@ -77,5 +78,26 @@ describe('buildQuizFlow', () => {
     expect(maxQuizCount(accounting)).toBe(
       Math.min(100, Math.floor(accounting.questions.length / 5) * 5),
     )
+  })
+})
+
+describe('buildWordQuizFlow（自訂單字題庫的測驗）', () => {
+  const words = subjects.pvqc_ai
+
+  it('題數平均分給各題型，不出現 PVQC 的測驗名稱', () => {
+    const { stages, totalTimeLimit } = buildWordQuizFlow(words, 18, 10)
+    expect(stages.map((s) => s.questionCount)).toEqual([5, 5, 4, 4])
+    expect(totalTimeLimit).toBe(10)
+    stages.forEach((s) => expect(s.label).not.toMatch(/PVQC|測驗/))
+  })
+
+  it('關掉聽力與拼寫時只剩看英文選中文；題數比題型少時不留空的階段', () => {
+    const only = buildWordQuizFlow(words, 20, 10, {
+      listening: false,
+      spelling: false,
+    })
+    expect(only.stages.map((s) => s.mode)).toEqual(['pvqc_read'])
+    expect(only.mixStages).toBe(false)
+    expect(buildWordQuizFlow(words, 2, 5).stages).toHaveLength(2)
   })
 })

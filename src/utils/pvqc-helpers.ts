@@ -45,12 +45,19 @@ export function generatePVQCOptions(
       : targetQuestion.english
 
   // 干擾選項：題庫裡有同義的單字，選項文字要去重複，也不能跟正確答案一樣
+  const english = targetQuestion.english.toLowerCase()
   const distractors = uniqueDistractors(
-    allQuestions.map((q) =>
-      mode === 'pvqc_read' || mode === 'pvqc_listen_chinese'
-        ? q.chinese
-        : q.english
-    ),
+    allQuestions
+      // 同一個英文列了好幾個中文時，其他的中文也是對的，不當作干擾選項
+      .filter(
+        (q) =>
+          q.id === targetQuestion.id || q.english.toLowerCase() !== english,
+      )
+      .map((q) =>
+        mode === 'pvqc_read' || mode === 'pvqc_listen_chinese'
+          ? q.chinese
+          : q.english,
+      ),
     // 選英文時，中文一樣的其他英文（例如 AI 和 artificial intelligence）也不能出現
     mode === 'pvqc_read' || mode === 'pvqc_listen_chinese'
       ? [correctAnswer]

@@ -7,6 +7,8 @@ import Timer from '../../components/Timer/Timer'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
 import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
 import PVQCSetup from '@/pages/PVQC/PVQCSetup'
+import { usesWordPractice } from '@/data/wordPractice'
+import { buildWordQuizFlow } from '@/utils/quiz-plan'
 import { snapshotAnswer } from '@/data/feedback'
 import PVQCWriteQuestion from './components/PVQCWriteQuestion'
 import PVQCReadQuestion from './components/PVQCReadQuestion'
@@ -37,7 +39,8 @@ import {
 } from '../../utils/pvqc-helpers'
 
 // types
-import { QuizFlowConfig } from '../../types/quiz-flows'
+import { QuizFlowConfig, QuizStageConfig } from '../../types/quiz-flows'
+import type { QuizState } from '../../types/answers'
 import {
   QUESTION_TYPE_LABELS,
   Question,
@@ -96,6 +99,12 @@ import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 
 // interfaces
 // 預覽所有題目的彈窗元件 Props 介面
+/** 目前流程第 index 題所屬的階段；打散各階段時每題不同。 */
+const stageAt = (state: QuizState, index: number): QuizStageConfig =>
+  state.sequenceStages?.[index] ?? state.currentStage
+const questionKeyAt = (state: QuizState, index: number): string =>
+  answerKey(stageAt(state, index).stageId, state.currentQuestions[index].id)
+
 interface PreviewAllQuestionsProps {
   close: () => void
   pvqcOptionsCache: Record<string, string[]>
@@ -362,10 +371,19 @@ function Quiz(): React.ReactElement {
         }
       : (location.state as { customFlowConfig?: QuizFlowConfig } | null)
           ?.customFlowConfig
+  // 直接開啟網址時用題庫的預設值；自訂單字題庫混合各種作答方式
+  const defaultFlow =
+    subject && usesWordPractice(subject)
+      ? buildWordQuizFlow(
+          subject,
+          subject.flowConfig.stages[0].questionCount,
+          subject.flowConfig.totalTimeLimit,
+        )
+      : subject?.flowConfig
   const returnTo: string | undefined = (
     location.state as { returnTo?: string } | null
   )?.returnTo
-  const flowConfig = customFlowConfig ?? subject?.flowConfig
+  const flowConfig = customFlowConfig ?? defaultFlow
 
   // 僅在進入作答頁時監聽互動以維持作答音效 AudioContext，平時瀏覽其他頁面不建立音訊環境
   useEffect(() => {
@@ -452,8 +470,8 @@ function Quiz(): React.ReactElement {
     const finishPrepare = () => {
       if (cancelled) return
       startQuiz(
-        customFlowConfig
-          ? { ...subject, flowConfig: customFlowConfig }
+        flowConfig
+          ? { ...subject, flowConfig }
           : subject,
       )
       // 偵錯模式指定題號時，直接跳到那一題
@@ -660,20 +678,15 @@ function Quiz(): React.ReactElement {
       return false
     }
 
-    const stageId = quizState.currentStage.stageId
     // 檢查當前階段的所有題目是否都已回答（用 compound key）
     return quizState.currentQuestions.every(
-      (question) =>
-        quizState.answers[answerKey(stageId, question.id)] !== undefined,
+      (_, i) => quizState.answers[questionKeyAt(quizState, i)] !== undefined,
     )
-  }, [quizState.currentQuestions, quizState.answers, quizState.currentStage])
+  }, [quizState])
 
   // 當前階段已作答的題數（進度條）
   const answeredCount = quizState.currentQuestions.filter(
-    (question) =>
-      quizState.answers[
-        answerKey(quizState.currentStage.stageId, question.id)
-      ] !== undefined,
+    (_, i) => quizState.answers[questionKeyAt(quizState, i)] !== undefined,
   ).length
 
   //* 即時回饋（錯題複習）
@@ -1433,20 +1446,18 @@ function Quiz(): React.ReactElement {
     }
   }
 
+  // 只在題目列表或作答方式改變時重新生成選項；打散各階段時換題不重新生成
+  const optionsKey = quizState.sequenceStages ?? quizState.currentStage.mode
   //* PVQC 題目生成並暫存
   const pvqcOptionsCache = useMemo(() => {
     const cache: Record<string, string[]> = {}
-    const { currentQuestions, currentStage } = quizState
+    const { currentQuestions, sequenceStages } = quizState
 
-    // 只為 PVQC 選擇題生成選項緩存
+    // 只為 PVQC 選擇題生成選項緩存；打散各階段時一次產生全部題目的選項，來回換題才不會改變
     if (
-      [
-        'pvqc_read',
-        'pvqc_listen_chinese',
-        'pvqc_listen_english',
-        'pvqc_pronunciation',
-        'pvqc_read_listen',
-      ].includes(currentStage.mode)
+      (sequenceStages ?? [quizState.currentStage]).some((stage) =>
+        stage.mode?.startsWith('pvqc_'),
+      )
     ) {
       // 干擾選項從整個科目的單字庫抽：錯題複習的階段可能只有一兩題
       const allVocabQuestions = (subject?.questions ?? currentQuestions).filter(
@@ -1454,9 +1465,11 @@ function Quiz(): React.ReactElement {
       ) as VocabularyQuestion[]
 
       // 遍歷當前階段的單字題目
-      currentQuestions.forEach((question) => {
+      currentQuestions.forEach((question, i) => {
         if (question.type === 'vocabulary') {
           const vocabQuestion = question as VocabularyQuestion
+          const currentStage = sequenceStages?.[i] ?? quizState.currentStage
+          const key = answerKey(currentStage.stageId, question.id)
 
           if (
             currentStage.mode === 'pvqc_pronunciation' ||
@@ -1468,7 +1481,7 @@ function Quiz(): React.ReactElement {
               allVocabQuestions,
             )
             // 緩存發音選項
-            cache[question.id] = options
+            cache[key] = options
           } else if (
             [
               'pvqc_read',
@@ -1486,7 +1499,7 @@ function Quiz(): React.ReactElement {
                 | 'pvqc_listen_english',
             )
             // 緩存文字選項
-            cache[question.id] = options
+            cache[key] = options
           }
         }
       })
@@ -1494,10 +1507,12 @@ function Quiz(): React.ReactElement {
 
     return cache
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quizState.currentQuestions, quizState.currentStage.mode]) // 只在題目列表或模式改變時重新生成
+  }, [quizState.currentQuestions, optionsKey])
 
   //* 測驗名稱（PVQC 各測驗），一般科目沒有
   const quizTypeLabel = (): string | null => {
+    // 自訂單字題庫不是 PVQC 的測驗，指示已經寫明怎麼作答
+    if (subject && usesWordPractice(subject)) return null
     switch (quizState.currentStage.mode) {
       case 'pvqc_write':
         return '測驗一：寫'
@@ -1561,7 +1576,7 @@ function Quiz(): React.ReactElement {
             <PVQCReadQuestion
               key={answerKey(currentStage.stageId, question.id)}
               question={vocabQuestion}
-              options={pvqcOptionsCache[question.id] || []}
+              options={pvqcOptionsCache[questionKey] || []}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
               onSubmit={submitAnswer}
@@ -1574,7 +1589,7 @@ function Quiz(): React.ReactElement {
             <PVQCListenQuestion
               key={answerKey(currentStage.stageId, question.id)}
               question={vocabQuestion}
-              options={pvqcOptionsCache[question.id] || []}
+              options={pvqcOptionsCache[questionKey] || []}
               mode={currentStage.mode as any}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
@@ -1588,7 +1603,7 @@ function Quiz(): React.ReactElement {
             <PVQCPronunciationQuestion
               key={answerKey(currentStage.stageId, question.id)}
               question={vocabQuestion}
-              pronunciationOptions={pvqcOptionsCache[question.id] || []}
+              pronunciationOptions={pvqcOptionsCache[questionKey] || []}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
               passive={passive}
@@ -1601,7 +1616,7 @@ function Quiz(): React.ReactElement {
             <PVQCReadListenQuestion
               key={answerKey(currentStage.stageId, question.id)}
               question={vocabQuestion}
-              pronunciationOptions={pvqcOptionsCache[question.id] || []}
+              pronunciationOptions={pvqcOptionsCache[questionKey] || []}
               currentAnswer={currentAnswer as string}
               reveal={reveal}
               passive={passive}
@@ -1641,7 +1656,11 @@ function Quiz(): React.ReactElement {
   if (subjectId && !subject) return <SubjectNotFound subjectId={subjectId} />
 
   return (
-    <div className={`page${subjectId ? ' quiz-page' : ''}`}>
+    <div
+      className={`page${subjectId ? ' quiz-page' : ''}${
+        subject && usesWordPractice(subject) ? ' word-quiz' : ''
+      }`}
+    >
       <div
         ref={containerRef}
         className={`page-container${subjectId ? ' quiz-container' : ''}${
@@ -2565,7 +2584,8 @@ function Quiz(): React.ReactElement {
               </SlideLink>
             </h1>
 
-            {activeSubject.baseQuestionType === 'vocabulary' ? (
+            {activeSubject.baseQuestionType === 'vocabulary' &&
+            !usesWordPractice(activeSubject) ? (
               <PVQCSetup embeddedSubjectId={activeSubject.id} />
             ) : (
               <div className="single-quiz-home">
@@ -2603,19 +2623,15 @@ const PreviewAllQuestions: React.FC<PreviewAllQuestionsProps> = ({
     currentQuestions: questions,
     answers,
     currentQuestionIndex,
-    currentStage,
   } = quizState
-
-  // 當前階段的 compound key 前綴
-  const stageId = currentStage?.stageId || ''
 
   const handleQuestionClick = (index: number): void => {
     // 設置當前問題索引
     handleNext(index)
   }
 
-  const getAnswerDisplay = (questionId: string): string | null => {
-    const key = answerKey(stageId, questionId)
+  const getAnswerDisplay = (index: number): string | null => {
+    const key = questionKeyAt(quizState, index)
     const answerData = answers[key]
     if (!answerData) return null
 
@@ -2634,9 +2650,9 @@ const PreviewAllQuestions: React.FC<PreviewAllQuestionsProps> = ({
     } else if (typeof answer === 'boolean') {
       return answer ? 'O' : 'X'
     } else if (typeof answer === 'string') {
-      const options = pvqcOptionsCache[questionId]
+      const options = pvqcOptionsCache[key]
       // 如果是寫題，
-      if (quizState.currentStage.mode === 'pvqc_write') {
+      if (stageAt(quizState, index).mode === 'pvqc_write') {
         return answer
       }
       // 如果是選擇題，顯示選項
@@ -2658,7 +2674,11 @@ const PreviewAllQuestions: React.FC<PreviewAllQuestionsProps> = ({
       <h2>預覽題目</h2>
       <div
         className={`questions-grid ${
-          quizState.currentStage.mode === 'pvqc_write' ? 'write-question' : ''
+          (quizState.sequenceStages ?? [quizState.currentStage]).some(
+            (stage) => stage.mode === 'pvqc_write',
+          )
+            ? 'write-question'
+            : ''
         } ${
           questions.some((q) => q.type === 'multiple_choice')
             ? 'multiple-choice-question'
@@ -2667,9 +2687,9 @@ const PreviewAllQuestions: React.FC<PreviewAllQuestionsProps> = ({
       >
         {questions.map((question, index) => {
           const isAnswered =
-            answers[answerKey(stageId, question.id)] !== undefined
+            answers[questionKeyAt(quizState, index)] !== undefined
           const isCurrentQuestion = index === currentQuestionIndex
-          const answerDisplay = getAnswerDisplay(question.id)
+          const answerDisplay = getAnswerDisplay(index)
 
           return (
             <button

@@ -105,10 +105,10 @@ export function useNewVersion(): string | null {
   )
 }
 
-/** App 裡呼叫：有新版時詢問一次是否更新，作答中（/quiz/:subjectId）等離開後再問。 */
+/** App 裡呼叫：有新版時詢問一次是否更新，作答與單字練習中等離開後再問。 */
 export function useUpdatePrompt(): void {
   const worker = useSyncExternalStore(subscribe, () => waiting)
-  const inQuiz = /^\/quiz\/./.test(useLocation().pathname)
+  const inQuiz = /^\/(quiz|practice\/words)\/./.test(useLocation().pathname)
 
   useEffect(() => {
     if (!worker || worker === asked || inQuiz) return

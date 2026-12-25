@@ -11,6 +11,7 @@ import { showConfirm } from '@/utils/dialog'
 import { isPracticeRecord, recordModeLabel, recordSubjectName } from './meta'
 import HistoryItem from './ui/HistoryItem'
 import SlideLink from '@/components/SlideLink/SlideLink'
+import { usesWordPractice } from '@/data/wordPractice'
 import { useActiveSubject } from '@/data/enrollmentStore'
 import { findSubject } from '@/data/subjects'
 
@@ -34,6 +35,9 @@ function History({
   // 開啟單筆紀錄時只顯示詳情頁（整頁捲動，不疊在列表上）
   const outlet = useOutlet()
   const activeSubject = useActiveSubject()
+  // 自訂單字題庫以單字練習取代隨手練
+  const practiceLabel =
+    activeSubject && usesWordPractice(activeSubject) ? '單字練習' : '隨手練'
   // 練習頁的篩選：隨手練 / 錯題複習（同練習頁的順序），一開始是隨手練
   const [filter, setFilter] = useState<'review' | 'practice'>('practice')
   const history = rawHistory
@@ -132,7 +136,7 @@ function History({
                 value={filter}
                 onChange={setFilter}
                 options={[
-                  { value: 'practice', label: '隨手練' },
+                  { value: 'practice', label: practiceLabel },
                   { value: 'review', label: '錯題複習' },
                 ]}
               />
@@ -191,7 +195,7 @@ function History({
                       ? '尚無測驗紀錄'
                       : filter === 'review'
                         ? '尚無錯題複習紀錄'
-                        : '尚無隨手練紀錄'}
+                        : `尚無${practiceLabel}紀錄`}
                 </p>
               </div>
             )}

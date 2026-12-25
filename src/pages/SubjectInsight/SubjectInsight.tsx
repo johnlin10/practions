@@ -36,6 +36,8 @@ import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
 import { playDetentSound } from '@/utils/sound'
 import { stuckKey, useStuckPractice } from './stuckPractice'
+import { usesWordPractice } from '@/data/wordPractice'
+import WordInsight from './WordInsight'
 import './SubjectInsight.scss'
 
 /**
@@ -92,6 +94,8 @@ function SubjectInsight(): React.ReactElement {
   if (!subject) return <Navigate to="/me" replace />
 
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
+  // 自訂單字題庫看單字練習的階段，不分 PVQC 的作答方式
+  const words = usesWordPractice(subject)
 
   return (
     <div className="page">
@@ -105,6 +109,8 @@ function SubjectInsight(): React.ReactElement {
 
         {!ready ? (
           <p className="insight-empty">正在載入…</p>
+        ) : words ? (
+          <WordInsight subject={subject} history={history} />
         ) : !insight ? (
           <p className="insight-empty">
             尚無此題庫的作答紀錄，作答後即可查看分析。
@@ -208,7 +214,7 @@ function SubjectInsight(): React.ReactElement {
           </section>
         )}
 
-        {insight?.gate.unlocked && shown && (
+        {!words && insight?.gate.unlocked && shown && (
           <section
             className="insight-map-section"
             aria-labelledby="insight-map"
@@ -222,39 +228,42 @@ function SubjectInsight(): React.ReactElement {
           </section>
         )}
 
-        {insight?.gate.unlocked && shown && insight.stuck.length > 0 && (
-          <section
-            className="insight-map-section"
-            aria-labelledby="insight-stuck"
-          >
-            <div className="insight-section-head">
-              <h2 id="insight-stuck">
-                最常答錯的{isVocabulary ? '單字' : '題目'}
-              </h2>
-              {insight.stuck.length > STUCK_LIMIT && (
-                <SlideLink
-                  direction="push"
-                  className="insight-more no-style"
-                  to={`/me/subject/${subjectId}/stuck`}
-                >
-                  全部 {insight.stuck.length}
-                  {isVocabulary ? ' 個' : ' 題'}
-                  <span className="material-symbols-rounded" aria-hidden>
-                    chevron_right
-                  </span>
-                </SlideLink>
-              )}
-            </div>
-            <StuckList
-              items={insight.stuck.slice(0, STUCK_LIMIT)}
-              subjectId={subjectId}
-              isVocabulary={isVocabulary}
-              archived={isArchived}
-            />
-          </section>
-        )}
+        {!words &&
+          insight?.gate.unlocked &&
+          shown &&
+          insight.stuck.length > 0 && (
+            <section
+              className="insight-map-section"
+              aria-labelledby="insight-stuck"
+            >
+              <div className="insight-section-head">
+                <h2 id="insight-stuck">
+                  最常答錯的{isVocabulary ? '單字' : '題目'}
+                </h2>
+                {insight.stuck.length > STUCK_LIMIT && (
+                  <SlideLink
+                    direction="push"
+                    className="insight-more no-style"
+                    to={`/me/subject/${subjectId}/stuck`}
+                  >
+                    全部 {insight.stuck.length}
+                    {isVocabulary ? ' 個' : ' 題'}
+                    <span className="material-symbols-rounded" aria-hidden>
+                      chevron_right
+                    </span>
+                  </SlideLink>
+                )}
+              </div>
+              <StuckList
+                items={insight.stuck.slice(0, STUCK_LIMIT)}
+                subjectId={subjectId}
+                isVocabulary={isVocabulary}
+                archived={isArchived}
+              />
+            </section>
+          )}
 
-        {ready && isVocabulary && (insight || practicedWrite) && (
+        {ready && isVocabulary && !words && (insight || practicedWrite) && (
           <SpellingOption
             subjectId={subjectId}
             on={countsSpelling(subjectId, practicedWrite, spellingPrefs)}

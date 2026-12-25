@@ -18,6 +18,22 @@ describe('generatePVQCOptions', () => {
     }
     expect(positions.size).toBe(4)
   })
+
+  it('同一個英文的其他中文不當作干擾選項', () => {
+    const word = (id: string, english: string, chinese: string) =>
+      ({ type: 'vocabulary', id, english, chinese }) as VocabularyQuestion
+    const bank = [
+      word('1', 'book', '書'),
+      word('2', 'Book', '預訂'),
+      word('3', 'pen', '筆'),
+      word('4', 'cup', '杯子'),
+      word('5', 'bag', '袋子'),
+    ]
+    for (let i = 0; i < 50; i++)
+      expect(
+        generatePVQCOptions(bank[0], bank, 'pvqc_read').options,
+      ).not.toContain('預訂')
+  })
 })
 
 describe('縮寫和完整名稱中文一樣（PVQC AI 擴充）', () => {

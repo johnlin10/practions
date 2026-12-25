@@ -145,25 +145,27 @@ async function transact<T>(
 
 /* ------------------------------ 狀態 ------------------------------ */
 
-const WORD_QUIZ = { count: 20, minutes: 10 }
+const WORD_QUIZ = { count: 20, seconds: 30 }
 const SECONDS_PER_QUESTION = 60
 
 /** 轉成頁面使用的題庫格式。 */
 export function toSubjectConfig(bank: CustomBank): SubjectConfig {
   const vocabulary = bank.kind === 'vocabulary'
   const total = bank.questions.length
-  // 預設題數：最多 50 題；10 題以上取到 5 的倍數，同測驗頁可以選的題數
+  // 預設題數：題目最多 50 題、單字最多 20 題；10 題以上取到 5 的倍數，同測驗頁可以選的題數
+  const max = vocabulary ? WORD_QUIZ.count : 50
   const count =
-    total < 10 ? Math.max(1, total) : Math.min(50, Math.floor(total / 5) * 5)
+    total < 10 ? Math.max(1, total) : Math.min(max, Math.floor(total / 5) * 5)
+  const seconds = vocabulary ? WORD_QUIZ.seconds : SECONDS_PER_QUESTION
   return convertToSubjectConfig({
     id: bank.id,
     name: bank.name,
     quizType: vocabulary ? 'vocabulary' : undefined,
     // 題目不夠作答時不開放
     quizOpen: isPlayable(bank),
-    questionCount: vocabulary ? WORD_QUIZ.count : count,
-    timeLimit: vocabulary ? WORD_QUIZ.minutes : Math.ceil(count / 5) * 5,
-    secondsPerQuestion: vocabulary ? undefined : SECONDS_PER_QUESTION,
+    questionCount: count,
+    timeLimit: Math.ceil((count * seconds) / 60 / 5) * 5,
+    secondsPerQuestion: seconds,
     details: bank.description ? [bank.description] : undefined,
     questions: bank.questions,
   })

@@ -70,6 +70,11 @@ function PVQCWriteQuestion({
           ref={inputRef}
           type="text"
           aria-label="輸入英文單字"
+          // 不讓手機自動大寫、修正或提示拼法
+          autoCapitalize="none"
+          autoCorrect="off"
+          autoComplete="off"
+          spellCheck={false}
           className={
             reveal
               ? isSpelledRight(input, question)
@@ -80,8 +85,11 @@ function PVQCWriteQuestion({
           readOnly={reveal}
           value={input}
           onChange={(e) => {
-            // 允許字元：a-zA-Z 和 空格 和 -
-            const value = e.target.value.replace(/[^a-zA-Z\s-]/g, '')
+            // 只擋沒切換輸入法時的中文與注音；自訂單字可能有撇號、數字或重音字母
+            const value = e.target.value.replace(
+              /[\p{Script=Han}\p{Script=Bopomofo}]/gu,
+              '',
+            )
             setInput(value)
             onSubmit(question.id, value.trim())
           }}

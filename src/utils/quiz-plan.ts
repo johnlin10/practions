@@ -1,4 +1,5 @@
 import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
+import { stageLabel, type QuizModeId } from '@/types/quiz-modes'
 import { DEFAULT_SETTINGS, PVQC_LIMITS } from '@/types/settings'
 
 // 測驗頁可調整的題數與時間（分鐘），每次增減 5
@@ -79,5 +80,43 @@ export function buildQuizFlow(
         stage.composition && scaleComposition(stage.composition, count),
       timeLimit: minutes,
     })),
+  }
+}
+
+/**
+ * 自訂單字題庫的測驗：各種作答方式平均分配、打散成一份，每個單字只考一次（QuizContext 抽題時去重複）。
+ * 沿用 PVQC 的作答方式，v4.4 也能讀這些紀錄。
+ */
+export function buildWordQuizFlow(
+  subject: SubjectConfig,
+  count: number,
+  minutes: number,
+  { listening = true, spelling = true } = {},
+): QuizFlowConfig {
+  const modes: QuizModeId[] = [
+    'pvqc_read',
+    ...(listening
+      ? (['pvqc_listen_chinese', 'pvqc_listen_english'] as const)
+      : []),
+    ...(spelling ? (['pvqc_write'] as const) : []),
+  ]
+  const stages = modes
+    .map((mode, i) => ({
+      stageId: `word-${mode}`,
+      mode,
+      // 除不盡時，前面的作答方式多一題
+      questionCount:
+        Math.floor(count / modes.length) + (i < count % modes.length ? 1 : 0),
+      timeLimit: minutes,
+      label: stageLabel(mode, true),
+    }))
+    .filter((stage) => stage.questionCount > 0)
+  return {
+    ...subject.flowConfig,
+    type: stages.length > 1 ? 'multi_stage' : 'single_stage',
+    flowMode: 'standard',
+    totalTimeLimit: minutes,
+    stages,
+    mixStages: stages.length > 1,
   }
 }

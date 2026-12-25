@@ -8,8 +8,9 @@ export interface ScoringStrategy {
   evaluate: (question: Question, answer: AnswerRecord) => boolean
 }
 
-// 英文 / 拼音正規化（去前後空白、轉小寫）
-const normalizeEnglish = (s: string): string => s.trim().toLowerCase()
+// 英文 / 拼音正規化：去前後空白、轉小寫，彎引號（手機鍵盤的智慧標點）視為直引號，連續空白視為一個
+const normalizeEnglish = (s: string): string =>
+  s.trim().toLowerCase().replace(/[‘’]/g, "'").replace(/\s+/g, ' ')
 
 // 拼字題：中文一樣的其他英文也算對（例如「人工智慧」打 AI 或 artificial intelligence）
 export const isSpelledRight = (input: string, question: VocabularyQuestion): boolean =>
