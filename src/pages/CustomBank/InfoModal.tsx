@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import Modal from '@/components/Modal/Modal'
 import { CUSTOM_BANK_LIMITS, type CustomBank } from '@/schemas/custom-bank'
 import Field from './Field'
+import OfflineNote from './OfflineNote'
 import { saveBank, useUnsavedGuard } from './utils'
 
 /**
@@ -12,11 +13,14 @@ function InfoModal({
   bank,
   field,
   open,
+  offline,
   onClose,
 }: {
   bank: CustomBank
   field: 'name' | 'description'
   open: boolean
+  // 已同步的題庫目前離線，不能儲存
+  offline: boolean
   onClose: () => void
 }): React.ReactElement {
   const [value, setValue] = useState(bank[field])
@@ -30,6 +34,7 @@ function InfoModal({
   }
 
   const save = async (): Promise<void> => {
+    if (saving || offline) return
     setSaving(true)
     const saved = await saveBank(bank.id, () => ({ [field]: value }))
     setSaving(false)
@@ -47,9 +52,9 @@ function InfoModal({
             type="submit"
             form="custom-bank-info"
             className="custom-bank-primary"
-            disabled={saving || (field === 'name' && !value.trim())}
+            disabled={saving || offline || (field === 'name' && !value.trim())}
           >
-            儲存
+            {saving ? '儲存中' : '儲存'}
           </button>
           <button type="button" onClick={() => void close()}>
             取消
@@ -86,6 +91,7 @@ function InfoModal({
             />
           )}
         </Field>
+        {offline && <OfflineNote />}
       </form>
     </Modal>
   )

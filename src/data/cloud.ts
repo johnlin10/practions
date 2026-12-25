@@ -70,6 +70,11 @@ import {
   failCloudBanks,
   receiveCloudBanks,
 } from './customBankSync'
+import {
+  checkConnection,
+  isOnline,
+  onConnectionChange,
+} from '@/utils/connection'
 import { detachTourCloud, receiveTourSeen } from './tourStore'
 
 // 本機測試：VITE_FIREBASE_EMULATOR=1 時改連 Firebase 模擬器，不會碰到正式資料
@@ -114,7 +119,7 @@ let lastMeta = { fromCache: true, hasPendingWrites: false }
 function updateSync(): void {
   if (!unsubscribe) return
   const { fromCache, hasPendingWrites } = lastMeta
-  if (!navigator.onLine) patchAuthState({ sync: 'offline' })
+  if (!isOnline()) patchAuthState({ sync: 'offline' })
   // 還沒跟伺服器確認過（剛開啟、正在重新連線）或有紀錄在上傳
   else if (fromCache || hasPendingWrites) patchAuthState({ sync: 'syncing' })
   else patchAuthState({ sync: 'synced' })
@@ -182,8 +187,12 @@ export function start(): void {
   })
 
   // 網路斷線或恢復時 Firestore 不一定立刻通知，自己再更新一次
-  window.addEventListener('online', updateSync)
-  window.addEventListener('offline', updateSync)
+  onConnectionChange(updateSync)
+  for (const event of ['online', 'offline'])
+    window.addEventListener(event, () => {
+      updateSync()
+      if (auth.currentUser) void checkConnection()
+    })
 
   onAuthStateChanged(auth, (user) => {
     stopWatching()
@@ -266,6 +275,9 @@ export function start(): void {
       { includeMetadataChanges: true },
       (snapshot) => {
         receiveCloud(snapshot.docs.map((d) => d.get('data') as string))
+        // 原本連著、現在變成快取資料：可能斷線了，實際確認一次
+        if (snapshot.metadata.fromCache && !lastMeta.fromCache)
+          void checkConnection()
         lastMeta = snapshot.metadata
         updateSync()
         if (first) {

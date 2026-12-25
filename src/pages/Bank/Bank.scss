@@ -683,6 +683,11 @@ html[data-scrolled='true']
     gap: 12px;
   }
 
+  // 標題的遮擋會往下延伸，留間距才不會蓋住說明框的上緣（間距同 PVQCSetup.scss）
+  .bank-not-ready {
+    margin-top: 16px;
+  }
+
   .bank-inline-mastery {
     position: relative;
     width: 36px;

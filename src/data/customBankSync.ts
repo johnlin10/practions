@@ -7,12 +7,19 @@
  * - 只有本機改過（登入狀態中斷時修改）：上傳。
  * - 兩邊都改過：列為衝突，由使用者選擇保留哪一份，不自行覆蓋。
  */
-import { useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import type { CustomBank } from '@/schemas/custom-bank'
+import {
+  PROBE_INTERVAL_MS,
+  checkConnection,
+  isOnline,
+  onConnectionChange,
+} from '@/utils/connection'
 import { showAlert } from '@/utils/dialog'
 import { useAuth } from './authStore'
 import {
   CustomBankConflictError,
+  CustomBankOfflineError,
   forgetCustomBank,
   getCustomBank,
   getCustomBanks,
@@ -140,7 +147,9 @@ async function syncBank(
 async function pass(): Promise<void> {
   const target = remote
   const clouds = cloudBanks
-  if (!target || !clouds || getCustomBankStatus() !== 'ready') return
+  // 離線時不嘗試，連上後由 onConnectionChange 再觸發
+  if (!isOnline() || !target || !clouds || getCustomBankStatus() !== 'ready')
+    return
   const locals = getCustomBanks()
   const conflicts = new Map<string, CloudBank>()
   const failed = new Set<string>()
@@ -196,7 +205,9 @@ const trigger = (): void => {
 
 subscribeCustomBanks(trigger)
 if (typeof window !== 'undefined') {
-  window.addEventListener('online', trigger)
+  onConnectionChange(() => {
+    if (isOnline()) trigger()
+  })
   // 上次失敗的，回到 App 時再試一次
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.failed.size > 0)
@@ -257,6 +268,7 @@ export async function resolveConflict(
   const cloud = state.conflicts.get(id)
   const local = getCustomBank(id)
   if (!target || !cloud || !local) return
+  if (!(await checkConnection())) throw new CustomBankOfflineError()
   if (keep === 'local') {
     await push(target, local, cloud)
   } else {
@@ -293,6 +305,7 @@ const subscribe = (listener: () => void): (() => void) => {
 }
 const getState = (): SyncState => state
 
+/** 編輯題庫的頁面使用：目前的同步狀態，並在頁面開著時定期確認連線。 */
 export function useBankSync(bank: CustomBank | undefined): {
   status: BankSyncStatus
   // 衝突時雲端的那一份
@@ -303,6 +316,22 @@ export function useBankSync(bank: CustomBank | undefined): {
     subscribe,
     getState,
   )
+  // 編輯途中斷線要能馬上知道，不等到儲存才發現
+  const signedIn = auth.status === 'signed-in'
+  useEffect(() => {
+    if (!signedIn) return
+    const check = (): void => {
+      if (document.visibilityState === 'visible') void checkConnection()
+    }
+    check()
+    const timer = setInterval(check, PROBE_INTERVAL_MS)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [signedIn])
+
   if (!bank || auth.status === 'guest') return { status: 'local' }
   if (auth.uid && bank.sync && bank.sync.uid !== auth.uid)
     return { status: 'local' }

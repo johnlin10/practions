@@ -1,10 +1,12 @@
 import React, { useRef, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
-import { getCustomBank } from '@/data/customBankStore'
+import { getCustomBank, useCustomBanks } from '@/data/customBankStore'
+import { useBankSync } from '@/data/customBankSync'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import type { CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
+import OfflineNote from './OfflineNote'
 import { QuestionFields, QuestionTypeSwitch } from './QuestionFields'
 import {
   deleteQuestion,
@@ -55,6 +57,8 @@ function QuestionEditor({
   const [error, setError] = useState<FormError>()
   const [saved, setSaved] = useState('')
   const [saving, setSaving] = useState(false)
+  const offline =
+    useBankSync(useCustomBanks().get(bank.id)).status === 'offline'
   const questionRef = useRef<HTMLTextAreaElement>(null)
 
   // 只換題型不算輸入內容
@@ -115,7 +119,8 @@ function QuestionEditor({
       <div className="page-container">
         <h1>{original ? `編輯題目 #${original.id}` : '新增題目'}</h1>
         <div role="status">
-          {saved && (
+          {offline && <OfflineNote />}
+          {!offline && saved && (
             <div className="custom-bank-status">
               <span className="material-symbols-rounded" aria-hidden="true">
                 check
@@ -138,6 +143,7 @@ function QuestionEditor({
               <button
                 type="button"
                 className="custom-bank-row danger"
+                disabled={saving || offline}
                 onClick={() => void remove()}
               >
                 <span className="custom-bank-row-main">
@@ -158,7 +164,7 @@ function QuestionEditor({
         {!original && (
           <button
             type="button"
-            disabled={saving}
+            disabled={saving || offline}
             onClick={() => void save(true)}
           >
             儲存並新增下一題
@@ -167,10 +173,10 @@ function QuestionEditor({
         <button
           type="button"
           className="primary"
-          disabled={saving}
+          disabled={saving || offline}
           onClick={() => void save(false)}
         >
-          儲存
+          {saving ? '儲存中' : '儲存'}
         </button>
       </div>
     </div>

@@ -11,6 +11,7 @@
  * - 登入後由 customBankSync 接上雲端：已同步的題庫先寫雲端、成功才寫本機，兩邊不會分岔；
  *   還沒同步的題庫照樣先存本機，之後再上傳。
  */
+import { checkConnection } from '@/utils/connection'
 import { useSyncExternalStore } from 'react'
 import type { Question } from '@/types/questions'
 import type { SubjectConfig } from '@/types/quiz-flows'
@@ -49,7 +50,7 @@ export class CustomBankConflictError extends Error {
 /** 離線時不能修改已同步的題庫。 */
 export class CustomBankOfflineError extends Error {
   constructor() {
-    super('目前離線，連上網路後才能修改已同步的題庫。')
+    super('目前離線，內容尚未儲存。請連上網路後再試一次。')
     this.name = 'CustomBankOfflineError'
   }
 }
@@ -367,12 +368,12 @@ export async function updateCustomBank(
   const current = banks.get(id)
   if (target && current && isBankSynced(current, target.uid)) {
     if (current.version !== baseVersion) throw new CustomBankConflictError()
-    if (!navigator.onLine) throw new CustomBankOfflineError()
     const next = applyDraft(current, draft)
     const updated = {
       ...next,
       sync: { uid: target.uid, version: next.version },
     }
+    if (!(await checkConnection())) throw new CustomBankOfflineError()
     await target.save(updated, baseVersion)
     // 已經存進帳號：本機寫入失敗也算儲存成功，下次同步會再下載。
     // 等待期間已經登出，或雲端通知先寫入了更新的版本時，不再寫入
@@ -394,8 +395,9 @@ export async function updateCustomBank(
 /** 刪除題庫與題目，無法復原。測驗與練習紀錄不受影響。清單由 enrollmentStore 處理。 */
 export async function deleteCustomBank(id: string): Promise<void> {
   if (cloud && banks.get(id)?.sync?.uid === cloud.uid) {
-    if (!navigator.onLine) throw new CustomBankOfflineError()
-    await cloud.remove(id)
+    const target = cloud
+    if (!(await checkConnection())) throw new CustomBankOfflineError()
+    await target.remove(id)
   }
   await modify(id, () => null)
 }

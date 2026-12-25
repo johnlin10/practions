@@ -4,6 +4,7 @@ import Modal from '@/components/Modal/Modal'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import { useCustomBanks } from '@/data/customBankStore'
+import { useBankSync } from '@/data/customBankSync'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { CUSTOM_BANK_LIMITS, type CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
@@ -11,6 +12,7 @@ import { saveFile } from '@/utils/backup'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import Field from './Field'
 import FixRowModal from './FixRowModal'
+import OfflineNote from './OfflineNote'
 import {
   applyRows,
   decodeText,
@@ -442,12 +444,14 @@ function PreviewContent({
   const ready = [...updated, ...added]
   const shown = showAll ? ready : ready.slice(0, COLLAPSED_COUNT)
   const total = bank.questions.length + added.length
+  const offline = useBankSync(bank).status === 'offline'
   const full = total > CUSTOM_BANK_LIMITS.questions
 
   return (
     <>
       <div className="page-container">
         <h1>確認匯入內容</h1>
+        {offline && <OfflineNote />}
         <div className="custom-bank-status">
           <span className="material-symbols-rounded" aria-hidden="true">
             table_rows
@@ -557,12 +561,14 @@ function PreviewContent({
         <button
           type="button"
           className="primary"
-          disabled={saving || full || ready.length === 0}
+          disabled={saving || offline || full || ready.length === 0}
           onClick={onSave}
         >
           {ready.length === 0
             ? `沒有可匯入的${noun}`
-            : `匯入 ${ready.length} ${unit}`}
+            : saving
+              ? '匯入中'
+              : `匯入 ${ready.length} ${unit}`}
         </button>
       </div>
     </>

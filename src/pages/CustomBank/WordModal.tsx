@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import Modal from '@/components/Modal/Modal'
 import type { VocabularyQuestion } from '@/types/questions'
 import Field from './Field'
+import OfflineNote from './OfflineNote'
 import { customQuestionSchema } from '@/schemas/custom-bank'
 import { deleteQuestion, saveQuestion, useUnsavedGuard } from './utils'
 
@@ -10,6 +11,8 @@ interface WordModalProps {
   open: boolean
   // 要編輯的單字；新增時為空
   word?: VocabularyQuestion
+  // 已同步的題庫目前離線，不能儲存
+  offline: boolean
   onClose: () => void
 }
 
@@ -21,6 +24,7 @@ function WordModal({
   bankId,
   open,
   word,
+  offline,
   onClose,
 }: WordModalProps): React.ReactElement {
   const [english, setEnglish] = useState(word?.english ?? '')
@@ -45,7 +49,7 @@ function WordModal({
   }
 
   const save = async (next: boolean): Promise<void> => {
-    if (saving) return
+    if (saving || offline) return
     const result = customQuestionSchema.safeParse({
       type: 'vocabulary',
       id: word?.id ?? '1',
@@ -88,14 +92,15 @@ function WordModal({
             type="submit"
             form="custom-bank-word"
             className="custom-bank-primary"
-            disabled={saving}
+            disabled={saving || offline}
           >
-            {word ? '儲存' : '儲存並新增下一個'}
+            {saving ? '儲存中' : word ? '儲存' : '儲存並新增下一個'}
           </button>
           {word ? (
             <button
               type="button"
               className="custom-bank-danger"
+              disabled={saving || offline}
               onClick={() => void remove()}
             >
               刪除單字
@@ -103,7 +108,7 @@ function WordModal({
           ) : (
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || offline}
               onClick={() => void save(false)}
             >
               儲存
@@ -152,9 +157,9 @@ function WordModal({
             onChange={(e) => setChinese(e.target.value)}
           />
         </Field>
-        <p className="custom-bank-meta" role="status">
-          {saved}
-        </p>
+        <div className="custom-bank-meta" role="status">
+          {offline ? <OfflineNote /> : saved}
+        </div>
       </form>
     </Modal>
   )

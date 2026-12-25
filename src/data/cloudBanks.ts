@@ -44,12 +44,19 @@ export function splitQuestions(questions: readonly Question[]): string[] {
   return chunks.map((items) => `[${items.join(',')}]`)
 }
 
-function withTimeout<T>(work: Promise<T>): Promise<T> {
+/** expired：逾時後為 true，還在重試的寫入要停下來，否則回報失敗後又存進去。 */
+function withTimeout<T>(
+  work: (expired: () => boolean) => Promise<T>,
+): Promise<T> {
+  let done = false
   let timer: ReturnType<typeof setTimeout>
   return Promise.race([
-    work,
+    work(() => done),
     new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('連線逾時')), TIMEOUT_MS)
+      timer = setTimeout(() => {
+        done = true
+        reject(new Error('連線逾時'))
+      }, TIMEOUT_MS)
     }),
   ]).finally(() => clearTimeout(timer))
 }
@@ -64,9 +71,10 @@ export function bankRemote(db: Firestore, uid: string): BankRemote {
   return {
     uid,
     save: (bank, base) =>
-      withTimeout(
+      withTimeout((expired) =>
         runTransaction(db, async (tx) => {
           const snapshot = await tx.get(bankDoc(bank.id))
+          if (expired()) throw new Error('連線逾時')
           const current = snapshot.exists() ? snapshot.get('version') : null
           if (current !== base) throw new CustomBankConflictError()
           const chunks = splitQuestions(bank.questions)
@@ -92,34 +100,30 @@ export function bankRemote(db: Firestore, uid: string): BankRemote {
         }),
       ),
     load: (id) =>
-      withTimeout(
-        (async (): Promise<CustomBank | null> => {
-          const snapshot = await getDocFromServer(bankDoc(id))
-          if (!snapshot.exists()) return null
-          const info = snapshot.data()
-          const { docs } = await getDocsFromServer(chunksOf(id))
-          // 兩次讀取之間又有新版本：題目與資訊對不上，等下一次通知再讀
-          if (
-            docs.length !== info.chunks ||
-            docs.some((d) => d.get('version') !== info.version)
-          )
-            throw new Error('題庫正在更新')
-          const questions = docs
-            .sort((a, b) => Number(a.id) - Number(b.id))
-            .flatMap((d) => JSON.parse(d.get('data') as string) as unknown[])
-          return customBankSchema.parse({ ...info, id, questions })
-        })(),
-      ),
+      withTimeout(async (): Promise<CustomBank | null> => {
+        const snapshot = await getDocFromServer(bankDoc(id))
+        if (!snapshot.exists()) return null
+        const info = snapshot.data()
+        const { docs } = await getDocsFromServer(chunksOf(id))
+        // 兩次讀取之間又有新版本：題目與資訊對不上，等下一次通知再讀
+        if (
+          docs.length !== info.chunks ||
+          docs.some((d) => d.get('version') !== info.version)
+        )
+          throw new Error('題庫正在更新')
+        const questions = docs
+          .sort((a, b) => Number(a.id) - Number(b.id))
+          .flatMap((d) => JSON.parse(d.get('data') as string) as unknown[])
+        return customBankSchema.parse({ ...info, id, questions })
+      }),
     remove: (id) =>
-      withTimeout(
-        (async () => {
-          const { docs } = await getDocsFromServer(chunksOf(id))
-          const batch = writeBatch(db)
-          docs.forEach((d) => batch.delete(d.ref))
-          batch.delete(bankDoc(id))
-          await batch.commit()
-        })(),
-      ),
+      withTimeout(async () => {
+        const { docs } = await getDocsFromServer(chunksOf(id))
+        const batch = writeBatch(db)
+        docs.forEach((d) => batch.delete(d.ref))
+        batch.delete(bankDoc(id))
+        await batch.commit()
+      }),
   }
 }
 

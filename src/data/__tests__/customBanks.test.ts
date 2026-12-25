@@ -134,6 +134,10 @@ beforeEach(() => {
   disk = new Map()
   blocked = false
   installFakeIndexedDB()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response()),
+  )
 })
 
 describe('自訂題庫的儲存', () => {
@@ -420,6 +424,15 @@ describe('自訂題庫的帳號同步', () => {
       b.CustomBankOfflineError,
     )
     online.mockRestore()
+
+    // iPhone 飛航模式：onLine 仍是 true，但實際連不上，要立刻回報而不是等到逾時
+    const remote = account.connect(b)
+    vi.mocked(fetch).mockRejectedValue(new TypeError('Load failed'))
+    await expect(b.updateCustomBank(id, 1, draft())).rejects.toThrow(
+      b.CustomBankOfflineError,
+    )
+    expect(remote.save).not.toHaveBeenCalled()
+    vi.mocked(fetch).mockResolvedValue(new Response())
     account
       .connect(b)
       .save.mockRejectedValueOnce(new Error('permission-denied'))

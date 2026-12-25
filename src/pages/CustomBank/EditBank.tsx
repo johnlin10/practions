@@ -410,6 +410,7 @@ function EditBank(): React.ReactElement {
 
       {isVocabulary && (
         <WordModal
+          offline={offline}
           key={`word-${wordModal.key}`}
           bankId={bankId}
           open={wordModal.open}
@@ -426,6 +427,7 @@ function EditBank(): React.ReactElement {
         />
       )}
       <InfoModal
+        offline={offline}
         key={`info-${infoModal.key}`}
         bank={bank}
         field={infoModal.field}
