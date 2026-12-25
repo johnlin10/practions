@@ -235,7 +235,7 @@ function MySubjects(): React.ReactElement {
                 </p>
                 <div className="my-subjects-group">
                   {enrollment.enrolled.map((id) => {
-                    const subject = subjects[id]
+                    const subject = findSubject(id)
                     if (!subject) return null
                     const isActive = enrollment.activeSubjectId === id
                     const itemMastery = mastery.get(id)

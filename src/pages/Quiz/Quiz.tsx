@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react'
-import { useParams, Link, useLocation, Navigate } from 'react-router-dom'
+import { useParams, useLocation, Navigate } from 'react-router-dom'
 import './Quiz.scss'
 
 // components
@@ -45,7 +45,7 @@ import {
 } from '../../types/questions'
 
 // data
-import { subjects } from '../../data/subjects'
+import { findSubject } from '../../data/subjects'
 import { historyPath } from '../History/meta'
 import { getAllHistory, getHistoryById } from '@/data/historyStore'
 import {
@@ -91,6 +91,7 @@ import {
   randomPrepareMs,
 } from '../../utils/prepare-progress'
 import SlideLink from '@/components/SlideLink/SlideLink'
+import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 
 // interfaces
@@ -231,8 +232,12 @@ function Quiz(): React.ReactElement {
   const slideTo = useSlideNavigate()
   // 取得當前路徑
   const location = useLocation()
-  // 取得科目資訊
-  const subject = subjectId ? subjects[subjectId] || null : null
+  // 取得科目資訊：進入作答時就固定，自訂題庫在作答途中被修改或刪除，不影響這次作答
+  const subject = useMemo(
+    () => (subjectId ? (findSubject(subjectId) ?? null) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [subjectId, location.key],
+  )
   const enrollmentReady = useEnrollmentReady()
   const enrollment = useEnrollment()
   const activeSubject = useActiveSubject()
@@ -1633,6 +1638,8 @@ function Quiz(): React.ReactElement {
       />
     )
   }
+  if (subjectId && !subject) return <SubjectNotFound subjectId={subjectId} />
+
   return (
     <div className={`page${subjectId ? ' quiz-page' : ''}`}>
       <div
@@ -2534,15 +2541,7 @@ function Quiz(): React.ReactElement {
                 </div>
               )}
             </>
-          ) : (
-            //* 科目不存在的錯誤處理
-            <div className="error-message">
-              <h2>找不到指定的測驗科目</h2>
-              <Link to="/quiz" className="no-style">
-                <button>返回測驗列表</button>
-              </Link>
-            </div>
-          )
+          ) : null
         ) : !enrollmentReady ? (
           <h1>測驗</h1>
         ) : !activeSubject ? (

@@ -6,6 +6,9 @@
  * - enrolled：目前清單中的題庫 ID（依加入順序，允許為空陣列）
  * - activeSubjectId：當前工作區顯示的題庫 ID；enrolled 為空時為 null
  * - archivedAt：已封存題庫的封存時間戳（ms），供個人中心封存區塊與時間基點分析使用
+ *
+ * 自訂題庫另外存一份（custom），不能放進上面的 enrollment：v4.0.0～v4.3.1 會濾掉不認得的 ID，
+ * 再把清單寫回雲端，等於替使用者移除題庫。兩份在 merge() 合併成 state，頁面只看得到合併後的結果。
  */
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
@@ -14,6 +17,12 @@ import type { SubjectConfig } from '@/types/quiz-flows'
 import { STORAGE_KEYS } from '@/types'
 import { readRaw, readValidated, remove, write } from '@/utils/storage'
 import { findSubject, subjects } from '@/data/subjects'
+import {
+  deleteCustomBank,
+  getCustomBankStatus,
+  subscribeCustomBanks,
+} from '@/data/customBankStore'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import { useAuth } from '@/data/authStore'
 import { useHistoryReady, useHistoryStore } from '@/data/historyStore'
 
@@ -81,9 +90,69 @@ function normalize(raw: EnrollmentState): EnrollmentState {
   }
 }
 
-let state: EnrollmentState = normalize(
+let official: EnrollmentState = normalize(
   readValidated(STORAGE_KEY, enrollmentSchema, DEFAULT_ENROLLMENT),
 )
+
+/* ------------------------------ 自訂題庫 ------------------------------ */
+
+const CUSTOM_STORAGE_KEY = 'custom-banks-v1'
+
+interface CustomEnrollment {
+  enrolled: string[]
+  // 目前使用的是自訂題庫時才有值，優先於 enrollment 的 activeSubjectId
+  activeId: string | null
+  archivedAt: Record<string, number>
+  updatedAt: number
+}
+
+const DEFAULT_CUSTOM: CustomEnrollment = {
+  enrolled: [],
+  activeId: null,
+  archivedAt: {},
+  updatedAt: 0,
+}
+
+const customSchema = z.object({
+  enrolled: z.array(z.string()).default([]),
+  activeId: z.string().nullable().default(null),
+  archivedAt: z.record(z.string(), z.number()).default({}),
+  updatedAt: z.number().default(0),
+})
+
+const readCustom = (): CustomEnrollment =>
+  readValidated(CUSTOM_STORAGE_KEY, customSchema, DEFAULT_CUSTOM)
+
+let custom: CustomEnrollment = readCustom()
+
+/**
+ * 合併官方與自訂題庫，頁面看到的清單。
+ * 自訂題庫還在載入時先照樣列出；載入後找不到的只是不顯示，存檔裡的 ID 留著，
+ * 避免一次讀取失敗就把題庫移出清單。
+ */
+function merge(): EnrollmentState {
+  const exists = (id: string): boolean =>
+    getCustomBankStatus() === 'loading' || Boolean(findSubject(id))
+  const enrolled = custom.enrolled.filter(exists)
+  const archived = Object.entries(custom.archivedAt).filter(([id]) =>
+    exists(id),
+  )
+  if (enrolled.length === 0 && archived.length === 0) return official
+  const activeId =
+    custom.activeId && enrolled.includes(custom.activeId)
+      ? custom.activeId
+      : null
+  return {
+    ...official,
+    enrolled: [...official.enrolled, ...enrolled],
+    activeSubjectId:
+      activeId ?? official.activeSubjectId ?? enrolled[0] ?? null,
+    archivedAt: { ...official.archivedAt, ...Object.fromEntries(archived) },
+  }
+}
+
+// 頁面看到的清單；只由 refresh() 更新，修改一律改 official 或 custom
+let state: EnrollmentState = merge()
 const listeners = new Set<() => void>()
 
 // 登入時由 cloud.ts 接上，異動時寫回雲端
@@ -99,13 +168,46 @@ function emit(): void {
   listeners.forEach((listener) => listener())
 }
 
-function commit(next: EnrollmentState, syncCloud = true): void {
-  state = normalize(next)
-  write(STORAGE_KEY, state)
-  if (syncCloud && upload) {
-    upload(JSON.stringify(state))
-  }
+/** 重新合併清單並通知畫面。 */
+function refresh(): void {
+  state = merge()
   emit()
+}
+
+function commit(next: EnrollmentState, syncCloud = true): void {
+  official = normalize(next)
+  write(STORAGE_KEY, official)
+  if (syncCloud && upload) {
+    upload(JSON.stringify(official))
+  }
+  refresh()
+}
+
+function commitCustom(next: Partial<CustomEnrollment>): void {
+  custom = { ...custom, ...next, updatedAt: Date.now() }
+  write(CUSTOM_STORAGE_KEY, custom)
+  refresh()
+}
+
+/** 移除一個 ID 的封存時間。 */
+function withoutArchived(
+  archivedAt: Record<string, number>,
+  id: string,
+): Record<string, number> {
+  const next = { ...archivedAt }
+  delete next[id]
+  return next
+}
+
+subscribeCustomBanks(refresh)
+
+// 其他分頁改了自訂題庫清單：重新讀取，之後的修改才不會用舊清單蓋掉
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== CUSTOM_STORAGE_KEY) return
+    custom = readCustom()
+    refresh()
+  })
 }
 
 export function getEnrollment(): EnrollmentState {
@@ -125,7 +227,7 @@ export function useEnrollment(): EnrollmentState {
 
 export function useActiveSubject(): SubjectConfig | undefined {
   const { activeSubjectId } = useEnrollment()
-  return activeSubjectId ? subjects[activeSubjectId] : undefined
+  return activeSubjectId ? findSubject(activeSubjectId) : undefined
 }
 
 function getCloudReady(): boolean {
@@ -148,7 +250,7 @@ export function useEnrollmentDataReady(): boolean {
 /** 還有舊紀錄沒轉成題庫清單（App 的協調還沒跑）：這時頁面不能判斷成新使用者導去新手引導。 */
 export function isReconcilePending(history: readonly HistoryRecord[]): boolean {
   if (pendingCloudInit) return true
-  if (state.onboardingCompleted || state.enrolled.length > 0) return false
+  if (official.onboardingCompleted || official.enrolled.length > 0) return false
   return enrolledFromHistory(history).length > 0
 }
 
@@ -216,8 +318,10 @@ export function completeOnboarding(selectedIds: string[]): void {
     .map((id) => findSubject(id)?.id)
     .filter((id): id is string => Boolean(id && subjects[id]))
   const unique = [...new Set(valid)]
-  const archivedAt = { ...state.archivedAt }
+  const archivedAt = { ...official.archivedAt }
   for (const id of unique) delete archivedAt[id]
+  // 只選官方題庫，已加入的自訂題庫保留；剛選的第一個成為目前的題庫
+  if (unique.length > 0 && custom.activeId) commitCustom({ activeId: null })
   commit({
     onboardingCompleted: true,
     enrolled: unique,
@@ -232,16 +336,34 @@ export function enrollSubject(
   subjectId: string,
   options?: { activate?: boolean },
 ): void {
+  if (isCustomBankId(subjectId)) {
+    if (!findSubject(subjectId)) return
+    // 新手引導算完成：之後封存或刪除這個題庫，也不會被當成新使用者
+    if (!official.onboardingCompleted)
+      commit({ ...official, onboardingCompleted: true, updatedAt: Date.now() })
+    commitCustom({
+      enrolled: [...new Set([...custom.enrolled, subjectId])],
+      activeId:
+        options?.activate || !state.activeSubjectId
+          ? subjectId
+          : custom.activeId,
+      archivedAt: withoutArchived(custom.archivedAt, subjectId),
+    })
+    return
+  }
   const canonical = findSubject(subjectId)?.id
   if (!canonical || !subjects[canonical]) return
-  const already = state.enrolled.includes(canonical)
-  const enrolled = already ? state.enrolled : [...state.enrolled, canonical]
-  const archivedAt = { ...state.archivedAt }
+  if (options?.activate && custom.activeId) commitCustom({ activeId: null })
+  const already = official.enrolled.includes(canonical)
+  const enrolled = already
+    ? official.enrolled
+    : [...official.enrolled, canonical]
+  const archivedAt = { ...official.archivedAt }
   delete archivedAt[canonical]
   const activeSubjectId =
-    options?.activate || !state.activeSubjectId
+    options?.activate || !official.activeSubjectId
       ? canonical
-      : state.activeSubjectId
+      : official.activeSubjectId
   commit({
     onboardingCompleted: true,
     enrolled,
@@ -253,18 +375,27 @@ export function enrollSubject(
 
 /** 封存題庫：從我的題庫清單移出，但保留所有歷史紀錄與個人中心統計。 */
 export function archiveSubject(subjectId: string): void {
+  if (isCustomBankId(subjectId)) {
+    if (!custom.enrolled.includes(subjectId)) return
+    commitCustom({
+      enrolled: custom.enrolled.filter((id) => id !== subjectId),
+      activeId: custom.activeId === subjectId ? null : custom.activeId,
+      archivedAt: { ...custom.archivedAt, [subjectId]: Date.now() },
+    })
+    return
+  }
   const canonical = findSubject(subjectId)?.id ?? subjectId
-  if (!state.enrolled.includes(canonical)) return
-  const enrolled = state.enrolled.filter((id) => id !== canonical)
+  if (!official.enrolled.includes(canonical)) return
+  const enrolled = official.enrolled.filter((id) => id !== canonical)
   const activeSubjectId =
-    state.activeSubjectId === canonical
+    official.activeSubjectId === canonical
       ? (enrolled[0] ?? null)
-      : state.activeSubjectId
+      : official.activeSubjectId
   commit({
     onboardingCompleted: true,
     enrolled,
     activeSubjectId,
-    archivedAt: { ...state.archivedAt, [canonical]: Date.now() },
+    archivedAt: { ...official.archivedAt, [canonical]: Date.now() },
     updatedAt: Date.now(),
   })
 }
@@ -274,19 +405,27 @@ export function archiveSubject(subjectId: string): void {
  * 用於沒有任何紀錄的題庫，讓使用者可以直接移出清單並退回「開始練習」狀態。
  */
 export function removeSubject(subjectId: string): void {
+  if (isCustomBankId(subjectId)) {
+    commitCustom({
+      enrolled: custom.enrolled.filter((id) => id !== subjectId),
+      activeId: custom.activeId === subjectId ? null : custom.activeId,
+      archivedAt: withoutArchived(custom.archivedAt, subjectId),
+    })
+    return
+  }
   const canonical = findSubject(subjectId)?.id ?? subjectId
-  const inEnrolled = state.enrolled.includes(canonical)
-  const inArchived = canonical in state.archivedAt
+  const inEnrolled = official.enrolled.includes(canonical)
+  const inArchived = canonical in official.archivedAt
   if (!inEnrolled && !inArchived) return
-  const enrolled = state.enrolled.filter((id) => id !== canonical)
+  const enrolled = official.enrolled.filter((id) => id !== canonical)
   const activeSubjectId =
-    state.activeSubjectId === canonical
+    official.activeSubjectId === canonical
       ? (enrolled[0] ?? null)
-      : state.activeSubjectId
-  const archivedAt = { ...state.archivedAt }
+      : official.activeSubjectId
+  const archivedAt = { ...official.archivedAt }
   delete archivedAt[canonical]
   commit({
-    onboardingCompleted: state.onboardingCompleted,
+    onboardingCompleted: official.onboardingCompleted,
     enrolled,
     activeSubjectId,
     archivedAt,
@@ -294,14 +433,27 @@ export function removeSubject(subjectId: string): void {
   })
 }
 
+/** 刪除自訂題庫：先刪除題目，成功後才移出清單；失敗時拋出錯誤，題庫維持原狀。 */
+export async function deleteCustomSubject(subjectId: string): Promise<void> {
+  await deleteCustomBank(subjectId)
+  removeSubject(subjectId)
+}
+
 /** 清除單一題庫的封存紀錄（永久刪除該題庫所有作答紀錄時呼叫）。 */
 export function clearArchivedSubject(subjectId: string): void {
+  if (isCustomBankId(subjectId)) {
+    if (subjectId in custom.archivedAt)
+      commitCustom({
+        archivedAt: withoutArchived(custom.archivedAt, subjectId),
+      })
+    return
+  }
   const canonical = findSubject(subjectId)?.id ?? subjectId
-  if (!(canonical in state.archivedAt)) return
-  const archivedAt = { ...state.archivedAt }
+  if (!(canonical in official.archivedAt)) return
+  const archivedAt = { ...official.archivedAt }
   delete archivedAt[canonical]
   commit({
-    ...state,
+    ...official,
     archivedAt,
     updatedAt: Date.now(),
   })
@@ -309,9 +461,11 @@ export function clearArchivedSubject(subjectId: string): void {
 
 /** 清除所有已封存標記（清除全部作答紀錄時呼叫）。 */
 export function clearAllArchivedSubjects(): void {
-  if (Object.keys(state.archivedAt).length === 0) return
+  if (Object.keys(custom.archivedAt).length > 0)
+    commitCustom({ archivedAt: {} })
+  if (Object.keys(official.archivedAt).length === 0) return
   commit({
-    ...state,
+    ...official,
     archivedAt: {},
     updatedAt: Date.now(),
   })
@@ -320,7 +474,7 @@ export function clearAllArchivedSubjects(): void {
 /** 切換當前題庫（若尚未在清單中則自動加入）。 */
 export function setActiveSubject(subjectId: string): void {
   const canonical = findSubject(subjectId)?.id
-  if (!canonical || !subjects[canonical]) return
+  if (!canonical) return
   if (state.activeSubjectId === canonical && state.enrolled.includes(canonical))
     return
   enrollSubject(canonical, { activate: true })
@@ -348,7 +502,7 @@ function enrolledFromHistory(history: readonly HistoryRecord[]): string[] {
  * 只在尚未完成 Onboarding 且清單為空、但已有作答紀錄時執行。
  */
 export function migrateFromHistory(history: readonly HistoryRecord[]): boolean {
-  if (state.onboardingCompleted || state.enrolled.length > 0) return false
+  if (official.onboardingCompleted || official.enrolled.length > 0) return false
   if (history.length === 0) return false
 
   const enrolled = enrolledFromHistory(history)
@@ -389,8 +543,11 @@ export function reconcileEnrollmentWithHistory(
       )
       return true
     }
-    if (upload && (state.onboardingCompleted || state.enrolled.length > 0)) {
-      upload(JSON.stringify(state))
+    if (
+      upload &&
+      (official.onboardingCompleted || official.enrolled.length > 0)
+    ) {
+      upload(JSON.stringify(official))
     }
     emit()
     return false
@@ -427,13 +584,15 @@ export function receiveEnrollment(
   const pending = first ? consumePendingOnboardingSelection() : []
 
   if (pending.length > 0) {
-    const base = cloud ?? state
+    const base = cloud ?? official
     const validPending = pending
       .map((id) => findSubject(id)?.id)
       .filter((id): id is string => Boolean(id && subjects[id]))
     const mergedEnrolled = [...new Set([...validPending, ...base.enrolled])]
     const archivedAt = { ...base.archivedAt }
     for (const id of validPending) delete archivedAt[id]
+    if (validPending.length > 0 && custom.activeId)
+      commitCustom({ activeId: null })
     const next = normalize({
       onboardingCompleted: true,
       enrolled: mergedEnrolled,
@@ -447,9 +606,9 @@ export function receiveEnrollment(
 
   if (cloud) {
     pendingCloudInit = false
-    state = cloud
-    write(STORAGE_KEY, state)
-    emit()
+    official = cloud
+    write(STORAGE_KEY, official)
+    refresh()
     return
   }
 
@@ -461,13 +620,16 @@ export function receiveEnrollment(
   emit()
 }
 
-/** 登出或刪除帳號：清除本機題庫清單，避免共用裝置殘留前一位使用者的設定。 */
+/**
+ * 登出或刪除帳號：清除本機題庫清單，避免共用裝置殘留前一位使用者的設定。
+ * 自訂題庫目前只存在這台裝置，清掉就找不回來，所以保留；開始同步到帳號後才一起清除。
+ */
 export function clearEnrollment(): void {
   upload = null
   cloudReady = true
   pendingCloudInit = false
-  state = { ...DEFAULT_ENROLLMENT }
+  official = { ...DEFAULT_ENROLLMENT }
   remove(STORAGE_KEY)
   setPendingOnboardingSelection([])
-  emit()
+  refresh()
 }

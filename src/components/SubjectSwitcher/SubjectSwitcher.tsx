@@ -8,7 +8,7 @@ import {
   useActiveSubject,
   useEnrollment,
 } from '@/data/enrollmentStore'
-import { subjects } from '@/data/subjects'
+import { findSubject } from '@/data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
 import './SubjectSwitcher.scss'
@@ -78,7 +78,7 @@ function SubjectSwitcher(): React.ReactElement | null {
       >
         <div className="subject-switcher-list">
           {enrollment.enrolled.map((id) => {
-            const item = subjects[id]
+            const item = findSubject(id)
             if (!item) return null
             const isCurrent = item.id === active.id
             const itemLocked = isSubjectLocked(item)

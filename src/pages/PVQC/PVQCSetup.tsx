@@ -24,7 +24,7 @@ import { usePVQCSettings } from '../../hooks/useSettings'
 
 // data
 import { buildOfficialFlow } from '../../data/pvqc-official'
-import { subjects } from '../../data/subjects'
+import { findSubject, subjects } from '../../data/subjects'
 import { masteryPercent, useMastery } from '../../data/mastery'
 import { showAlert, showConfirm } from '../../utils/dialog'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
@@ -79,7 +79,7 @@ function PVQCSetup({
       return
     }
     const enrolledPvqc = enrollment.enrolled.find(
-      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+      (id) => findSubject(id)?.baseQuestionType === 'vocabulary',
     )
     if (enrolledPvqc) {
       setActiveSubject(enrolledPvqc)
@@ -128,7 +128,7 @@ function PVQCSetup({
       )
     }
     const hasEnrolledPvqc = enrollment.enrolled.some(
-      (id) => subjects[id]?.baseQuestionType === 'vocabulary',
+      (id) => findSubject(id)?.baseQuestionType === 'vocabulary',
     )
     if (!hasEnrolledPvqc) {
       return <Navigate to="/subjects?tab=catalog" replace />
@@ -156,7 +156,7 @@ function PVQCSetup({
    * @returns {void}
    */
   const startPVQC = async (): Promise<void> => {
-    const subject = subjects[subjectId]
+    const subject = findSubject(subjectId)
     if (!subject) return
     if (isSubjectLocked(subject)) {
       void showAlert('此科目目前處於鎖定狀態，無法進行測驗')
@@ -228,7 +228,7 @@ function PVQCSetup({
 
   // 官方模擬模式預覽資訊
   const officialPreview = buildOfficialFlow(includeSpelling)
-  const currentSubject = subjects[subjectId]
+  const currentSubject = findSubject(subjectId)
   const locked = currentSubject ? isSubjectLocked(currentSubject) : false
 
   const body = locked ? (

@@ -3,7 +3,7 @@ import { Navigate, useMatch, useOutlet } from 'react-router-dom'
 import './Bank.scss'
 
 import SingleBank from './ui/SingleBank'
-import { subjects } from '../../data/subjects'
+import { findSubject } from '../../data/subjects'
 import {
   useActiveSubject,
   useEnrollment,
@@ -29,16 +29,19 @@ function Bank(): React.ReactElement {
   const enrollment = useEnrollment()
   const activeSubject = useActiveSubject()
 
-  const opened = subjects[useMatch('/bank/:subjectId')?.params.subjectId ?? '']
+  const openedId = useMatch('/bank/:subjectId')?.params.subjectId
+  const opened = findSubject(openedId ?? '')
   usePageMeta(
     opened
       ? bankTitle(opened)
-      : activeSubject
-        ? bankTitle(activeSubject)
-        : BANK_TITLE,
+      : openedId
+        ? '找不到題庫｜Practions'
+        : activeSubject
+          ? bankTitle(activeSubject)
+          : BANK_TITLE,
     opened
       ? bankDescription(opened)
-      : activeSubject
+      : activeSubject && !openedId
         ? bankDescription(activeSubject)
         : BANK_DESCRIPTION,
   )

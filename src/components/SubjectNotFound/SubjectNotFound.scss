@@ -1,0 +1,64 @@
+.subject-not-found {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 48px 18px calc(48px + env(safe-area-inset-bottom));
+  border-radius: 0;
+  text-align: center;
+  background-color: var(--background-color);
+
+  > .material-symbols-rounded {
+    margin-bottom: 12px;
+    font-size: 3rem;
+    color: var(--text-muted-color);
+  }
+
+  > h1 {
+    margin-bottom: 8px;
+    font-size: 1.5rem;
+    line-height: 1.45;
+  }
+
+  > p {
+    max-width: 34ch;
+    line-height: 1.6;
+    color: var(--text-muted-color);
+    text-wrap: balance;
+  }
+
+  > .subject-not-found-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 28px;
+
+    button {
+      width: 100%;
+      padding: 10px 16px;
+      font-weight: 600;
+      border-radius: 12px;
+
+      // 同我的題庫的「加入」按鈕
+      &.primary {
+        color: var(--text-white);
+        background-color: var(--primary-color);
+        border-color: var(--primary-dark-color);
+        box-shadow: 0 3px 0 var(--primary-dark-color);
+
+        &:not(:disabled):hover {
+          background-color: var(--primary-dark-color);
+          border-color: var(--primary-darker-color);
+          box-shadow: 0 3px 0 var(--primary-darker-color);
+        }
+
+        &:not(:disabled):active {
+          box-shadow: 0 0 0 var(--primary-darker-color);
+        }
+      }
+    }
+  }
+}

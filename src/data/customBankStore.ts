@@ -1,0 +1,317 @@
+/**
+ * 自訂題庫的本機儲存（IndexedDB，單一資料來源）
+ *
+ * 一個題庫存成一筆（資訊與題目一起），開啟 App 時全部讀進記憶體，轉成 SubjectConfig 後
+ * 交給 subjects.ts，頁面用 findSubject 就能同時查到官方與自訂題庫。
+ *
+ * - 加入清單、封存、目前使用的題庫在 enrollmentStore，不在這裡。
+ * - 讀取完成前狀態為 loading：這段期間查不到題庫不代表不存在。
+ * - 每次修改都要帶上開始編輯時的版本，已經被別的分頁改過就拒絕寫入，不會默默覆蓋。
+ * - 讀到格式不符的題庫只略過不顯示，資料原樣留著。
+ */
+import { useSyncExternalStore } from 'react'
+import type { Question } from '@/types/questions'
+import type { SubjectConfig } from '@/types/quiz-flows'
+import {
+  customBankSchema,
+  isPlayable,
+  newCustomBankId,
+  type CustomBank,
+  type CustomBankKind,
+} from '@/schemas/custom-bank'
+import { convertToSubjectConfig, setCustomSubjects } from '@/data/subjects'
+
+const DB_NAME = 'practions_custom_banks'
+const STORE_NAME = 'banks'
+const CHANNEL_NAME = 'practions-custom-banks'
+// IndexedDB 偶爾會一直沒有回應（iOS Safari），超過就先讓其他功能可以使用
+const LOAD_TIMEOUT_MS = 3000
+
+export type CustomBankStatus = 'loading' | 'ready' | 'error'
+
+/** 送出的內容。新題目的 id 留空字串，儲存時才編題號。 */
+export interface CustomBankDraft {
+  name: string
+  description: string
+  questions: Question[]
+}
+
+/** 開始編輯後，題庫已經被別的分頁修改或刪除。 */
+export class CustomBankConflictError extends Error {
+  constructor() {
+    super('這個題庫已在其他地方修改，請重新開啟後再編輯。')
+    this.name = 'CustomBankConflictError'
+  }
+}
+
+let banks: ReadonlyMap<string, CustomBank> = new Map()
+let status: CustomBankStatus =
+  typeof indexedDB === 'undefined' ? 'error' : 'loading'
+// 題庫內容每變動一次加 1：錯題與掌握度用來判斷要不要重算
+let revision = 0
+const listeners = new Set<() => void>()
+
+/* ------------------------------ IndexedDB ------------------------------ */
+
+let dbPromise: Promise<IDBDatabase> | null = null
+
+function openDB(): Promise<IDBDatabase> {
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1)
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(STORE_NAME, { keyPath: 'id' })
+    }
+    request.onsuccess = () => {
+      const db = request.result
+      // 系統收回連線（iOS 切到背景）或其他分頁要升級時，下次使用再重新開啟
+      db.onclose = () => (dbPromise = null)
+      db.onversionchange = () => {
+        db.close()
+        dbPromise = null
+      }
+      resolve(db)
+    }
+    request.onerror = () =>
+      reject(request.error ?? new Error('無法開啟題庫資料'))
+  }).catch((error) => {
+    dbPromise = null
+    throw error
+  })
+  return dbPromise
+}
+
+/**
+ * 執行一次交易，整筆寫入確認完成後才算成功。
+ * run 收到 store 與 done，把結果交給 done；run 或其中的 callback 拋出錯誤時整筆取消。
+ */
+async function transact<T>(
+  mode: IDBTransactionMode,
+  run: (store: IDBObjectStore, done: (value: T) => void) => void,
+): Promise<T> {
+  let db = await openDB()
+  let tx: IDBTransaction
+  try {
+    tx = db.transaction(STORE_NAME, mode)
+  } catch {
+    // 連線已被系統關閉但沒有通知：重新開啟一次
+    dbPromise = null
+    db = await openDB()
+    tx = db.transaction(STORE_NAME, mode)
+  }
+  return new Promise<T>((resolve, reject) => {
+    let result: T
+    tx.oncomplete = () => resolve(result)
+    tx.onabort = () => reject(tx.error ?? new Error('題庫資料寫入失敗'))
+    run(tx.objectStore(STORE_NAME), (value) => {
+      result = value
+    })
+  })
+}
+
+/* ------------------------------ 狀態 ------------------------------ */
+
+const WORD_QUIZ = { count: 20, minutes: 10 }
+const SECONDS_PER_QUESTION = 60
+
+/** 轉成頁面使用的題庫格式。 */
+export function toSubjectConfig(bank: CustomBank): SubjectConfig {
+  const vocabulary = bank.kind === 'vocabulary'
+  const count = Math.min(50, Math.max(1, bank.questions.length))
+  return convertToSubjectConfig({
+    id: bank.id,
+    name: bank.name,
+    quizType: vocabulary ? 'vocabulary' : undefined,
+    // 題目不夠作答時不開放
+    quizOpen: isPlayable(bank),
+    questionCount: vocabulary ? WORD_QUIZ.count : count,
+    timeLimit: vocabulary ? WORD_QUIZ.minutes : Math.ceil(count / 5) * 5,
+    secondsPerQuestion: vocabulary ? undefined : SECONDS_PER_QUESTION,
+    details: bank.description ? [bank.description] : undefined,
+    questions: bank.questions,
+  })
+}
+
+function emit(): void {
+  listeners.forEach((listener) => listener())
+}
+
+function setBanks(next: ReadonlyMap<string, CustomBank>): void {
+  // 沒有自訂題庫的使用者維持原狀，不觸發重算
+  if (banks.size > 0 || next.size > 0) {
+    banks = next
+    revision++
+    setCustomSubjects(
+      Object.fromEntries(
+        [...next.values()].map((bank) => [bank.id, toSubjectConfig(bank)]),
+      ),
+    )
+  }
+}
+
+function parseBank(raw: unknown): CustomBank | null {
+  const result = customBankSchema.safeParse(raw)
+  if (result.success) return result.data
+  console.warn('[customBankStore] 略過格式不符的題庫：', result.error.issues)
+  return null
+}
+
+async function load(): Promise<void> {
+  try {
+    const items = await transact<unknown[]>('readonly', (store, done) => {
+      const request = store.getAll()
+      request.onsuccess = () => done(request.result)
+    })
+    const valid = items
+      .map(parseBank)
+      .filter((bank): bank is CustomBank => bank !== null)
+      .sort((a, b) => a.createdAt - b.createdAt)
+    setBanks(new Map(valid.map((bank) => [bank.id, bank])))
+    status = 'ready'
+  } catch (error) {
+    console.error('[customBankStore] 讀取自訂題庫失敗：', error)
+    // 已經讀到過的內容繼續用
+    if (status === 'loading') status = 'error'
+  }
+  emit()
+}
+
+// 其他分頁改過題庫時重新讀取
+let channel: BroadcastChannel | null = null
+
+if (typeof indexedDB !== 'undefined') {
+  if (typeof BroadcastChannel !== 'undefined') {
+    channel = new BroadcastChannel(CHANNEL_NAME)
+    channel.onmessage = () => void load()
+  }
+  setTimeout(() => {
+    if (status !== 'loading') return
+    status = 'error'
+    emit()
+  }, LOAD_TIMEOUT_MS)
+  void load()
+}
+
+/* ------------------------------ 讀取 ------------------------------ */
+
+export function subscribeCustomBanks(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export const getCustomBankStatus = (): CustomBankStatus => status
+export const getCustomBankRevision = (): number => revision
+export const getCustomBank = (id: string): CustomBank | undefined =>
+  banks.get(id)
+
+export const useCustomBankStatus = (): CustomBankStatus =>
+  useSyncExternalStore(subscribeCustomBanks, getCustomBankStatus)
+
+const getBanks = (): ReadonlyMap<string, CustomBank> => banks
+
+/** 這台裝置上的所有自訂題庫（含沒有加入清單的），依建立時間排序。 */
+export const useCustomBanks = (): ReadonlyMap<string, CustomBank> =>
+  useSyncExternalStore(subscribeCustomBanks, getBanks)
+
+/* ------------------------------ 寫入 ------------------------------ */
+
+/** 替新題目（id 為空）編題號，已有題號的不變。 */
+function numberQuestions(
+  questions: readonly Question[],
+  next: number,
+): { questions: Question[]; next: number } {
+  const numbered = questions.map((question) =>
+    question.id ? question : { ...question, id: String(next++) },
+  )
+  return { questions: numbered, next }
+}
+
+/** 寫入成功後更新畫面，並通知其他分頁。 */
+async function publish(next: Map<string, CustomBank>): Promise<void> {
+  channel?.postMessage(null)
+  // 開啟時沒有讀到的話，記憶體裡的題庫不完整，重新讀取全部
+  if (status !== 'ready') return load()
+  setBanks(next)
+  emit()
+}
+
+/** 建立題庫，內容不符規則時拋出 ZodError。加入清單由呼叫端用 enrollSubject 處理。 */
+export async function createCustomBank(
+  kind: CustomBankKind,
+  draft: CustomBankDraft,
+): Promise<CustomBank> {
+  const { questions, next } = numberQuestions(draft.questions, 1)
+  const now = Date.now()
+  const bank = customBankSchema.parse({
+    ...draft,
+    id: newCustomBankId(),
+    kind,
+    version: 1,
+    nextQuestionNumber: next,
+    createdAt: now,
+    updatedAt: now,
+    questions,
+  })
+  // 請瀏覽器不要在空間不足時自動清除；被拒絕也照樣儲存
+  void navigator.storage?.persist?.().catch(() => false)
+  await transact<void>('readwrite', (store) => {
+    // add：ID 重複時失敗，不會蓋掉原本的題庫
+    store.add(bank)
+  })
+  await publish(new Map(banks).set(bank.id, bank))
+  return bank
+}
+
+/**
+ * 儲存修改。baseVersion 是開始編輯時的版本，跟目前存的不同就拋出 CustomBankConflictError。
+ * 讀取、比對與寫入在同一次交易裡，兩個分頁同時儲存也只有一個會成功。
+ */
+export async function updateCustomBank(
+  id: string,
+  baseVersion: number,
+  draft: CustomBankDraft,
+): Promise<CustomBank> {
+  let failure: unknown
+  const bank = await transact<CustomBank>('readwrite', (store, done) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      try {
+        const current = request.result as CustomBank | undefined
+        if (current?.version !== baseVersion)
+          throw new CustomBankConflictError()
+        const { questions, next } = numberQuestions(
+          draft.questions,
+          current.nextQuestionNumber,
+        )
+        const updated = customBankSchema.parse({
+          ...current,
+          ...draft,
+          version: baseVersion + 1,
+          nextQuestionNumber: next,
+          updatedAt: Date.now(),
+          questions,
+        })
+        store.put(updated)
+        done(updated)
+      } catch (error) {
+        failure = error
+        store.transaction.abort()
+      }
+    }
+  }).catch((error) => {
+    throw failure ?? error
+  })
+  await publish(new Map(banks).set(id, bank))
+  return bank
+}
+
+/** 刪除題庫與題目，無法復原。測驗與練習紀錄不受影響。清單由 enrollmentStore 處理。 */
+export async function deleteCustomBank(id: string): Promise<void> {
+  await transact<void>('readwrite', (store) => {
+    store.delete(id)
+  })
+  const next = new Map(banks)
+  next.delete(id)
+  await publish(next)
+}

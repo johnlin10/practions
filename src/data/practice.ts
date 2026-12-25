@@ -5,7 +5,7 @@
 import type { HistoryRecord } from '@/types'
 import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
 import { QUIZ_MODES } from '@/types/quiz-modes'
-import { findSubject, subjects } from '@/data/subjects'
+import { findSubject, getCustomSubjects, subjects } from '@/data/subjects'
 import {
   masteryPercent,
   modesOf,
@@ -19,13 +19,15 @@ import {
 } from '@/data/wrongQuestions'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
 
-/** 可以隨手練的題庫：測驗頁的題庫與所有單字題庫，考試鎖定中的不列出。 */
-export const practiceSubjects = (): SubjectConfig[] =>
-  Object.values(subjects).filter(
+/** 可以隨手練的題庫：測驗頁的題庫、所有單字題庫與題目足夠的自訂題庫，考試鎖定中的不列出。 */
+export const practiceSubjects = (): SubjectConfig[] => [
+  ...Object.values(subjects).filter(
     (subject) =>
       (subject.quizOpen || subject.baseQuestionType === 'vocabulary') &&
       !isSubjectLocked(subject),
-  )
+  ),
+  ...getCustomSubjects().filter((subject) => subject.quizOpen),
+]
 
 /**
  * 預設的題庫：最後一次作答（測驗、錯題複習、隨手練）與手動選擇（savedAt 毫秒）中比較新的那一個；
