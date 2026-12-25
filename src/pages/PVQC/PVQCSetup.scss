@@ -327,9 +327,13 @@ html[data-scrolled='true'] .setup-mode-switch::before {
   padding: 0 !important;
   min-height: auto !important;
 
-  > .bank-not-ready,
   > .pvqc-setup-section:first-child {
     margin-top: 16px;
+  }
+
+  // 位置同練習頁與題庫頁的同一個說明框
+  > .bank-not-ready {
+    margin-top: 24px;
   }
 
   // 內嵌於 /quiz 時，開始按鈕改成與一般題庫測驗頁、隨手練一致的滿寬實心按鈕，避免在大螢幕浮到右下角外圍

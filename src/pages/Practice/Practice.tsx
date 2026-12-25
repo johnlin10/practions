@@ -135,6 +135,7 @@ function Practice(): React.ReactElement {
   }
 
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
+  const dueKinds = countByKind(dueGroup?.items ?? [])
   const locked = isSubjectLocked(subject)
 
   const practiceFlow = buildPracticeFlow(
@@ -271,15 +272,19 @@ function Practice(): React.ReactElement {
                 </div>
                 {!ready ? null : dueGroup ? (
                   <>
-                    <div className="practice-summary">
-                      <p>
-                        {[
-                          ...countByKind(dueGroup.items).map(
-                            ([label, n]) => `${label} ${n}`,
-                          ),
-                          `每次最多 ${reviewLimit} 題`,
-                        ].join('・')}
+                    {/* 只有一種題型時，題數就是標題旁的總數，不重複顯示 */}
+                    {dueKinds.length > 1 && (
+                      <p className="practice-kinds">
+                        {dueKinds.map(([label, n], index) => (
+                          <span key={label}>
+                            {label} {n}
+                            {index < dueKinds.length - 1 && '・'}
+                          </span>
+                        ))}
                       </p>
+                    )}
+                    <div className="practice-summary">
+                      <p>每次最多 {reviewLimit} 題</p>
                       <button
                         className="practice-adjust-btn"
                         onClick={() => setSettingsOpen('review')}

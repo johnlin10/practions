@@ -1,11 +1,6 @@
 @use '../../styles/list-group';
 
 .my-subjects-page {
-  // 同紀錄詳情頁：關閉按鈕蓋在標題列上
-  > .close-btn {
-    z-index: 101;
-  }
-
   .my-subjects-switch {
     margin-top: 24px;
   }

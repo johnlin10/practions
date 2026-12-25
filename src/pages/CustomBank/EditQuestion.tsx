@@ -4,6 +4,7 @@ import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import { getCustomBank, useCustomBanks } from '@/data/customBankStore'
 import { useBankSync } from '@/data/customBankSync'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import type { CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
 import OfflineNote from './OfflineNote'
@@ -49,6 +50,7 @@ function QuestionEditor({
   original?: Question
 }): React.ReactElement {
   const slideTo = useSlideNavigate()
+  const pageRef = useRef<HTMLDivElement>(null)
   const from = (useLocation().state as { from?: string } | null)?.from
   const [initial, setInitial] = useState<QuestionForm>(() =>
     original ? toForm(original) : emptyForm(),
@@ -71,6 +73,7 @@ function QuestionEditor({
   const close = async (): Promise<void> => {
     if (await confirmLeave()) leave()
   }
+  useSwipeToClose(pageRef, () => void close(), !saving, dirty)
 
   const update = (next: QuestionForm): void => {
     setForm(next)
@@ -105,7 +108,7 @@ function QuestionEditor({
   }
 
   return (
-    <div className="page my-subjects-page custom-bank-page">
+    <div className="page my-subjects-page custom-bank-page" ref={pageRef}>
       <button
         type="button"
         className="close-btn"

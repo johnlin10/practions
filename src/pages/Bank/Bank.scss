@@ -146,36 +146,11 @@ span.lock-time {
 .single-bank {
   min-height: 100dvh;
   background-color: var(--background-color);
-  padding: 48px 12px 48px 12px;
+  // 上方多讓出 14px 給邊線與把手（App.scss 的 $sheet-inset），以下固定與吸附的位置也是
+  padding: 62px 12px 48px 12px;
 
   @media (min-width: 800px) {
-    padding: 48px 24px;
-    padding-bottom: 176px;
-  }
-
-  // 關閉按鈕正下方就是顯示選項的按鈕，這裡拿掉外框、陰影與上抬，跟左上角的圓環一樣只留圖示
-  > .close-btn {
-    z-index: 2000;
-    position: fixed !important;
-    top: 9px;
-    right: 12px;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: none;
-    box-shadow: none;
-    translate: none;
-
-    &:not(:disabled):hover {
-      background-color: var(--background-color);
-      border: none;
-      box-shadow: none;
-    }
-
-    &:not(:disabled):active {
-      transform: scale(0.94);
-      box-shadow: none;
-    }
+    padding: 62px 24px 176px;
   }
 
   // 掌握度：左上角只有一個圓環（跟右上角的關閉按鈕一樣 40px），百分比在中間，點了彈出詳細比例
@@ -183,8 +158,8 @@ span.lock-time {
   > .mastery-btn {
     z-index: 2000;
     position: fixed;
-    // 關閉按鈕被全域樣式上抬 3px，圓環跟著放在 9px，兩者上下對齊
-    top: 9px;
+    // 與關閉按鈕（index.scss）上下對齊
+    top: calc(23px + var(--sheet-scroll, 0px));
     left: 12px;
     width: 40px;
     height: 40px;
@@ -246,9 +221,9 @@ span.lock-time {
       top: 0;
       color: var(--text-color);
       // 左右留出固定在角落的按鈕（12px + 40px），較長的標題換行，不會壓到按鈕
-      // 上方 12px＋固定行高 1.45（中英文標題同高）：吸附時第一行中心約 29px，
-      // 對齊左右固定在 top 9px、高 40px 的圓環與關閉按鈕
-      padding: 12px 48px 18px;
+      // 上方 26px＋固定行高 1.45（中英文標題同高）：吸附時第一行中心約 43px，
+      // 對齊左右固定在 top 23px、高 40px 的圓環與關閉按鈕
+      padding: 26px 48px 18px;
       line-height: 1.45;
       text-align: center;
       background-color: var(--background-color);
@@ -302,7 +277,7 @@ span.lock-time {
       align-items: flex-start;
       gap: 12px;
       position: sticky;
-      top: 60px;
+      top: 74px;
       width: 100%;
 
       // 漸層從搜尋框底部圓角開始的位置（往上 12px）起算，蓋住兩側圓角外露出的內容；
@@ -683,9 +658,9 @@ html[data-scrolled='true']
     gap: 12px;
   }
 
-  // 標題的遮擋會往下延伸，留間距才不會蓋住說明框的上緣（間距同 PVQCSetup.scss）
+  // 標題的遮擋會往下延伸，留間距才不會蓋住說明框的上緣；位置同練習頁（.practice-home）
   .bank-not-ready {
-    margin-top: 16px;
+    margin-top: 24px;
   }
 
   .bank-inline-mastery {

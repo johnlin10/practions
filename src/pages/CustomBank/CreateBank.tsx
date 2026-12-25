@@ -1,5 +1,6 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import { useAuth } from '@/data/authStore'
 import { createCustomBank } from '@/data/customBankStore'
 import { enrollSubject } from '@/data/enrollmentStore'
@@ -28,6 +29,7 @@ const KINDS: { value: CustomBankKind; title: string; text: string }[] = [
  */
 function CreateBank(): React.ReactElement {
   const slideTo = useSlideNavigate()
+  const pageRef = useRef<HTMLDivElement>(null)
   const guest = useAuth().status === 'guest'
   const [kind, setKind] = useState<CustomBankKind>('questions')
   const [name, setName] = useState('')
@@ -40,6 +42,12 @@ function CreateBank(): React.ReactElement {
   const close = async (): Promise<void> => {
     if (await confirmLeave()) slideTo('/subjects?tab=catalog', 'down')
   }
+  useSwipeToClose(
+    pageRef,
+    () => void close(),
+    !saving,
+    Boolean(name.trim() || description.trim()),
+  )
 
   const create = async (): Promise<void> => {
     setSaving(true)
@@ -61,7 +69,7 @@ function CreateBank(): React.ReactElement {
   }
 
   return (
-    <div className="page my-subjects-page custom-bank-page">
+    <div className="page my-subjects-page custom-bank-page" ref={pageRef}>
       <button
         type="button"
         className="close-btn"

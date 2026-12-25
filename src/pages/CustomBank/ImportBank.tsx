@@ -6,6 +6,7 @@ import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import { useCustomBanks } from '@/data/customBankStore'
 import { useBankSync } from '@/data/customBankSync'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import { CUSTOM_BANK_LIMITS, type CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
 import { saveFile } from '@/utils/backup'
@@ -84,6 +85,7 @@ function ImportBank(): React.ReactElement {
 
 function Importer({ bank }: { bank: CustomBank }): React.ReactElement {
   const slideTo = useSlideNavigate()
+  const pageRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [source, setSource] = useState<Source>('paste')
   const [text, setText] = useState('')
@@ -117,6 +119,12 @@ function Importer({ bank }: { bank: CustomBank }): React.ReactElement {
       window.scrollTo({ top: 0 })
     }
   }
+  useSwipeToClose(
+    pageRef,
+    () => void close(),
+    !saving,
+    preview !== undefined || text.trim() !== '',
+  )
 
   /** 檢查內容並進入確認畫面；整份無法讀取時回傳原因。 */
   const check = (content: string, from: string): string => {
@@ -214,7 +222,7 @@ function Importer({ bank }: { bank: CustomBank }): React.ReactElement {
   }
 
   return (
-    <div className="page my-subjects-page custom-bank-page">
+    <div className="page my-subjects-page custom-bank-page" ref={pageRef}>
       <button
         type="button"
         className="close-btn"

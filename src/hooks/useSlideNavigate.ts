@@ -31,10 +31,18 @@ function slide(direction: SlideDirection, update: () => void): void {
   }
   const root = document.documentElement
   const count = ++slideCount
+  root.removeAttribute('data-nav-updated')
   root.setAttribute('data-nav', direction)
-  document.startViewTransition(update).finished.finally(() => {
-    if (count === slideCount) root.removeAttribute('data-nav')
-  })
+  document
+    .startViewTransition(() => {
+      root.setAttribute('data-nav-updated', '')
+      update()
+    })
+    .finished.finally(() => {
+      if (count !== slideCount) return
+      root.removeAttribute('data-nav')
+      root.removeAttribute('data-nav-updated')
+    })
 }
 
 /** 換頁時加上轉場：導覽列、進出第二層、獨立頁面跳轉、開關詳情頁共用 */

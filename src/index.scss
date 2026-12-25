@@ -86,13 +86,31 @@ button {
   }
 
   &.close-btn {
-    z-index: 100;
+    // 蓋在標題列（100）上
+    z-index: 101;
     position: fixed;
-    top: 12px;
+    // 只用在詳情頁，讓出上緣的邊線與把手（App.scss 的 $sheet-inset），捲動後與標題上下置中。
+    // 拿掉外框、陰影與上抬只留圖示，才不會跟視窗的圓角、標題列的下邊框擠在一起
+    top: calc(23px + var(--sheet-scroll, 0px));
     right: 12px;
-    padding: 6px 6px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
     color: var(--foreground-600);
-    border: 2px solid var(--border-color);
+    border: none;
+    box-shadow: none;
+    translate: none;
+
+    &:not(:disabled):hover {
+      background-color: var(--background-color);
+      border: none;
+      box-shadow: none;
+    }
+
+    &:not(:disabled):active {
+      transform: scale(0.94);
+      box-shadow: none;
+    }
   }
 
   border-radius: 6px;

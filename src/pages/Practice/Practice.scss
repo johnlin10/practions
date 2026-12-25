@@ -23,11 +23,18 @@
   // 標題：藍色立體圖示方塊（錯題複習是橘色），文字同測驗頁卡片標題
   > .practice-section-title {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
     font-size: 1.1rem;
     font-weight: 700;
     color: var(--text-color);
+
+    // 窄螢幕或放大字體放不下時，題數移到下一行，不從字中間斷開
+    > span {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
 
     > .practice-icon {
       display: flex;
@@ -112,6 +119,17 @@
     color: var(--foreground-600);
   }
 
+  // 錯題複習的各題型題數：題型多時換行，不從題型名稱中間斷開
+  > .practice-kinds {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--foreground-600);
+
+    > span {
+      display: inline-block;
+    }
+  }
+
   // 設定摘要與「調整」：「調整」的按鈕內距抵掉，文字貼齊右緣
   > .practice-summary {
     display: flex;
@@ -127,6 +145,7 @@
 
   // 「調整」：沒有外框的文字按鈕，主題色
   .practice-adjust-btn {
+    flex-shrink: 0;
     gap: 4px;
     min-height: 36px;
     padding: 0 10px;

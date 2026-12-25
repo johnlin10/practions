@@ -18,7 +18,8 @@
     width: calc(100% - 36px);
     max-width: 640px;
     margin: 0 auto;
-    padding: 48px 0;
+    // 上方多讓出 14px 給邊線與把手（App.scss 的 $sheet-inset）
+    padding: 62px 0 48px;
 
     > .single-history-header {
       z-index: 100;
@@ -27,7 +28,7 @@
       align-items: flex-start;
       justify-content: center;
       position: sticky;
-      padding-top: 12px;
+      padding-top: 26px;
       top: 0;
       width: 100%;
       border-radius: 0;
@@ -66,10 +67,6 @@
         font-size: 0.875rem;
         color: var(--text-muted-color);
       }
-    }
-
-    > .close-btn {
-      z-index: 101;
     }
 
     // 成績卡：外框、圓角同介面其他卡片；正確率沿用測驗紀錄列表的斜體藍字
