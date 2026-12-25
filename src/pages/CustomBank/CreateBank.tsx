@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import { useAuth } from '@/data/authStore'
 import { createCustomBank } from '@/data/customBankStore'
 import { enrollSubject } from '@/data/enrollmentStore'
 import { CUSTOM_BANK_LIMITS, type CustomBankKind } from '@/schemas/custom-bank'
@@ -27,6 +28,7 @@ const KINDS: { value: CustomBankKind; title: string; text: string }[] = [
  */
 function CreateBank(): React.ReactElement {
   const slideTo = useSlideNavigate()
+  const guest = useAuth().status === 'guest'
   const [kind, setKind] = useState<CustomBankKind>('questions')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
@@ -132,7 +134,9 @@ function CreateBank(): React.ReactElement {
             />
           </Field>
           <p className="custom-bank-note">
-            題庫只會儲存在這台裝置，清除瀏覽器資料時會一併刪除。
+            {guest
+              ? '題庫只會儲存在這台裝置，清除瀏覽器資料時會一併刪除。'
+              : '題庫會自動同步到帳號，在其他裝置登入也能使用。'}
           </p>
         </div>
       </div>

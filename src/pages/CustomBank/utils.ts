@@ -4,6 +4,7 @@ import { useBlocker } from 'react-router-dom'
 import { ZodError } from 'zod'
 import {
   CustomBankConflictError,
+  CustomBankOfflineError,
   getCustomBank,
   updateCustomBank,
   type CustomBankDraft,
@@ -120,7 +121,8 @@ export function showSaveError(error: unknown): void {
   const message =
     error instanceof ZodError
       ? error.issues[0].message
-      : error instanceof CustomBankConflictError
+      : error instanceof CustomBankConflictError ||
+          error instanceof CustomBankOfflineError
         ? error.message
         : (error as Error | null)?.name === 'QuotaExceededError'
           ? '這台裝置的儲存空間不足，內容尚未儲存。'

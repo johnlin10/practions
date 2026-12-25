@@ -14,9 +14,11 @@ import {
   setActiveSubject,
   useEnrollment,
 } from '@/data/enrollmentStore'
+import { signIn, useAuth } from '@/data/authStore'
 import { useHistoryStore } from '@/data/historyStore'
 import { masteryPercent, useMastery } from '@/data/mastery'
-import { showConfirm } from '@/utils/dialog'
+import { showAlert, showConfirm } from '@/utils/dialog'
+import { isStandalone } from '@/utils/serviceWorker'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import './MySubjects.scss'
@@ -45,6 +47,7 @@ function MySubjects(): React.ReactElement {
   const customBanks = useCustomBanks()
   const customBankError = useCustomBankStatus() === 'error'
   const history = useHistoryStore()
+  const guest = useAuth().status === 'guest'
 
   // 記錄哪些題庫至少有一筆作答紀錄：有紀錄的才顯示「封存」，沒有紀錄的直接「移除」（不留封存痕跡）
   const subjectsWithHistory = useMemo(() => {
@@ -121,7 +124,28 @@ function MySubjects(): React.ReactElement {
     handleClose()
   }
 
-  const openCreate = (): void => slideTo('/subjects/new', 'up')
+  const openCreate = async (): Promise<void> => {
+    // 未登入又不是從主畫面開啟時，瀏覽器可能自行清除題庫，先提醒並建議登入
+    if (guest && !isStandalone()) {
+      const wantsSignIn = await showConfirm(
+        '目前尚未登入，也不是從主畫面開啟 Practions。一段時間未使用時，瀏覽器可能會清除題庫資料。\n\n登入後，題庫會自動保存到帳號，並同步到其他裝置。',
+        {
+          title: '題庫只會保存在這台裝置',
+          confirmText: 'Google 登入',
+          cancelText: '暫不登入',
+        },
+      )
+      if (wantsSignIn) {
+        try {
+          await signIn()
+        } catch (error) {
+          void showAlert((error as Error).message)
+          return
+        }
+      }
+    }
+    slideTo('/subjects/new', 'up')
+  }
 
   // 探索題庫只列還沒加入的題庫：加入過的在「進行中」
   const catalogSections = sectionSubjects(
@@ -353,7 +377,7 @@ function MySubjects(): React.ReactElement {
                 <button
                   type="button"
                   className="my-subject-info clickable"
-                  onClick={openCreate}
+                  onClick={() => void openCreate()}
                 >
                   <div className="my-subject-title-row">
                     <strong>建立自訂題庫</strong>
@@ -368,7 +392,7 @@ function MySubjects(): React.ReactElement {
                   <button
                     type="button"
                     className="my-subject-btn primary"
-                    onClick={openCreate}
+                    onClick={() => void openCreate()}
                   >
                     建立
                   </button>

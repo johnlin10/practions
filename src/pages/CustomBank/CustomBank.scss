@@ -84,6 +84,19 @@
   > .material-symbols-rounded {
     font-size: 1rem;
   }
+
+  &.warn {
+    color: var(--review-text-color);
+  }
+
+  > button {
+    @include flat-button;
+    padding: 0 4px;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--practice-text-color);
+  }
 }
 
 .custom-bank-page .custom-bank-status + .my-subjects-switch {
@@ -557,6 +570,12 @@ button.custom-bank-row:not(:disabled):active {
 }
 
 /* ------------------------------ 彈窗 ------------------------------ */
+
+// 彈窗裡的說明文字
+.custom-bank-form > p:not([class]) {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
 
 // 修正一題的欄位較多，盡量用滿畫面高度
 .modal.custom-bank-fix {

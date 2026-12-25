@@ -47,7 +47,8 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-const isStandalone = (): boolean =>
+/** 是否從主畫面開啟（已安裝的 App）。 */
+export const isStandalone = (): boolean =>
   matchMedia('(display-mode: standalone)').matches ||
   (navigator as { standalone?: boolean }).standalone === true
 

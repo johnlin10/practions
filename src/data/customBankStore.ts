@@ -8,6 +8,8 @@
  * - 讀取完成前狀態為 loading：這段期間查不到題庫不代表不存在。
  * - 每次修改都要帶上開始編輯時的版本，已經被別的分頁改過就拒絕寫入，不會默默覆蓋。
  * - 讀到格式不符的題庫只略過不顯示，資料原樣留著。
+ * - 登入後由 customBankSync 接上雲端：已同步的題庫先寫雲端、成功才寫本機，兩邊不會分岔；
+ *   還沒同步的題庫照樣先存本機，之後再上傳。
  */
 import { useSyncExternalStore } from 'react'
 import type { Question } from '@/types/questions'
@@ -43,6 +45,38 @@ export class CustomBankConflictError extends Error {
     this.name = 'CustomBankConflictError'
   }
 }
+
+/** 離線時不能修改已同步的題庫。 */
+export class CustomBankOfflineError extends Error {
+  constructor() {
+    super('目前離線，連上網路後才能修改已同步的題庫。')
+    this.name = 'CustomBankOfflineError'
+  }
+}
+
+/** 雲端的寫入，由 cloudBanks.ts 提供。 */
+export interface BankCloud {
+  uid: string
+  /** 寫入整個題庫。base 是雲端目前應該有的版本（沒有時為 null），不同就拋出 CustomBankConflictError。 */
+  save: (bank: CustomBank, base: number | null) => Promise<void>
+  remove: (id: string) => Promise<void>
+}
+
+let cloud: BankCloud | null = null
+
+/** 登入後接上雲端，登出時傳入 null。 */
+export function setBankCloud(next: BankCloud | null): void {
+  cloud = next
+}
+
+/** 本機內容是否與帳號裡的相同。 */
+export const isBankSynced = (
+  bank: CustomBank,
+  uid: string | undefined,
+): boolean =>
+  uid !== undefined &&
+  bank.sync?.uid === uid &&
+  bank.sync.version === bank.version
 
 let banks: ReadonlyMap<string, CustomBank> = new Map()
 let status: CustomBankStatus =
@@ -211,11 +245,11 @@ export const getCustomBank = (id: string): CustomBank | undefined =>
 export const useCustomBankStatus = (): CustomBankStatus =>
   useSyncExternalStore(subscribeCustomBanks, getCustomBankStatus)
 
-const getBanks = (): ReadonlyMap<string, CustomBank> => banks
+export const getCustomBanks = (): ReadonlyMap<string, CustomBank> => banks
 
 /** 這台裝置上的所有自訂題庫（含沒有加入清單的），依建立時間排序。 */
 export const useCustomBanks = (): ReadonlyMap<string, CustomBank> =>
-  useSyncExternalStore(subscribeCustomBanks, getBanks)
+  useSyncExternalStore(subscribeCustomBanks, getCustomBanks)
 
 /* ------------------------------ 寫入 ------------------------------ */
 
@@ -266,6 +300,60 @@ export async function createCustomBank(
   return bank
 }
 
+/** 套用修改，版本加 1。內容不符規則時拋出 ZodError。 */
+function applyDraft(current: CustomBank, draft: CustomBankDraft): CustomBank {
+  const { questions, next } = numberQuestions(
+    draft.questions,
+    current.nextQuestionNumber,
+  )
+  return customBankSchema.parse({
+    ...current,
+    ...draft,
+    version: current.version + 1,
+    nextQuestionNumber: next,
+    updatedAt: Date.now(),
+    questions,
+  })
+}
+
+/**
+ * 讀取一個題庫，再依內容決定寫入什麼，整個過程在同一次交易裡。
+ * change 回傳新的內容、null（刪除）或 undefined（不變動）；拋出錯誤時整筆取消。
+ * 回傳寫入後的題庫；沒有變動時為 undefined。
+ */
+async function modify(
+  id: string,
+  change: (stored: CustomBank | undefined) => CustomBank | null | undefined,
+): Promise<CustomBank | null | undefined> {
+  let failure: unknown
+  const result = await transact<CustomBank | null | undefined>(
+    'readwrite',
+    (store, done) => {
+      const request = store.get(id)
+      request.onsuccess = () => {
+        try {
+          const next = change(request.result as CustomBank | undefined)
+          if (next) store.put(next)
+          else if (next === null) store.delete(id)
+          done(next)
+        } catch (error) {
+          failure = error
+          store.transaction.abort()
+        }
+      }
+    },
+  ).catch((error) => {
+    throw failure ?? error
+  })
+  if (result !== undefined) {
+    const next = new Map(banks)
+    if (result) next.set(id, result)
+    else next.delete(id)
+    await publish(next)
+  }
+  return result
+}
+
 /**
  * 儲存修改。baseVersion 是開始編輯時的版本，跟目前存的不同就拋出 CustomBankConflictError。
  * 讀取、比對與寫入在同一次交易裡，兩個分頁同時儲存也只有一個會成功。
@@ -275,46 +363,100 @@ export async function updateCustomBank(
   baseVersion: number,
   draft: CustomBankDraft,
 ): Promise<CustomBank> {
-  let failure: unknown
-  const bank = await transact<CustomBank>('readwrite', (store, done) => {
-    const request = store.get(id)
-    request.onsuccess = () => {
-      try {
-        const current = request.result as CustomBank | undefined
-        if (current?.version !== baseVersion)
-          throw new CustomBankConflictError()
-        const { questions, next } = numberQuestions(
-          draft.questions,
-          current.nextQuestionNumber,
-        )
-        const updated = customBankSchema.parse({
-          ...current,
-          ...draft,
-          version: baseVersion + 1,
-          nextQuestionNumber: next,
-          updatedAt: Date.now(),
-          questions,
-        })
-        store.put(updated)
-        done(updated)
-      } catch (error) {
-        failure = error
-        store.transaction.abort()
-      }
+  const target = cloud
+  const current = banks.get(id)
+  if (target && current && isBankSynced(current, target.uid)) {
+    if (current.version !== baseVersion) throw new CustomBankConflictError()
+    if (!navigator.onLine) throw new CustomBankOfflineError()
+    const next = applyDraft(current, draft)
+    const updated = {
+      ...next,
+      sync: { uid: target.uid, version: next.version },
     }
-  }).catch((error) => {
-    throw failure ?? error
+    await target.save(updated, baseVersion)
+    // 已經存進帳號：本機寫入失敗也算儲存成功，下次同步會再下載。
+    // 等待期間已經登出，或雲端通知先寫入了更新的版本時，不再寫入
+    if (cloud === target)
+      await modify(id, (stored) =>
+        stored && stored.version > updated.version ? undefined : updated,
+      ).catch((error) =>
+        console.error('[customBankStore] 寫入本機失敗：', error),
+      )
+    return updated
+  }
+  const bank = await modify(id, (stored) => {
+    if (stored?.version !== baseVersion) throw new CustomBankConflictError()
+    return applyDraft(stored, draft)
   })
-  await publish(new Map(banks).set(id, bank))
-  return bank
+  return bank as CustomBank
 }
 
 /** 刪除題庫與題目，無法復原。測驗與練習紀錄不受影響。清單由 enrollmentStore 處理。 */
 export async function deleteCustomBank(id: string): Promise<void> {
+  if (cloud && banks.get(id)?.sync?.uid === cloud.uid) {
+    if (!navigator.onLine) throw new CustomBankOfflineError()
+    await cloud.remove(id)
+  }
+  await modify(id, () => null)
+}
+
+/* ------------------------------ 同步（customBankSync 使用） ------------------------------ */
+
+/** 用雲端的內容取代本機。本機版本不是 expected（剛被修改或刪除）時不動，回傳 false。 */
+export async function replaceFromCloud(
+  bank: CustomBank,
+  uid: string,
+  expected: number | undefined,
+): Promise<boolean> {
+  const result = await modify(bank.id, (stored) =>
+    stored?.version === expected
+      ? { ...bank, sync: { uid, version: bank.version } }
+      : undefined,
+  )
+  return result !== undefined
+}
+
+/** 上傳完成：saved 是寫進雲端的內容，pushed 是上傳前的本機版本。上傳期間又有修改時，仍算有未同步的修改。 */
+export async function markSynced(
+  saved: CustomBank,
+  uid: string,
+  pushed: number,
+): Promise<void> {
+  const sync = { uid, version: saved.version }
+  await modify(
+    saved.id,
+    (stored) =>
+      stored && {
+        ...stored,
+        version:
+          stored.version === pushed
+            ? saved.version
+            : Math.max(stored.version, saved.version + 1),
+        nextQuestionNumber: Math.max(
+          stored.nextQuestionNumber,
+          saved.nextQuestionNumber,
+        ),
+        sync,
+      },
+  )
+}
+
+/** 只從這台裝置移除。版本不是 expected 時不動，回傳 false。 */
+export async function forgetCustomBank(
+  id: string,
+  expected: number,
+): Promise<boolean> {
+  const result = await modify(id, (stored) =>
+    stored?.version === expected ? null : undefined,
+  )
+  return result !== undefined
+}
+
+/** 登出或刪除帳號：清除這台裝置上的所有自訂題庫。 */
+export async function clearCustomBanks(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return
   await transact<void>('readwrite', (store) => {
-    store.delete(id)
+    store.clear()
   })
-  const next = new Map(banks)
-  next.delete(id)
-  await publish(next)
+  await publish(new Map())
 }

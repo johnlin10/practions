@@ -21,6 +21,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 
 const ADMIN = 'TyiEnka3nzYShreb93mlfWBmGUG2'
@@ -327,6 +328,110 @@ describe('個人檔案', () => {
         { enrollment: '{}' },
         { merge: true },
       ),
+    )
+  })
+})
+
+describe('自訂題庫', () => {
+  const ID = 'cb_abcdefgh1234'
+  const info = (version: number, extra: Record<string, unknown> = {}) => ({
+    kind: 'questions',
+    name: '會計期中考',
+    description: '',
+    version,
+    nextQuestionNumber: 3,
+    createdAt: 1798200000000,
+    updatedAt: 1798200000000,
+    count: 2,
+    chunks: 1,
+    ...extra,
+  })
+  /** 資訊與題目同一批次寫入；chunkVersion 可以故意填錯。 */
+  const write = (
+    actor: string | undefined,
+    data: Record<string, unknown>,
+    { owner = ALICE, id = ID, chunkVersion = data.version } = {},
+  ) => {
+    const store = db(actor)
+    const batch = writeBatch(store)
+    batch.set(doc(store, 'users', owner, 'banks', id), data)
+    batch.set(doc(store, 'users', owner, 'banks', id, 'chunks', '0'), {
+      version: chunkVersion,
+      data: '[]',
+    })
+    return batch.commit()
+  }
+
+  it('本人可以建立、依序修改、讀取與刪除', async () => {
+    await assertSucceeds(write(ALICE, info(5)))
+    await assertSucceeds(write(ALICE, info(6, { name: '期末考' })))
+    const mine = doc(db(ALICE), 'users', ALICE, 'banks', ID)
+    await assertSucceeds(getDoc(mine))
+    await assertSucceeds(getDocs(collection(mine, 'chunks')))
+    await assertSucceeds(
+      getDocs(collection(db(ALICE), 'users', ALICE, 'banks')),
+    )
+    await assertSucceeds(deleteDoc(doc(mine, 'chunks', '0')))
+    await assertSucceeds(deleteDoc(mine))
+  })
+
+  it('版本必須剛好加 1，兩台裝置同時修改時後到的被拒絕', async () => {
+    await assertSucceeds(write(ALICE, info(1)))
+    await assertSucceeds(write(ALICE, info(2)))
+    for (const version of [1, 2, 4])
+      await assertFails(write(ALICE, info(version)))
+  })
+
+  it('不能改種類，題號不能倒退', async () => {
+    await assertSucceeds(write(ALICE, info(1)))
+    await assertFails(write(ALICE, info(2, { kind: 'vocabulary' })))
+    await assertFails(write(ALICE, info(2, { nextQuestionNumber: 2 })))
+  })
+
+  it('題目不能單獨寫入，版本要跟題庫資訊相同', async () => {
+    await assertFails(write(ALICE, info(1), { chunkVersion: 2 }))
+    const chunk = doc(db(ALICE), 'users', ALICE, 'banks', ID, 'chunks', '0')
+    await assertFails(setDoc(chunk, { version: 1, data: '[]' }))
+    await assertSucceeds(write(ALICE, info(1)))
+    await assertFails(setDoc(chunk, { version: 1, data: '[1]' }))
+    await assertFails(setDoc(chunk, { version: 2, data: '[1]' }))
+  })
+
+  it('內容與 ID 受限', async () => {
+    for (const extra of [
+      { name: '' },
+      { name: '字'.repeat(31) },
+      { description: '字'.repeat(101) },
+      { kind: 'other' },
+      { count: 1001 },
+      { chunks: 31 },
+      { version: '1' },
+      { published: true },
+    ])
+      await assertFails(write(ALICE, { ...info(1), ...extra }))
+    await assertFails(write(ALICE, info(1), { id: 'ail' }))
+    await assertFails(write(ALICE, info(1), { id: `${ID}x` }))
+  })
+
+  it('其他人、未登入與管理員都不能讀寫', async () => {
+    await assertSucceeds(write(ALICE, info(1)))
+    for (const actor of [BOB, ADMIN, undefined]) {
+      const theirs = doc(db(actor), 'users', ALICE, 'banks', ID)
+      await assertFails(getDoc(theirs))
+      await assertFails(getDocs(collection(theirs, 'chunks')))
+      await assertFails(deleteDoc(theirs))
+      await assertFails(write(actor, info(2)))
+    }
+  })
+
+  it('清單與其他設定合併寫入；舊版只寫 enrollment 時不會清掉', async () => {
+    const profile = doc(db(ALICE), 'users', ALICE)
+    await assertSucceeds(setDoc(profile, { customBanks: '{}' }))
+    await assertSucceeds(setDoc(profile, { enrollment: '{}' }, { merge: true }))
+    expect((await getDoc(profile)).get('customBanks')).toBe('{}')
+    await assertFails(setDoc(profile, { customBanks: 1 }, { merge: true }))
+    await assertFails(
+      setDoc(profile, { customBanks: 'x'.repeat(10001) }, { merge: true }),
     )
   })
 })

@@ -149,6 +149,8 @@ export const customBankSchema = z
         CUSTOM_BANK_LIMITS.questions,
         `每個題庫最多 ${CUSTOM_BANK_LIMITS.questions.toLocaleString('en-US')} 題`,
       ),
+    // 只存在本機：最後一次與哪個帳號的哪個版本相同。跟 version 不同表示有還沒同步的修改
+    sync: z.object({ uid: z.string(), version: z.number().int() }).optional(),
   })
   .superRefine((bank, ctx) => {
     const seen = new Set<string>()

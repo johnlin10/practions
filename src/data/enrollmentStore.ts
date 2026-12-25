@@ -8,7 +8,7 @@
  * - archivedAt：已封存題庫的封存時間戳（ms），供個人中心封存區塊與時間基點分析使用
  *
  * 自訂題庫另外存一份（custom），不能放進上面的 enrollment：v4.0.0～v4.3.1 會濾掉不認得的 ID，
- * 再把清單寫回雲端，等於替使用者移除題庫。兩份在 merge() 合併成 state，頁面只看得到合併後的結果。
+ * 再把清單寫回雲端，等於替使用者移除題庫。雲端存在 users/{uid}.customBanks。兩份在 merge() 合併成 state，頁面只看得到合併後的結果。
  */
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
@@ -157,6 +157,7 @@ const listeners = new Set<() => void>()
 
 // 登入時由 cloud.ts 接上，異動時寫回雲端
 let upload: ((json: string) => void) | null = null
+let uploadCustom: ((json: string) => void) | null = null
 // 登入中的雲端 profile 快照是否已收到（未登入時視為已就緒）
 let cloudReady = !readRaw(STORAGE_KEYS.SIGNED_IN)
 // 登入後雲端尚未有 enrollment 欄位：等雲端歷史紀錄到達後再決定遷移或上傳本機設定，避免訪客空設定蓋過老帳號
@@ -186,6 +187,7 @@ function commit(next: EnrollmentState, syncCloud = true): void {
 function commitCustom(next: Partial<CustomEnrollment>): void {
   custom = { ...custom, ...next, updatedAt: Date.now() }
   write(CUSTOM_STORAGE_KEY, custom)
+  uploadCustom?.(JSON.stringify(custom))
   refresh()
 }
 
@@ -275,6 +277,7 @@ export function attachEnrollmentCloud(): void {
 /** 離線或未登入時解除雲端等待。 */
 export function detachEnrollmentCloud(): void {
   upload = null
+  uploadCustom = null
   cloudReady = true
   pendingCloudInit = false
   emit()
@@ -621,15 +624,59 @@ export function receiveEnrollment(
 }
 
 /**
- * 登出或刪除帳號：清除本機題庫清單，避免共用裝置殘留前一位使用者的設定。
- * 自訂題庫目前只存在這台裝置，清掉就找不回來，所以保留；開始同步到帳號後才一起清除。
+ * 登入後收到雲端的自訂題庫清單：以雲端為準；第一次收到時，雲端沒提到的題庫
+ * （登入前建立，或上次沒有上傳成功）併進去再寫回雲端。
  */
+export function receiveCustomEnrollment(
+  raw: unknown,
+  save: (json: string) => void,
+): void {
+  const first = uploadCustom === null
+  uploadCustom = save
+  let remote: CustomEnrollment | null = null
+  if (typeof raw === 'string') {
+    try {
+      remote = customSchema.safeParse(JSON.parse(raw)).data ?? null
+    } catch {
+      // 格式損毀：當成沒有資料
+    }
+  }
+  if (!remote) {
+    if (
+      first &&
+      (custom.enrolled.length || Object.keys(custom.archivedAt).length)
+    )
+      save(JSON.stringify(custom))
+    return
+  }
+  const known = new Set([...remote.enrolled, ...Object.keys(remote.archivedAt)])
+  const added = first ? custom.enrolled.filter((id) => !known.has(id)) : []
+  const archived = first
+    ? Object.entries(custom.archivedAt).filter(([id]) => !known.has(id))
+    : []
+  if (added.length > 0 || archived.length > 0) {
+    custom = remote
+    commitCustom({
+      enrolled: [...remote.enrolled, ...added],
+      archivedAt: { ...remote.archivedAt, ...Object.fromEntries(archived) },
+    })
+    return
+  }
+  custom = remote
+  write(CUSTOM_STORAGE_KEY, custom)
+  refresh()
+}
+
+/** 登出或刪除帳號：清除本機題庫清單，避免共用裝置殘留前一位使用者的設定。 */
 export function clearEnrollment(): void {
   upload = null
+  uploadCustom = null
   cloudReady = true
   pendingCloudInit = false
   official = { ...DEFAULT_ENROLLMENT }
+  custom = { ...DEFAULT_CUSTOM }
   remove(STORAGE_KEY)
+  remove(CUSTOM_STORAGE_KEY)
   setPendingOnboardingSelection([])
   refresh()
 }

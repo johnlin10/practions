@@ -3,6 +3,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import { useCustomBanks } from '@/data/customBankStore'
+import { useBankSync, type BankSyncStatus } from '@/data/customBankSync'
 import {
   archiveSubject,
   deleteCustomSubject,
@@ -22,6 +23,7 @@ import {
 import type { VocabularyQuestion } from '@/types/questions'
 import { saveFile } from '@/utils/backup'
 import { showAlert, showConfirm } from '@/utils/dialog'
+import ConflictModal from './ConflictModal'
 import InfoModal from './InfoModal'
 import WordModal from './WordModal'
 import { bankToCsv } from './table'
@@ -30,6 +32,22 @@ import '../MySubjects/MySubjects.scss'
 import './CustomBank.scss'
 
 type Tab = 'questions' | 'settings'
+
+const SYNC: Record<BankSyncStatus, { icon: string; text: string }> = {
+  local: { icon: 'smartphone', text: '只儲存在這台裝置' },
+  synced: { icon: 'cloud_done', text: '已同步' },
+  syncing: { icon: 'sync', text: '同步中' },
+  offline: {
+    icon: 'cloud_off',
+    text: '目前離線，連上網路後才能編輯；練習與測驗不受影響',
+  },
+  waiting: { icon: 'cloud_off', text: '尚未同步，連上網路後會自動同步' },
+  failed: {
+    icon: 'sync_problem',
+    text: '尚未同步到帳號，內容已儲存在這台裝置',
+  },
+  conflict: { icon: 'sync_problem', text: '其他裝置也有修改，尚未同步' },
+}
 
 // 打開這頁的頁面（我的題庫、題庫），關閉後回去。
 // 存在模組裡：進入編輯題目再回來時，網址的 state 已經不同，仍記得最初從哪裡打開
@@ -53,6 +71,11 @@ function EditBank(): React.ReactElement {
   // 刪除後、離開這頁前仍顯示原本的內容，不會閃過「找不到這個題庫」
   const [deleted, setDeleted] = useState<CustomBank>()
   const bank = live ?? deleted
+
+  const { status: syncStatus, cloud } = useBankSync(bank)
+  const offline = syncStatus === 'offline'
+  // 「稍後決定」只關閉這次的彈窗，之後可以從狀態列再打開
+  const [conflictClosed, setConflictClosed] = useState(false)
 
   const [tab, setTab] = useState<Tab>('questions')
   const [searchTerm, setSearchTerm] = useState('')
@@ -80,10 +103,22 @@ function EditBank(): React.ReactElement {
   const path = `/subjects/${bankId}`
   const shown = bank.questions.filter((q) => matchesSearch(q, searchTerm))
 
+  /** 離線時不能修改已同步的題庫，先說明，不讓使用者輸入完才發現不能儲存。 */
+  const whenOnline = (action: () => void): void => {
+    if (offline)
+      void showAlert('連上網路後才能編輯，練習與測驗不受影響。', {
+        title: '目前離線',
+      })
+    else action()
+  }
   const openWord = (word?: VocabularyQuestion): void =>
-    setWordModal(({ key }) => ({ key: key + 1, open: true, word }))
+    whenOnline(() =>
+      setWordModal(({ key }) => ({ key: key + 1, open: true, word })),
+    )
   const openInfo = (field: 'name' | 'description'): void =>
-    setInfoModal(({ key }) => ({ key: key + 1, open: true, field }))
+    whenOnline(() =>
+      setInfoModal(({ key }) => ({ key: key + 1, open: true, field })),
+    )
 
   const exportFile = (): Promise<void> =>
     saveFile(
@@ -107,7 +142,7 @@ function EditBank(): React.ReactElement {
 
   const remove = async (): Promise<void> => {
     const ok = await showConfirm(
-      `「${bank.name}」${count > 0 ? `的 ${count} ${isVocabulary ? '個單字' : '題'}` : ''}會從這台裝置刪除，無法復原。測驗與練習紀錄仍會保留。${count > 0 ? `如需保留${noun}，請先匯出。` : ''}`,
+      `「${bank.name}」${count > 0 ? `的 ${count} ${isVocabulary ? '個單字' : '題'}` : ''}會從${bank.sync && syncStatus !== 'local' ? '帳號與所有裝置' : '這台裝置'}刪除，無法復原。測驗與練習紀錄仍會保留。${count > 0 ? `如需保留${noun}，請先匯出。` : ''}`,
       { title: '要刪除這個題庫嗎？', confirmText: '刪除', danger: true },
     )
     if (!ok) return
@@ -136,11 +171,19 @@ function EditBank(): React.ReactElement {
       </button>
       <div className="page-container">
         <h1>{bank.name}</h1>
-        <div className="custom-bank-status">
+        <div
+          className={`custom-bank-status${syncStatus === 'conflict' || offline ? ' warn' : ''}`}
+          role="status"
+        >
           <span className="material-symbols-rounded" aria-hidden="true">
-            smartphone
+            {SYNC[syncStatus].icon}
           </span>
-          <span>只儲存在這台裝置</span>
+          <span>{SYNC[syncStatus].text}</span>
+          {syncStatus === 'conflict' && (
+            <button type="button" onClick={() => setConflictClosed(false)}>
+              選擇版本
+            </button>
+          )}
         </div>
         <SegmentedControl
           className="my-subjects-switch"
@@ -247,7 +290,7 @@ function EditBank(): React.ReactElement {
               <button
                 type="button"
                 className="custom-bank-row danger"
-                onClick={() => void remove()}
+                onClick={() => whenOnline(() => void remove())}
               >
                 <span className="custom-bank-row-main">
                   <strong>刪除題庫</strong>
@@ -294,7 +337,9 @@ function EditBank(): React.ReactElement {
                     onClick={() =>
                       question.type === 'vocabulary'
                         ? openWord(question)
-                        : slideTo(`${path}/${question.id}`, 'up')
+                        : whenOnline(() =>
+                            slideTo(`${path}/${question.id}`, 'up'),
+                          )
                     }
                   >
                     {question.type !== 'vocabulary' && (
@@ -335,7 +380,11 @@ function EditBank(): React.ReactElement {
 
       {tab === 'questions' && (
         <div className="custom-bank-dock">
-          <button type="button" onClick={() => slideTo(`${path}/import`, 'up')}>
+          <button
+            type="button"
+            disabled={offline}
+            onClick={() => slideTo(`${path}/import`, 'up')}
+          >
             <span className="material-symbols-rounded" aria-hidden="true">
               upload_file
             </span>
@@ -344,7 +393,7 @@ function EditBank(): React.ReactElement {
           <button
             type="button"
             className="primary"
-            disabled={full}
+            disabled={full || offline}
             onClick={() =>
               isVocabulary ? openWord() : slideTo(`${path}/new`, 'up')
             }
@@ -366,6 +415,14 @@ function EditBank(): React.ReactElement {
           open={wordModal.open}
           word={wordModal.word}
           onClose={() => setWordModal((prev) => ({ ...prev, open: false }))}
+        />
+      )}
+      {live && cloud && (
+        <ConflictModal
+          bank={live}
+          cloud={cloud}
+          open={!conflictClosed}
+          onClose={() => setConflictClosed(true)}
         />
       )}
       <InfoModal
