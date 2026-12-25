@@ -88,18 +88,12 @@
       }
     }
 
-    // 系統建議標籤：緊跟在說明按鈕旁，不搶主標題但一眼可辨識
+    // 系統建議：緊跟在說明按鈕旁的彩色文字，不用色塊標籤
     > .practice-recommended-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      line-height: 1.3;
-      color: var(--text-white);
-      background: var(--primary-color);
-      border-radius: 999px;
       flex-shrink: 0;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--practice-text-color);
     }
   }
 
@@ -195,7 +189,7 @@
     }
 
     > .practice-recommended-badge {
-      background: var(--review-color);
+      color: var(--review-text-color);
     }
   }
 

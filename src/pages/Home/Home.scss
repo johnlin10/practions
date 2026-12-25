@@ -17,6 +17,16 @@
     width: 100%;
     height: 100dvh;
     padding-bottom: 96px;
+    transition: padding-bottom 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+
+    // 跨年面板較高（連同導覽列約 372px，最高到畫面中央）：Logo 與倒數移到剩下空間的中央，不被蓋住
+    &:has(> .holiday-effect-panel.newyear.open) {
+      padding-bottom: min(50dvh, 372px);
+    }
 
     // 首頁右上角低調的節日特效微調入口（無立體按鈕外框與陰影）
     > .home-holiday-trigger {
@@ -27,13 +37,14 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      padding: 6px 10px;
+      min-height: 36px;
+      padding: 0 10px;
       font-size: 0.78rem;
       font-weight: 500;
       color: var(--text-muted-color);
       background-color: transparent;
       border: none;
-      border-radius: 999px;
+      border-radius: 8px;
       box-shadow: none;
       translate: none;
       opacity: 0.82;
@@ -43,6 +54,14 @@
         background-color 0.2s ease,
         opacity 0.2s ease;
 
+      // 聖誕期間移到燈串下方（燈串是 600 × 76 的圖，寬度最大 820px，見 ChristmasLights.scss）
+      &.christmas {
+        top: max(
+          env(safe-area-inset-top, 0px) + 14px,
+          min(100vw, 820px) * 76 / 600
+        );
+      }
+
       > .material-symbols-rounded {
         font-size: 0.96rem;
       }
@@ -50,7 +69,7 @@
       &:not(:disabled):hover,
       &:not(:disabled):active {
         color: var(--primary-color);
-        background-color: var(--fill-color);
+        background-color: color-mix(in srgb, currentColor 10%, transparent);
         border: none;
         box-shadow: none;
         transform: none;
@@ -84,9 +103,9 @@
         animation: newyear-logo-pop 0.44s cubic-bezier(0.22, 1, 0.36, 1);
       }
 
-      // 跨年期間尚未點擊過 Logo 時，停留 2 秒後規律蓄力微彈暗示可互動
+      // 進場示範後輕彈兩次就停，提示 Logo 可以點，不持續干擾畫面
       &.is-idle-hint:not(.is-demo-pop) {
-        animation: newyear-logo-nudge 2.8s ease-in-out 2s infinite;
+        animation: newyear-logo-nudge 2.8s ease-in-out 2s 2;
 
         @media (hover: hover) and (pointer: fine) {
           &:hover {
@@ -266,6 +285,14 @@
           animation: none;
         }
       }
+    }
+  }
+
+  // 節日特效面板開啟時，同一位置的安裝提示與捲動提示先收起
+  &:has(.holiday-effect-panel.open) {
+    .install-banner,
+    .home-header > .scroll-hint {
+      visibility: hidden;
     }
   }
 
@@ -753,12 +780,12 @@
     transform: scale(1) translateY(0);
   }
   6% {
-    transform: scale(1.08, 0.92) translateY(2px);
+    transform: scale(1.04, 0.96) translateY(1px);
   }
   14% {
-    transform: scale(0.94, 1.08) translateY(-8px);
+    transform: scale(0.97, 1.04) translateY(-5px);
   }
   21% {
-    transform: scale(1.04, 0.96) translateY(1px);
+    transform: scale(1.02, 0.98) translateY(0);
   }
 }

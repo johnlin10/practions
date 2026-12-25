@@ -17,14 +17,17 @@ export interface IntensityProfile {
   maxRockets: number
 }
 
+// 單朵煙火的大小：每檔直徑差約 1.4 倍，相鄰兩檔一眼看得出差別
+// （手機上直徑約 85／125／170／240／340px，特大接近畫面寬）
 export const SIZE_PROFILES: Record<FireworkSize, SizeProfile> = {
-  mini: { scale: 0.64, density: 0.7 },
-  small: { scale: 0.82, density: 0.85 },
+  mini: { scale: 0.5, density: 0.7 },
+  small: { scale: 0.72, density: 0.85 },
   default: { scale: 1.0, density: 1.0 },
-  grand: { scale: 1.26, density: 1.25 },
-  huge: { scale: 1.54, density: 1.48 },
+  grand: { scale: 1.4, density: 1.2 },
+  huge: { scale: 1.95, density: 1.4 },
 }
 
+// 煙火的數量：點一下 Logo 的發數（clickCount）與自動施放的間隔一起變
 export const INTENSITY_PROFILES: Record<FireworkIntensity, IntensityProfile> = {
   single: {
     clickCount: [1, 1],
@@ -33,25 +36,25 @@ export const INTENSITY_PROFILES: Record<FireworkIntensity, IntensityProfile> = {
     maxRockets: 8,
   },
   light: {
-    clickCount: [1, 1],
+    clickCount: [1, 2],
     autoIntervalMs: [1350, 2100],
     pairChance: 0.16,
     maxRockets: 10,
   },
   default: {
-    clickCount: [1, 1],
+    clickCount: [2, 2],
     autoIntervalMs: [950, 1650],
     pairChance: 0.32,
     maxRockets: 12,
   },
   lively: {
-    clickCount: [2, 2],
+    clickCount: [3, 3],
     autoIntervalMs: [650, 1150],
     pairChance: 0.52,
     maxRockets: 16,
   },
   festival: {
-    clickCount: [3, 4],
+    clickCount: [5, 5],
     autoIntervalMs: [420, 800],
     pairChance: 0.72,
     maxRockets: 20,

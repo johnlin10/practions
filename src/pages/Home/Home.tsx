@@ -15,7 +15,7 @@ import NewYearFireworks, {
   type NewYearFireworksHandle,
 } from '@/components/NewYear/NewYearFireworks'
 import NewYearGreeting from '@/components/NewYear/NewYearGreeting'
-import HolidayEffectModal from '@/components/HolidayEffectModal/HolidayEffectModal'
+import HolidayEffectPanel from '@/components/HolidayEffectPanel/HolidayEffectPanel'
 import { useEnrollment } from '@/data/enrollmentStore'
 import { useSettingsStore } from '@/data/settingsStore'
 import {
@@ -141,7 +141,18 @@ function Home(): React.ReactElement {
   const newYearIsPreview = newYearState?.isPreview ?? false
   const [logoDemoPop, setLogoDemoPop] = useState(false)
   const [logoInteracted, setLogoInteracted] = useState(false)
-  const [effectModalOpen, setEffectModalOpen] = useState(false)
+  // Logo 輕彈提示跟進場示範一樣，每次開啟網站只出現一次，之後切回首頁不再彈
+  const [introSeen] = useState(() => readSessionFlag(NEWYEAR_INTRO_SHOWN_KEY))
+  const [effectPanelOpen, setEffectPanelOpen] = useState(false)
+  const closeEffectPanel = useCallback(() => setEffectPanelOpen(false), [])
+  const showLogoHint =
+    newYearActive &&
+    !reducedMotion &&
+    !logoInteracted &&
+    !effectPanelOpen &&
+    newYearPhase !== 'midnight' &&
+    !fireworkAutoLaunch &&
+    (newYearIsPreview || !introSeen)
   const logoWrapRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const fireworksRef = useRef<NewYearFireworksHandle>(null)
@@ -184,7 +195,11 @@ function Home(): React.ReactElement {
 
   // 午夜場（1/1 00:00–00:15）到達 00:15:00 時自動結束煙火秀
   useEffect(() => {
-    if (!newYearState || newYearState.phase !== 'midnight' || newYearState.isPreview) {
+    if (
+      !newYearState ||
+      newYearState.phase !== 'midnight' ||
+      newYearState.isPreview
+    ) {
       return
     }
     const now = new Date()
@@ -271,8 +286,10 @@ function Home(): React.ReactElement {
         {christmasSnow && activeHoliday && !reducedMotion && (
           <button
             type="button"
-            className="home-holiday-trigger"
-            onClick={() => setEffectModalOpen(true)}
+            className={`home-holiday-trigger ${activeHoliday}`}
+            onClick={() => setEffectPanelOpen((open) => !open)}
+            aria-expanded={effectPanelOpen}
+            aria-controls="holiday-effect-panel"
             aria-label={
               activeHoliday === 'christmas' ? '調整聖誕特效' : '調整跨年煙火'
             }
@@ -280,8 +297,18 @@ function Home(): React.ReactElement {
             <span className="material-symbols-rounded" aria-hidden="true">
               tune
             </span>
-            <span>{activeHoliday === 'christmas' ? '聖誕特效' : '跨年煙火'}</span>
+            <span>
+              {activeHoliday === 'christmas' ? '聖誕特效' : '跨年煙火'}
+            </span>
           </button>
+        )}
+        {christmasSnow && activeHoliday && !reducedMotion && (
+          <HolidayEffectPanel
+            id="holiday-effect-panel"
+            open={effectPanelOpen}
+            holiday={activeHoliday}
+            onClose={closeEffectPanel}
+          />
         )}
         {newYearState && (
           <NewYearFireworks
@@ -295,16 +322,17 @@ function Home(): React.ReactElement {
             colorTheme={fireworkTheme}
             style={fireworkStyle}
             autoLaunch={fireworkAutoLaunch}
+            previewing={effectPanelOpen}
           />
         )}
         <div
           ref={logoWrapRef}
           className={[
             'home-logo-wrap',
-            christmasActive || newYearActive ? 'is-festive' : '',
-            newYearActive && !reducedMotion && !logoInteracted
-              ? 'is-idle-hint'
+            (christmasActive || newYearActive) && !reducedMotion
+              ? 'is-festive'
               : '',
+            showLogoHint ? 'is-idle-hint' : '',
             logoDemoPop ? 'is-demo-pop' : '',
           ]
             .filter(Boolean)
@@ -526,13 +554,6 @@ function Home(): React.ReactElement {
       <div className="square-4"></div>
 
       <InstallBanner />
-      {christmasSnow && activeHoliday && !reducedMotion && (
-        <HolidayEffectModal
-          open={effectModalOpen}
-          holiday={activeHoliday}
-          onClose={() => setEffectModalOpen(false)}
-        />
-      )}
     </div>
   )
 }

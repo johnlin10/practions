@@ -57,6 +57,8 @@ export interface NewYearFireworksProps {
   style: FireworkStyle
   /** 非午夜時段是否持續自動施放 */
   autoLaunch: boolean
+  /** 調整面板開啟中：持續施放作為即時預覽 */
+  previewing: boolean
 }
 
 /**
@@ -78,6 +80,7 @@ const NewYearFireworks = forwardRef<
     colorTheme,
     style,
     autoLaunch,
+    previewing,
   },
   ref,
 ) {
@@ -295,7 +298,8 @@ const NewYearFireworks = forwardRef<
   }, [active, colorTheme, resolvedTheme, syncCanvasSize])
 
   useEffect(() => {
-    const shouldAutoRun = active && (phase === 'midnight' || autoLaunch)
+    const shouldAutoRun =
+      active && (phase === 'midnight' || autoLaunch || previewing)
     if (!shouldAutoRun) return
 
     let timeoutId: number | null = null
@@ -327,7 +331,18 @@ const NewYearFireworks = forwardRef<
       cancelSplashWait()
       if (timeoutId !== null) window.clearTimeout(timeoutId)
     }
-  }, [active, phase, autoLaunch, intensity, launchSkyFirework])
+    // 規模、配色、造型列入相依：調整後重新排程，馬上放一發新設定的煙火
+  }, [
+    active,
+    phase,
+    autoLaunch,
+    previewing,
+    size,
+    intensity,
+    colorTheme,
+    style,
+    launchSkyFirework,
+  ])
 
   useEffect(() => {
     if (!active || phase !== 'day' || autoLaunch) return
