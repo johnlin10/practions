@@ -14,6 +14,7 @@ import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
 
 // utils
 import {
+  matchesSearch,
   isSubjectLocked,
   getLockStatus,
   getSearchPlaceholder,
@@ -40,6 +41,8 @@ import { findSubject } from '../../../data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
+import BankNotReady from '@/components/BankNotReady/BankNotReady'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import QuestionView from '@/components/QuestionView/QuestionView'
 import { speakEnglish } from '../../../utils/tts'
 import { useSwipeToClose } from '@/hooks/useSwipeToClose'
@@ -73,6 +76,13 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   // 從哪一頁點進來（如探索題庫），關閉時回去
   const closeTo = (useLocation().state as { from?: string } | null)?.from
   const slideTo = useSlideNavigate()
+  const { pathname } = useLocation()
+  const isCustom = isCustomBankId(subjectId ?? '')
+  // 打開編輯頁，關閉後回到這裡
+  const openEditor = (path = ''): void =>
+    slideTo(`/subjects/${subjectId}${path}`, 'up', {
+      state: { from: pathname },
+    })
   // 整頁，往下拉關閉時跟著手指移動
   const pageRef = useRef<HTMLDivElement>(null)
   // 這個題庫的掌握度（沒做過的題庫沒有），點左上角的按鈕彈出
@@ -145,10 +155,23 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
             question={question}
             compact={bankOptions === 'answer'}
             action={
-              <QuestionReportButton
-                subjectId={subjectId}
-                questionId={question.id}
-              />
+              isCustom ? (
+                <button
+                  type="button"
+                  className="question-report-btn"
+                  aria-label={`編輯第 ${question.id} 題`}
+                  onClick={() => openEditor(`/${question.id}`)}
+                >
+                  <span className="material-symbols-rounded" aria-hidden="true">
+                    edit
+                  </span>
+                </button>
+              ) : (
+                <QuestionReportButton
+                  subjectId={subjectId}
+                  questionId={question.id}
+                />
+              )
             }
           />
         )
@@ -275,51 +298,11 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
     const currentQuestions = typeFilter
       ? subject.questions.filter((q) => q.type === typeFilter)
       : subject.questions
-    return currentQuestions.filter(matchesSearch)
+    return currentQuestions.filter(isMatch)
   }
 
-  /**
-   * [function] matchesSearch
-   * 題目是否符合搜尋關鍵字（沒有關鍵字時都符合）
-   * @param {Question} question - 題目
-   * @returns {boolean} - 是否符合
-   */
-  const matchesSearch = (question: Question): boolean => {
-    // 如果沒有搜尋關鍵字，則都符合
-    if (!searchTerm) return true
-
-    // 通用的 ID 搜尋邏輯
-    if (searchTerm.startsWith('#')) {
-      return question.id?.toString() === searchTerm.slice(1)
-    }
-
-    // 根據不同題型進行搜尋
-    // 如果搜尋關鍵字包含題目或選項，則符合
-    switch (question.type) {
-      case 'single_choice':
-      case 'multiple_choice':
-        return (
-          question.question?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          question.options?.some((option) =>
-            option.toLowerCase().includes(searchTerm.toLowerCase()),
-          )
-        )
-
-      case 'true_false':
-        return question.question
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase())
-
-      case 'vocabulary':
-        return (
-          question.english?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          question.chinese?.includes(searchTerm)
-        )
-
-      default:
-        return false
-    }
-  }
+  const isMatch = (question: Question): boolean =>
+    matchesSearch(question, searchTerm)
 
   //* 檢查鎖定狀態
   useEffect(() => {
@@ -517,88 +500,116 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
           </div>
         ) : (
           <>
-            {/* 搜尋區域 */}
-            <div
-              className={`search-section${questionTypes.length > 1 ? ' has-filter' : ''}`}
-            >
-              <div className="search-box">
-                <input
-                  id="bank-search"
-                  name="search"
-                  type="text"
-                  aria-label="搜尋題目"
-                  placeholder={getSearchPlaceholder(subject.baseQuestionType)}
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="search-input"
-                />
-                <button
-                  className={`view-btn${viewChanged ? ' changed' : ''}`}
-                  aria-label="檢視方式"
-                  onClick={() => setViewOpen(true)}
+            {/* 搜尋區域；還沒有題目的自訂題庫改為顯示說明 */}
+            {subject.questions.length === 0 ? (
+              <BankNotReady subject={subject} />
+            ) : (
+              <>
+                <div
+                  className={`search-section${questionTypes.length > 1 ? ' has-filter' : ''}`}
                 >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    tune
-                  </span>
-                </button>
-              </div>
-              {/* 題型篩選（混合題型的題庫才有），跟著搜尋框固定在頂部 */}
-              {questionTypes.length > 1 && (
-                <SegmentedControl
-                  className="type-filter"
-                  label="依題型篩選"
-                  value={typeFilter ?? 'all'}
-                  onChange={(value) =>
-                    setTypeFilter(value === 'all' ? null : value)
-                  }
-                  options={[
-                    { value: 'all', label: '全部' },
-                    ...questionTypes.map((type) => ({
-                      value: type,
-                      label: QUESTION_TYPE_LABELS[type].replace('題', ''),
-                    })),
-                  ]}
-                />
-              )}
-            </div>
-
-            {/* 題目列表 */}
-            <div className="questions-list">
-              {/* 來源署名：放在列表裡，跟著題目捲動 */}
-              {(subject.source || subject.details) && (
-                <div className="bank-source">
-                  {subject.source && <p>{subject.source}</p>}
-                  {subject.details?.map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </div>
-              )}
-              {isVocabulary ? (
-                groupWords(
-                  sortWords(vocabulary, bankSort, shuffledWords),
-                  bankGroup,
-                ).map(({ title, words }) => {
-                  // 搜尋時只留下有符合單字的組，組名不變
-                  const shown = words.filter(matchesSearch)
-                  if (!shown.length) return null
-                  return (
-                    <div
-                      key={title}
-                      className={`vocabulary-list${title ? ' has-title' : ''}`}
+                  <div className="search-box">
+                    <input
+                      id="bank-search"
+                      name="search"
+                      type="text"
+                      aria-label="搜尋題目"
+                      placeholder={getSearchPlaceholder(
+                        subject.baseQuestionType,
+                      )}
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="search-input"
+                    />
+                    <button
+                      className={`view-btn${viewChanged ? ' changed' : ''}`}
+                      aria-label="檢視方式"
+                      onClick={() => setViewOpen(true)}
                     >
-                      {title && <h5>{title}</h5>}
-                      {shown.map(renderVocabulary)}
-                    </div>
-                  )
-                })
-              ) : (
-                <div className="bank-questions">
-                  {getFilteredQuestions().map((question) =>
-                    renderQuestionContent(question),
+                      <span
+                        className="material-symbols-rounded"
+                        aria-hidden="true"
+                      >
+                        tune
+                      </span>
+                    </button>
+                  </div>
+                  {/* 題型篩選（混合題型的題庫才有），跟著搜尋框固定在頂部 */}
+                  {questionTypes.length > 1 && (
+                    <SegmentedControl
+                      className="type-filter"
+                      label="依題型篩選"
+                      value={typeFilter ?? 'all'}
+                      onChange={(value) =>
+                        setTypeFilter(value === 'all' ? null : value)
+                      }
+                      options={[
+                        { value: 'all', label: '全部' },
+                        ...questionTypes.map((type) => ({
+                          value: type,
+                          label: QUESTION_TYPE_LABELS[type].replace('題', ''),
+                        })),
+                      ]}
+                    />
                   )}
                 </div>
-              )}
-            </div>
+
+                {/* 題目列表 */}
+                <div className="questions-list">
+                  {/* 來源署名：放在列表裡，跟著題目捲動 */}
+                  {isCustom ? (
+                    <div className="bank-source custom">
+                      <p>
+                        {['自訂題庫', ...(subject.details ?? [])].join(' · ')}
+                      </p>
+                      <button type="button" onClick={() => openEditor()}>
+                        編輯題庫
+                        <span
+                          className="material-symbols-rounded"
+                          aria-hidden="true"
+                        >
+                          chevron_right
+                        </span>
+                      </button>
+                    </div>
+                  ) : (
+                    (subject.source || subject.details) && (
+                      <div className="bank-source">
+                        {subject.source && <p>{subject.source}</p>}
+                        {subject.details?.map((line) => (
+                          <p key={line}>{line}</p>
+                        ))}
+                      </div>
+                    )
+                  )}
+                  {isVocabulary ? (
+                    groupWords(
+                      sortWords(vocabulary, bankSort, shuffledWords),
+                      bankGroup,
+                    ).map(({ title, words }) => {
+                      // 搜尋時只留下有符合單字的組，組名不變
+                      const shown = words.filter(isMatch)
+                      if (!shown.length) return null
+                      return (
+                        <div
+                          key={title}
+                          className={`vocabulary-list${title ? ' has-title' : ''}`}
+                        >
+                          {title && <h5>{title}</h5>}
+                          {shown.map(renderVocabulary)}
+                        </div>
+                      )
+                    })
+                  ) : (
+                    <div className="bank-questions">
+                      {getFilteredQuestions().map((question) =>
+                        renderQuestionContent(question),
+                      )}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             {/* 檢視方式：點了立刻生效，背後的列表跟著變 */}
             <Modal

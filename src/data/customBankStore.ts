@@ -116,7 +116,10 @@ const SECONDS_PER_QUESTION = 60
 /** 轉成頁面使用的題庫格式。 */
 export function toSubjectConfig(bank: CustomBank): SubjectConfig {
   const vocabulary = bank.kind === 'vocabulary'
-  const count = Math.min(50, Math.max(1, bank.questions.length))
+  const total = bank.questions.length
+  // 預設題數：最多 50 題；10 題以上取到 5 的倍數，同測驗頁可以選的題數
+  const count =
+    total < 10 ? Math.max(1, total) : Math.min(50, Math.floor(total / 5) * 5)
   return convertToSubjectConfig({
     id: bank.id,
     name: bank.name,

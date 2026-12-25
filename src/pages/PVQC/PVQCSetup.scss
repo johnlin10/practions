@@ -327,6 +327,7 @@ html[data-scrolled='true'] .setup-mode-switch::before {
   padding: 0 !important;
   min-height: auto !important;
 
+  > .bank-not-ready,
   > .pvqc-setup-section:first-child {
     margin-top: 16px;
   }

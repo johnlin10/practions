@@ -396,6 +396,43 @@ span.lock-time {
         p {
           margin: 0;
         }
+
+        // 自訂題庫：右側是編輯題庫的文字按鈕
+        &.custom {
+          display: flex;
+          align-items: flex-start;
+          justify-content: space-between;
+          gap: 12px;
+          padding-right: 9px;
+
+          > p {
+            min-width: 0;
+            overflow-wrap: anywhere;
+          }
+
+          > button {
+            flex-shrink: 0;
+            padding: 0;
+            font-size: inherit;
+            font-weight: 600;
+            color: var(--practice-text-color);
+            background: none;
+            border: none;
+            box-shadow: none;
+            translate: none;
+
+            &:not(:disabled):hover,
+            &:not(:disabled):active {
+              background: none;
+              border: none;
+              box-shadow: none;
+            }
+
+            > .material-symbols-rounded {
+              font-size: 1.1rem;
+            }
+          }
+        }
       }
 
       // 一般題庫：一個列表，題目之間用分隔線（同測驗紀錄）

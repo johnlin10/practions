@@ -3,6 +3,9 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import { findSubject, subjects } from '@/data/subjects'
+import { useCustomBankStatus, useCustomBanks } from '@/data/customBankStore'
+import { countLabel } from '@/pages/Bank/utils/bankHelpers'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import { sectionSubjects } from '@/data/subject-groups'
 import {
   archiveSubject,
@@ -39,6 +42,8 @@ function MySubjects(): React.ReactElement {
   }, [from])
   const enrollment = useEnrollment()
   const mastery = useMastery()
+  const customBanks = useCustomBanks()
+  const customBankError = useCustomBankStatus() === 'error'
   const history = useHistoryStore()
 
   // 記錄哪些題庫至少有一筆作答紀錄：有紀錄的才顯示「封存」，沒有紀錄的直接「移除」（不留封存痕跡）
@@ -116,19 +121,32 @@ function MySubjects(): React.ReactElement {
     handleClose()
   }
 
+  const openCreate = (): void => slideTo('/subjects/new', 'up')
+
   // 探索題庫只列還沒加入的題庫：加入過的在「進行中」
   const catalogSections = sectionSubjects(
     allSubjects.filter((s) => !enrolledSet.has(s.id)),
   )
 
-  const renderCatalogGroup = (title: string, list: typeof allSubjects) => {
+  // 這台裝置上沒有加入的自訂題庫（已封存）
+  const customCatalog = [...customBanks.keys()]
+    .filter((id) => !enrolledSet.has(id))
+    .flatMap((id) => findSubject(id) ?? [])
+
+  // before：排在題庫之前的列（建立自訂題庫）
+  const renderCatalogGroup = (
+    title: string,
+    list: typeof allSubjects,
+    before?: React.ReactNode,
+  ) => {
     return (
       <section key={title} className="my-subjects-group has-title">
         <h5>{title}</h5>
+        {before}
         {list.map((subject) => {
           const isArchived =
             Boolean(enrollment.archivedAt[subject.id]) &&
-            subjectsWithHistory.has(subject.id)
+            (isCustomBankId(subject.id) || subjectsWithHistory.has(subject.id))
           const itemMastery = mastery.get(subject.id)
 
           return (
@@ -150,8 +168,9 @@ function MySubjects(): React.ReactElement {
                   )}
                 </div>
                 <span className="my-subject-meta">
-                  {subject.questions.length} 題
-                  {subject.baseQuestionType === 'vocabulary'
+                  {countLabel(subject)}
+                  {subject.baseQuestionType === 'vocabulary' &&
+                  !isCustomBankId(subject.id)
                     ? ' · PVQC 單字'
                     : ''}
                 </span>
@@ -252,6 +271,9 @@ function MySubjects(): React.ReactElement {
                         >
                           <div className="my-subject-title-row">
                             <strong>{subject.name}</strong>
+                            {isCustomBankId(id) && (
+                              <span className="subject-badge">自訂</span>
+                            )}
                             {isActive && (
                               <span
                                 className="material-symbols-rounded my-subject-check"
@@ -262,7 +284,7 @@ function MySubjects(): React.ReactElement {
                             )}
                           </div>
                           <span className="my-subject-meta">
-                            {subject.questions.length} 題
+                            {countLabel(subject)}
                           </span>
                           {subject.details && (
                             <span className="my-subject-meta">
@@ -281,7 +303,19 @@ function MySubjects(): React.ReactElement {
                           )}
                         </button>
                         <div className="my-subject-actions">
-                          {subjectsWithHistory.has(id) ? (
+                          {isCustomBankId(id) ? (
+                            <button
+                              type="button"
+                              className="my-subject-btn subtle"
+                              onClick={() =>
+                                slideTo(`/subjects/${id}`, 'up', {
+                                  state: { from: '/subjects' },
+                                })
+                              }
+                            >
+                              編輯
+                            </button>
+                          ) : subjectsWithHistory.has(id) ? (
                             <button
                               type="button"
                               className="my-subject-btn subtle"
@@ -312,27 +346,44 @@ function MySubjects(): React.ReactElement {
           </div>
         ) : (
           <div className="my-subjects-section">
+            {renderCatalogGroup(
+              '自訂題庫',
+              customCatalog,
+              <div className="my-subject-row">
+                <button
+                  type="button"
+                  className="my-subject-info clickable"
+                  onClick={openCreate}
+                >
+                  <div className="my-subject-title-row">
+                    <strong>建立自訂題庫</strong>
+                  </div>
+                  <span className="my-subject-meta">
+                    {customBankError
+                      ? '目前無法讀取這台裝置上的自訂題庫，請重新載入頁面'
+                      : '輸入自己的題目或單字，建立後即可練習與測驗'}
+                  </span>
+                </button>
+                <div className="my-subject-actions">
+                  <button
+                    type="button"
+                    className="my-subject-btn primary"
+                    onClick={openCreate}
+                  >
+                    建立
+                  </button>
+                </div>
+              </div>,
+            )}
             {catalogSections.length === 0 ? (
               <div className="my-subjects-empty">
-                <p>所有題庫都已加入。</p>
+                <p>其他題庫都已加入。</p>
               </div>
             ) : (
               catalogSections.map((section) =>
                 renderCatalogGroup(section.title, section.subjects),
               )
             )}
-            <div className="my-subjects-coming-soon">
-              <span
-                className="material-symbols-rounded my-subjects-coming-soon-icon"
-                aria-hidden="true"
-              >
-                library_add
-              </span>
-              <div className="my-subjects-coming-soon-body">
-                <strong>自訂題庫功能敬請期待</strong>
-                <p>未來將支援自行建立題庫，讓你練習自己的題目與筆記。</p>
-              </div>
-            </div>
           </div>
         )}
       </div>

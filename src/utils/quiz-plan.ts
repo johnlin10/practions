@@ -5,8 +5,9 @@ import { DEFAULT_SETTINGS, PVQC_LIMITS } from '@/types/settings'
 export const QUIZ_COUNT = { min: 10, max: 100, step: 5 }
 export const QUIZ_MINUTES = { min: 5, max: 180, step: 5 }
 
-/** 題數上限：不超過題庫題數（取到 5 的倍數） */
+/** 題數上限：不超過題庫題數（取到 5 的倍數）；題庫不足最少題數時就是全部題目 */
 export function maxQuizCount(subject: SubjectConfig): number {
+  if (subject.questions.length < QUIZ_COUNT.min) return subject.questions.length
   const available = Math.floor(subject.questions.length / 5) * 5
   return Math.max(QUIZ_COUNT.min, Math.min(QUIZ_COUNT.max, available))
 }

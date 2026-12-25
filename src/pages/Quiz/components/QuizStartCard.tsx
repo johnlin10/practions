@@ -3,6 +3,7 @@ import Stepper from '@/components/Stepper/Stepper'
 import Switch from '@/components/Switch/Switch'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
+import BankNotReady from '@/components/BankNotReady/BankNotReady'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
 import { QUESTION_TYPE_LABELS } from '@/types/questions'
 import type { SubjectConfig } from '@/types/quiz-flows'
@@ -67,6 +68,8 @@ function QuizStartCard({
     )
   }
 
+  if (subject.questions.length === 0) return <BankNotReady subject={subject} />
+
   return (
     <>
       <div className="quiz-plan-list">
@@ -78,7 +81,8 @@ function QuizStartCard({
           <Stepper
             label="測驗題數"
             value={count}
-            min={QUIZ_COUNT.min}
+            // 題目較少的自訂題庫：最少題數就是全部題目
+            min={Math.min(QUIZ_COUNT.min, maxCount)}
             max={maxCount}
             step={QUIZ_COUNT.step}
             onChange={(value) => save({ count: value })}

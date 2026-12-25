@@ -10,7 +10,8 @@ import {
 } from '@/data/enrollmentStore'
 import { findSubject } from '@/data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
-import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
+import { countLabel, isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import './SubjectSwitcher.scss'
 
 /**
@@ -110,7 +111,8 @@ function SubjectSwitcher(): React.ReactElement | null {
                     </span>
                   ) : (
                     <span className="switcher-item-meta">
-                      {item.questions.length} 題
+                      {isCustomBankId(item.id) && '自訂 · '}
+                      {countLabel(item)}
                     </span>
                   )}
                 </div>
