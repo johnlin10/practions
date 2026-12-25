@@ -296,8 +296,10 @@ $sheet-inset: 14px;
   > .page-container > h1 {
     top: calc(12px + #{$sheet-inset});
 
+    // 遮擋也要擋住觸控，從標題區往下拉時才不會碰到捲到底下、看不見的按鈕
     &::before {
       top: calc(-36px - #{$sheet-inset});
+      pointer-events: auto;
     }
   }
 }

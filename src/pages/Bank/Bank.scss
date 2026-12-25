@@ -233,6 +233,31 @@ span.lock-time {
       }
     }
 
+    // 遮擋與觸控範圍延伸到螢幕左右邊緣（同 App.scss 的 h1::before），從標題兩側也能往下拉
+    > h2::before {
+      content: '';
+      z-index: -1;
+      position: absolute;
+      inset: 0 auto 0 50%;
+      width: 100vw;
+      transform: translateX(-50%);
+      background-color: var(--background-color);
+    }
+
+    // 捲動後的單行名稱，平常藏起來（見下方 data-scrolled）
+    > h2::after {
+      content: attr(data-name);
+      position: absolute;
+      top: 26px;
+      left: 48px;
+      right: 48px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--text-color);
+      opacity: 0;
+    }
+
     > .locked-message {
       display: flex;
       flex-direction: column;
@@ -619,6 +644,17 @@ span.lock-time {
 
   > .mastery-modes {
     margin-top: 8px;
+  }
+}
+
+// 捲動後名稱只顯示一行，放不下以「…」省略：搜尋框固定吸附在第一行下方，第二行會被它蓋住。
+// 標題的高度不變，只裁掉第一行以下（26px＋一行＋18px），列表才不會跳動
+html[data-scrolled='true'] .single-bank div.single-bank-container > h2 {
+  color: transparent;
+  clip-path: inset(0 -100vw calc(100% - 44px - 1.45em));
+
+  &::after {
+    opacity: 1;
   }
 }
 

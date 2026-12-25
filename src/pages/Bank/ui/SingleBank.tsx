@@ -471,7 +471,7 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
             </h1>
           </>
         ) : (
-          <h2>
+          <h2 data-name={subject.name}>
             {subject.name}
             {subject.lockTime && (
               <>

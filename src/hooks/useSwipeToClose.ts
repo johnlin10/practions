@@ -8,8 +8,8 @@ const CLOSE_VELOCITY = 0.5
 const START_SLOP = 8
 // 畫面跟著手指移動的比例，有一點阻力
 const DAMPING = 0.7
-// 頂端標題列的高度（把手到標題下邊框）：從這裡開始往下拉，不管捲到哪裡都能關閉
-const HEADER_HEIGHT = 72
+// 吸附在頂端的標題區（含延伸到左右邊緣的遮擋），取頁面上第一個：從這裡往下拉，不管捲到哪裡都能關閉
+const HEADER = '.single-history-header, h1, h2'
 const SPRING_BACK = 'transform 0.35s cubic-bezier(0.23, 1, 0.32, 1)'
 
 /**
@@ -44,9 +44,13 @@ export function useSwipeToClose(
 
     const onStart = (e: TouchEvent): void => {
       const target = e.target as Element
-      // 按在按鈕上不算標題列，點擊時手指稍微滑動才不會被擋掉
+      const header = ref.current?.querySelector(HEADER)
+      // 還沒吸附時，標題上方的空白也算；按在按鈕上不算，點擊時手指稍微滑動才不會被擋掉
       inHeader =
-        e.touches[0].clientY < HEADER_HEIGHT && !target.closest('button, a')
+        !!header &&
+        (header.contains(target) ||
+          (e.touches[0].clientY < header.getBoundingClientRect().top &&
+            !target.closest('button, a')))
       // 彈窗、輸入框裡的觸控不算；已經往下捲了，標題列以外就是一般捲動
       if (
         e.touches.length > 1 ||

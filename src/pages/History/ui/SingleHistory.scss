@@ -49,6 +49,8 @@
       &::before {
         top: 0;
         bottom: -10px;
+        // 同 App.scss 的 .my-subjects-page：擋住捲到底下的按鈕
+        pointer-events: auto;
         background-color: var(--background-color);
         border-bottom: 2px solid transparent;
         transition: border-color 0.22s ease;
