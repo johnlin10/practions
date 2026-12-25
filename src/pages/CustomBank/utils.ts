@@ -63,13 +63,16 @@ export function changeType(form: QuestionForm, type: FormType): QuestionForm {
   }
 }
 
+export interface FormError {
+  field: 'question' | 'answer'
+  message: string
+}
+
 /** 檢查表單並轉成題目。沒有填寫、也沒有標為正確答案的選項不會存進題庫。 */
 export function parseForm(
   form: QuestionForm,
   id: string,
-):
-  | { question: Question }
-  | { error: { field: 'question' | 'answer'; message: string } } {
+): { question: Question } | { error: FormError } {
   const options = form.options.filter((o) => o.text.trim() || o.correct)
   const correct = options.flatMap((o, index) => (o.correct ? [index] : []))
   const result = customQuestionSchema.safeParse({
@@ -184,7 +187,8 @@ export async function deleteQuestion(
   return saved !== null
 }
 
-const confirmDiscard = (): Promise<boolean> =>
+/** 詢問是否放棄未儲存的內容。 */
+export const confirmDiscard = (): Promise<boolean> =>
   showConfirm('目前輸入的內容尚未儲存，離開後將會遺失。', {
     title: '要放棄未儲存的內容嗎？',
     confirmText: '放棄',

@@ -304,6 +304,107 @@ button.custom-bank-row:not(:disabled):active {
   border-radius: 12px;
 }
 
+/* ------------------------------ 匯入 ------------------------------ */
+
+.custom-bank-textarea.paste {
+  min-height: 220px;
+  tab-size: 4;
+}
+
+// 選擇檔案
+.custom-bank-empty.file {
+  gap: 12px;
+  border-style: dashed;
+  border-color: var(--border-color);
+
+  > .material-symbols-rounded {
+    font-size: 2rem;
+  }
+
+  > button {
+    @include primary-button;
+    padding: 9px 20px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 12px;
+  }
+}
+
+// 新增、更新、待修正的數量
+.custom-bank-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 4px;
+    font-size: 0.8rem;
+    color: var(--text-muted-color);
+    border-radius: 0;
+
+    &:not(:last-child) {
+      border-right: 2px solid var(--divider-color);
+    }
+  }
+
+  strong {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--foreground-900);
+  }
+
+  .warn strong {
+    color: var(--danger-text-color);
+  }
+}
+
+// 待修正的原因
+.custom-bank-reason {
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--danger-text-color);
+  overflow-wrap: anywhere;
+}
+
+// 列表內的按鈕比列表小一級
+.custom-bank-row > .custom-bank-row-action {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+// 欄位說明
+.custom-bank-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 20px;
+  overflow-y: auto;
+
+  dt {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--foreground-900);
+  }
+
+  dd {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--foreground-600);
+  }
+}
+
 /* ------------------------------ 選項 ------------------------------ */
 
 // 選中的選項與選擇器往上抬 3px，留出空間才不會貼到標籤
@@ -456,6 +557,15 @@ button.custom-bank-row:not(:disabled):active {
 }
 
 /* ------------------------------ 彈窗 ------------------------------ */
+
+// 修正一題的欄位較多，盡量用滿畫面高度
+.modal.custom-bank-fix {
+  max-height: 88dvh;
+
+  .my-subjects-switch {
+    margin-top: 0;
+  }
+}
 
 .custom-bank-form {
   display: flex;

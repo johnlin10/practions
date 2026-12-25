@@ -1,32 +1,23 @@
 import React, { useRef, useState } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
-import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import { getCustomBank } from '@/data/customBankStore'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
-import { CUSTOM_BANK_LIMITS, type CustomBank } from '@/schemas/custom-bank'
+import type { CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
-import Field from './Field'
+import { QuestionFields, QuestionTypeSwitch } from './QuestionFields'
 import {
-  changeType,
   deleteQuestion,
   emptyForm,
-  optionLetter,
   parseForm,
   saveQuestion,
   toForm,
   useUnsavedGuard,
-  type FormType,
+  type FormError,
   type QuestionForm,
 } from './utils'
 import '../MySubjects/MySubjects.scss'
 import './CustomBank.scss'
-
-const TYPES: { value: FormType; label: string }[] = [
-  { value: 'single_choice', label: '單選' },
-  { value: 'multiple_choice', label: '多選' },
-  { value: 'true_false', label: '是非' },
-]
 
 /**
  * [page] EditQuestion
@@ -61,10 +52,7 @@ function QuestionEditor({
     original ? toForm(original) : emptyForm(),
   )
   const [form, setForm] = useState(initial)
-  const [error, setError] =
-    useState<
-      Extract<ReturnType<typeof parseForm>, { error: unknown }>['error']
-    >()
+  const [error, setError] = useState<FormError>()
   const [saved, setSaved] = useState('')
   const [saving, setSaving] = useState(false)
   const questionRef = useRef<HTMLTextAreaElement>(null)
@@ -80,31 +68,10 @@ function QuestionEditor({
     if (await confirmLeave()) leave()
   }
 
-  const update = (next: Partial<QuestionForm>): void => {
-    setForm((prev) => ({ ...prev, ...next }))
+  const update = (next: QuestionForm): void => {
+    setForm(next)
     setError(undefined)
   }
-
-  const setOption = (
-    index: number,
-    next: Partial<QuestionForm['options'][number]>,
-  ): void =>
-    update({
-      options: form.options.map((option, i) =>
-        i === index ? { ...option, ...next } : option,
-      ),
-    })
-
-  // 單選只能有一個正確答案，多選可以切換
-  const markCorrect = (index: number): void =>
-    form.type === 'single_choice'
-      ? update({
-          options: form.options.map((option, i) => ({
-            ...option,
-            correct: i === index,
-          })),
-        })
-      : setOption(index, { correct: !form.options[index].correct })
 
   const save = async (next: boolean): Promise<void> => {
     const result = parseForm(form, original?.id ?? '')
@@ -133,8 +100,6 @@ function QuestionEditor({
     leave()
   }
 
-  const multiple = form.type === 'multiple_choice'
-
   return (
     <div className="page my-subjects-page custom-bank-page">
       <button
@@ -159,135 +124,14 @@ function QuestionEditor({
             </div>
           )}
         </div>
-        <SegmentedControl
-          className="my-subjects-switch"
-          size="lg"
-          label="題型"
-          value={form.type}
-          onChange={(type) => update(changeType(form, type))}
-          options={TYPES}
-        />
+        <QuestionTypeSwitch form={form} onChange={update} />
         <div className="custom-bank-section">
-          <Field
-            label="題目"
-            error={error?.field === 'question' ? error.message : undefined}
-          >
-            <textarea
-              ref={questionRef}
-              className="custom-bank-textarea"
-              aria-label="題目"
-              rows={3}
-              value={form.question}
-              onChange={(e) => update({ question: e.target.value })}
-            />
-          </Field>
-
-          {form.type === 'true_false' ? (
-            <Field
-              label="正確答案"
-              error={error?.field === 'answer' ? error.message : undefined}
-            >
-              <div className="custom-bank-answer">
-                <SegmentedControl<'' | 'O' | 'X'>
-                  size="lg"
-                  label="正確答案"
-                  value={form.answer === null ? '' : form.answer ? 'O' : 'X'}
-                  onChange={(value) => update({ answer: value === 'O' })}
-                  options={[
-                    { value: 'O', label: 'O 正確' },
-                    { value: 'X', label: 'X 錯誤' },
-                  ]}
-                />
-              </div>
-            </Field>
-          ) : (
-            <Field
-              label="選項與正確答案"
-              note={multiple ? '可標示多個' : '標示一個'}
-              error={error?.field === 'answer' ? error.message : undefined}
-            >
-              <div className="custom-bank-options">
-                {form.options.map((option, index) => {
-                  const letter = optionLetter(index)
-                  return (
-                    <div
-                      key={index}
-                      className={`custom-bank-option${option.correct ? ' correct' : ''}`}
-                    >
-                      <button
-                        type="button"
-                        className="custom-bank-option-mark"
-                        role={multiple ? 'checkbox' : 'radio'}
-                        aria-checked={option.correct}
-                        aria-label={`選項 ${letter} 為正確答案`}
-                        onClick={() => markCorrect(index)}
-                      >
-                        <span
-                          className={`material-symbols-rounded${option.correct ? ' fill' : ''}`}
-                          aria-hidden="true"
-                        >
-                          {option.correct
-                            ? multiple
-                              ? 'check_box'
-                              : 'check_circle'
-                            : multiple
-                              ? 'check_box_outline_blank'
-                              : 'radio_button_unchecked'}
-                        </span>
-                        {letter}
-                      </button>
-                      <input
-                        type="text"
-                        aria-label={`選項 ${letter}`}
-                        autoComplete="off"
-                        value={option.text}
-                        onChange={(e) =>
-                          setOption(index, { text: e.target.value })
-                        }
-                      />
-                      {form.options.length > CUSTOM_BANK_LIMITS.minOptions && (
-                        <button
-                          type="button"
-                          className="custom-bank-option-remove"
-                          aria-label={`刪除選項 ${letter}`}
-                          onClick={() =>
-                            update({
-                              options: form.options.filter(
-                                (_, i) => i !== index,
-                              ),
-                            })
-                          }
-                        >
-                          <span
-                            className="material-symbols-rounded"
-                            aria-hidden="true"
-                          >
-                            close
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-              {form.options.length < CUSTOM_BANK_LIMITS.maxOptions && (
-                <button
-                  type="button"
-                  className="custom-bank-add"
-                  onClick={() =>
-                    update({
-                      options: [...form.options, { text: '', correct: false }],
-                    })
-                  }
-                >
-                  <span className="material-symbols-rounded" aria-hidden="true">
-                    add
-                  </span>
-                  新增選項
-                </button>
-              )}
-            </Field>
-          )}
+          <QuestionFields
+            form={form}
+            error={error}
+            questionRef={questionRef}
+            onChange={update}
+          />
 
           {original && (
             <section className="custom-bank-group">

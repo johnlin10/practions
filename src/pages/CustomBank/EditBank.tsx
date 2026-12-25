@@ -20,9 +20,11 @@ import {
   type CustomBank,
 } from '@/schemas/custom-bank'
 import type { VocabularyQuestion } from '@/types/questions'
+import { saveFile } from '@/utils/backup'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import InfoModal from './InfoModal'
 import WordModal from './WordModal'
+import { bankToCsv } from './table'
 import { describeAnswer } from './utils'
 import '../MySubjects/MySubjects.scss'
 import './CustomBank.scss'
@@ -83,6 +85,16 @@ function EditBank(): React.ReactElement {
   const openInfo = (field: 'name' | 'description'): void =>
     setInfoModal(({ key }) => ({ key: key + 1, open: true, field }))
 
+  const exportFile = (): Promise<void> =>
+    saveFile(
+      new File(
+        [bankToCsv(bank)],
+        // 檔名不能使用的符號
+        `${bank.name.replace(/[\\/:*?"<>|]/g, '-')}.csv`,
+        { type: 'text/csv' },
+      ),
+    )
+
   const archive = async (): Promise<void> => {
     const ok = await showConfirm(
       `封存「${bank.name}」會將它從我的題庫移出，題目與作答紀錄都會保留，可以從探索題庫重新加入。`,
@@ -95,7 +107,7 @@ function EditBank(): React.ReactElement {
 
   const remove = async (): Promise<void> => {
     const ok = await showConfirm(
-      `「${bank.name}」${count > 0 ? `的 ${count} ${isVocabulary ? '個單字' : '題'}` : ''}會從這台裝置刪除，無法復原。測驗與練習紀錄仍會保留。`,
+      `「${bank.name}」${count > 0 ? `的 ${count} ${isVocabulary ? '個單字' : '題'}` : ''}會從這台裝置刪除，無法復原。測驗與練習紀錄仍會保留。${count > 0 ? `如需保留${noun}，請先匯出。` : ''}`,
       { title: '要刪除這個題庫嗎？', confirmText: '刪除', danger: true },
     )
     if (!ok) return
@@ -187,6 +199,35 @@ function EditBank(): React.ReactElement {
                 <span className="custom-bank-meta">{noun}</span>
               </div>
             </section>
+            {count > 0 && (
+              <>
+                <section className="custom-bank-group has-title">
+                  <h5>檔案</h5>
+                  <button
+                    type="button"
+                    className="custom-bank-row"
+                    onClick={() => void exportFile()}
+                  >
+                    <span className="custom-bank-row-main">
+                      <strong>匯出{noun}</strong>
+                      <span className="custom-bank-meta">
+                        儲存為 CSV 檔案，可用試算表開啟
+                      </span>
+                    </span>
+                    <span
+                      className="material-symbols-rounded custom-bank-icon"
+                      aria-hidden="true"
+                    >
+                      download
+                    </span>
+                  </button>
+                </section>
+                <p className="custom-bank-note">
+                  檔案包含題目 ID。修改內容後重新匯入，會更新原本的{noun}
+                  ，不會重複新增。
+                </p>
+              </>
+            )}
             <section className="custom-bank-group has-title">
               <h5>管理</h5>
               {enrolled && (
@@ -218,6 +259,9 @@ function EditBank(): React.ReactElement {
           <div className="custom-bank-section">
             <div className="custom-bank-empty">
               <p>尚未新增{noun}。</p>
+              <p>
+                可以逐{isVocabulary ? '個' : '題'}新增，或從試算表一次匯入。
+              </p>
               {isVocabulary && (
                 <p>
                   新增至少 {CUSTOM_BANK_LIMITS.minWords}{' '}
@@ -291,6 +335,12 @@ function EditBank(): React.ReactElement {
 
       {tab === 'questions' && (
         <div className="custom-bank-dock">
+          <button type="button" onClick={() => slideTo(`${path}/import`, 'up')}>
+            <span className="material-symbols-rounded" aria-hidden="true">
+              upload_file
+            </span>
+            匯入
+          </button>
           <button
             type="button"
             className="primary"
