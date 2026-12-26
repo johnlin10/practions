@@ -37,7 +37,7 @@ import {
 } from '../../../types/questions'
 
 // data
-import { findSubject } from '../../../data/subjects'
+import { findSubject, usesWordPractice } from '../../../data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
@@ -441,6 +441,13 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
               {mastery.modes.length > 1 && (
                 <MasteryModes modes={mastery.modes} />
               )}
+              <p className="bank-mastery-note">
+                由
+                {subject && usesWordPractice(subject)
+                  ? '單字練習'
+                  : '隨手練與錯題複習'}
+                累積，測驗只計算成績。
+              </p>
             </div>
           </Modal>
         </>

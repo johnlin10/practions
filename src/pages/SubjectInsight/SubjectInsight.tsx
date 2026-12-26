@@ -632,7 +632,6 @@ function WeaknessRow({
   const subject = findSubject(subjectId)!
 
   const act = (): void => {
-    if (line.action === 'pvqc') return slideTo('/pvqc', 'push')
     const group =
       line.action === 'review' &&
       dueToday(wrongGroups).find((g) => g.subject.id === subjectId)

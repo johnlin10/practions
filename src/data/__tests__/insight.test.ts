@@ -283,6 +283,18 @@ describe('analyzeSubject', () => {
     expect(run(1, 0.85)).toEqual({ strong: true, weak: false })
   })
 
+  it('只在測驗答對過的題目是學習中，不是待加強或已掌握', () => {
+    const insight = analyzeSubject(
+      [
+        record('2027-01-01T10:00', batch(0, 2, 0.5)),
+        record('2027-01-02T10:00', batch(0, 2, 0.5)),
+      ],
+      'accounting',
+      new Date('2027-01-03T10:00'),
+    )!
+    expect(insight.map.slice(0, 3).map((c) => c.status)).toEqual([2, 1, 0])
+  })
+
   it('沒作答過的題庫回傳 null', () => {
     expect(analyzeSubject([], 'accounting', now)).toBeNull()
   })

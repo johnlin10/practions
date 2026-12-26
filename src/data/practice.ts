@@ -1,6 +1,6 @@
 /**
  * 隨手練：從整個題庫出題，優先出還沒掌握的（測驗是全隨機），不計時，答一題就看到對錯。
- * 作答一樣算進掌握度與錯題。單字題庫的六種作答方式混在一起出。
+ * 掌握度由隨手練與錯題複習累積，測驗只算成績。單字題庫的六種作答方式混在一起出。
  */
 import type { HistoryRecord } from '@/types'
 import type { QuizFlowConfig, SubjectConfig } from '@/types/quiz-flows'
@@ -13,9 +13,9 @@ import {
   type SubjectMastery,
 } from '@/data/mastery'
 import {
-  REMOVE_AFTER,
   answeredInOrder,
   dayOf,
+  isRecalled,
   type WrongItem,
 } from '@/data/wrongQuestions'
 import { isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
@@ -136,7 +136,7 @@ export function recommendPracticeMode({
   let weightedDue = 0
   let hasNonRecheck = false
   for (const item of dueItems) {
-    if (item.streak.count >= REMOVE_AFTER) {
+    if (isRecalled(item.streak)) {
       weightedDue += 0.5
     } else if (item.streak.count > 0) {
       weightedDue += 1.3

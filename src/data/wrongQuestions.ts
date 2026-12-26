@@ -5,6 +5,7 @@
  * 依時間順序走過所有紀錄（含複習紀錄）：答錯就列入並重新計算，
  * 在 REMOVE_AFTER 個不同的日子答對就移出（同一天重複答對只算一次）；沒作答的題目不影響。
  * 已經答對過的錯題，要到隔天、且距離上次答對至少 MIN_GAP_HOURS 小時才再出現確認一次。
+ * 測驗答對只算成績，不累積；測驗答錯一樣列入，已掌握的題目保留掌握度、先再確認一次（見 nextStreak）。
  * 移出後依 REVIEW_GAPS 隔越來越久再回顧（到期才出現，畫面上不標示），中途答錯就回到錯題。
  * 舊科目 ID（如合併前的 AIL）會對應到目前的科目與題號，題目內容以目前題庫為準，
  * 題庫已刪除的題目不列出。考試鎖定中的科目不列出，避免考試時查答案。
@@ -48,6 +49,10 @@ export const REVIEW_GAPS = [3, 7, 14]
 // 兩次答對至少要隔幾小時才算不同次（避免 23:59 答對、0:00 又馬上出現）
 export const MIN_GAP_HOURS = 8
 
+// 從這天起，測驗只檢驗成果、不累積掌握度；之前的測驗照舊計算，同學已有的掌握度才不會突然下降。
+// 正式版上線當天要改成上線的日期
+export const TESTS_SEPARATE_FROM = new Date('2026-12-27T00:00:00+08:00')
+
 /** 答錯後答對的次數，同一天只算一次。 */
 export interface Streak {
   count: number
@@ -55,6 +60,8 @@ export interface Streak {
   day: string
   // 最近一次計入的時間（毫秒）；歸零時為 0
   at: number
+  // 已掌握後在測驗答錯，練習還沒確認過
+  missed?: boolean
 }
 
 // 凌晨幾點換日：熬夜到半夜答的題還算前一天
@@ -85,13 +92,20 @@ export function dueDay({ count, day }: Streak): string | undefined {
  * 同一天內、或間隔不到 MIN_GAP_HOURS 小時重複答對只算一次，隔天且隔夠久再答對才累積，答錯歸零（successive relearning：
  * 隔天還答得出來，比同一次練習中多答對幾次更能代表記住了）。錯題與掌握度共用。
  * 移出錯題後，要等到下一次回顧到期才算，太早答對不累積，也不歸零。
+ * 測驗（isTest）答對不累積；答錯時已掌握的只標記 missed，在練習答對一次就恢復，又答錯才歸零。
+ * 只在測驗答對過的題目沒有 streak（undefined）。
  */
 export function nextStreak(
-  prev: Streak | undefined,
+  streak: Streak | undefined,
   isCorrect: boolean,
   date: Date,
-): Streak {
+  isTest = false,
+): Streak | undefined {
+  if (isTest && isCorrect) return streak
+  if (isTest && streak && streak.count >= REMOVE_AFTER)
+    return { ...streak, missed: true }
   if (!isCorrect) return { count: 0, day: '', at: 0 }
+  const prev = streak && { ...streak, missed: false }
   if (prev && !isNextSession(prev, date)) return prev
   const day = dayOf(date)
   if (prev && prev.count >= REMOVE_AFTER) {
@@ -100,6 +114,10 @@ export function nextStreak(
   }
   return { count: (prev?.count ?? 0) + 1, day, at: date.getTime() }
 }
+
+/** 已移出錯題、等著回顧；測驗又答錯的不算，要先再確認。 */
+export const isRecalled = ({ count, missed }: Streak): boolean =>
+  count >= REMOVE_AFTER && !missed
 
 export interface WrongItem {
   question: Question
@@ -242,6 +260,8 @@ export interface AnsweredEvent {
   date: Date
   // 同學的作答：選擇題是選項編號、是非題 true／false、單字題是選到或拼出的文字
   userAnswer: string | number | number[] | boolean
+  // 只檢驗成果的測驗，答對不累積掌握度（TESTS_SEPARATE_FROM 之前的測驗為 false）
+  isTest: boolean
 }
 
 /**
@@ -264,6 +284,10 @@ export function* answeredInOrder(
       questionIds.set(subject, ids)
     }
     const date = new Date(record.date)
+    const isTest =
+      record.flowMode !== 'practice' &&
+      record.flowMode !== 'review' &&
+      date >= TESTS_SEPARATE_FROM
     for (const { mode, results } of allSectionsOf(record)) {
       for (const result of results) {
         if (isUnanswered(result) || !result.questionId) continue
@@ -279,6 +303,7 @@ export function* answeredInOrder(
           isCorrect: result.isCorrect,
           date,
           userAnswer: result.userAnswer!,
+          isTest,
         }
       }
     }
@@ -293,13 +318,22 @@ export function collectWrongQuestions(
   history: readonly HistoryRecord[],
 ): WrongSubject[] {
   const trackers = new Map<string, Tracker>()
-  for (const { subject, questionId, mode, isCorrect, date } of answeredInOrder(
-    history,
-  )) {
+  // 還沒答錯過的題目也要記：已掌握的題目第一次在測驗答錯時，要保留掌握度
+  const streaks = new Map<string, Streak | undefined>()
+  for (const {
+    subject,
+    questionId,
+    mode,
+    isCorrect,
+    date,
+    isTest,
+  } of answeredInOrder(history)) {
     // 自訂單字題庫由單字練習安排，不列入錯題
     if (usesWordPractice(subject)) continue
     const key = `${subject.id}/${questionId}/${mode}`
     const tracker = trackers.get(key)
+    const streak = nextStreak(streaks.get(key), isCorrect, date, isTest)
+    streaks.set(key, streak)
     if (!isCorrect) {
       trackers.set(key, {
         subjectId: subject.id,
@@ -307,12 +341,12 @@ export function collectWrongQuestions(
         mode,
         wrongCount: (tracker?.wrongCount ?? 0) + 1,
         lastWrong: date,
-        streak: nextStreak(undefined, false, date),
+        streak: streak!,
       })
     } else if (tracker) {
-      tracker.streak = nextStreak(tracker.streak, true, date)
+      tracker.streak = streak!
       // 移出錯題後留著安排回顧，全部回顧完才不再追蹤
-      if (tracker.streak.count >= REMOVE_AFTER && !dueDay(tracker.streak))
+      if (isRecalled(tracker.streak) && !dueDay(tracker.streak))
         trackers.delete(key)
     }
   }
@@ -365,9 +399,9 @@ export function dueToday(
     .map((group) => ({
       ...group,
       items: group.items.filter((item) =>
-        item.streak.count < REMOVE_AFTER
-          ? isNextSession(item.streak, now)
-          : dueDay(item.streak)! <= today,
+        isRecalled(item.streak)
+          ? dueDay(item.streak)! <= today
+          : item.streak.missed || isNextSession(item.streak, now),
       ),
     }))
     .filter((group) => group.items.length > 0)
@@ -405,7 +439,7 @@ function interleaveByKind(items: readonly WrongItem[]): WrongItem[] {
 
 /**
  * 複習的優先順序，避免新錯題被錯很多次的老錯題擠掉：
- * 1. 之前某天答對過一次的（再答對就移出，拖久了容易忘），先答對的在前
+ * 1. 之前某天答對過一次的（再答對就移出，拖久了容易忘）與已掌握但測驗答錯的，先答對的在前
  * 2. 其餘由新錯題（只錯過 1 次，最近答錯的在前）與老錯題（照原本錯最多次的在前）一題一題交替
  */
 function prioritize(items: readonly WrongItem[]): WrongItem[] {
@@ -434,7 +468,7 @@ const REVIEW_SHARE = 1 / 2
  * 最多佔 REVIEW_SHARE，讓錯題至少保有一半名額。出題時會再打散，順序不影響作答。
  */
 function pickItems(items: readonly WrongItem[], limit: number): WrongItem[] {
-  const isReview = (item: WrongItem) => item.streak.count >= REMOVE_AFTER
+  const isReview = (item: WrongItem) => isRecalled(item.streak)
   const wrong = interleaveByKind(prioritize(items.filter((i) => !isReview(i))))
   const reviews = interleaveByKind(
     items

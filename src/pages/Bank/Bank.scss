@@ -624,6 +624,11 @@ span.lock-time {
   padding: 12px 20px;
   overflow-y: auto;
 
+  > .bank-mastery-note {
+    font-size: 0.85rem;
+    color: var(--text-muted-color);
+  }
+
   > .bank-mastery-total {
     display: flex;
     align-items: baseline;

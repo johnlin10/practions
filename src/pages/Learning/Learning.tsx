@@ -3,9 +3,15 @@ import SlideLink from '@/components/SlideLink/SlideLink'
 import './Learning.scss'
 import { LEARNING_TITLE, LEARNING_DESCRIPTION } from './meta'
 import { GUIDE_PATH } from '@/pages/Guide/meta'
+import { TESTS_SEPARATE_FROM } from '@/data/wrongQuestions'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import LearningCycle from '@/components/LearningCycle/LearningCycle'
 import CollapsibleSection from '@/components/CollapsibleSection/CollapsibleSection'
+
+const SEPARATE_DATE = TESTS_SEPARATE_FROM.toLocaleDateString('zh-TW', {
+  dateStyle: 'long',
+  timeZone: 'Asia/Taipei',
+})
 
 // 示意小卡用的圖示
 function Icon({ name }: { name: string }): React.ReactElement {
@@ -54,7 +60,7 @@ const JOURNEY = [
       </>
     ),
     when: '測驗或隨手練答錯',
-    text: '測驗跟正式考試一樣從整個題庫隨機出題；隨手練會優先出你還沒掌握的題目，偶爾穿插幾題已經會的，確認你還記得。答錯的題會自動收進錯題複習。',
+    text: '測驗跟正式考試一樣從整個題庫隨機出題，用來檢驗成果；隨手練會優先出你還沒掌握的題目，偶爾穿插幾題已經會的，確認你還記得。答錯的題會自動收進錯題複習。',
   },
   {
     color: 'review',
@@ -95,7 +101,7 @@ const JOURNEY = [
       </>
     ),
     when: '隔天・再答對一次',
-    text: '隔天再答對一次，而且距離上次答對至少 8 小時，就算掌握。熬夜到凌晨 3 點前答的，都還算前一天。',
+    text: '隔天再答對一次，而且距離上次答對至少 8 小時，就算掌握。在錯題複習或隨手練答對都算，測驗答對只計算成績。熬夜到凌晨 3 點前答的，都還算前一天。',
   },
   {
     color: 'review',
@@ -163,7 +169,10 @@ function Pair({
 }
 
 const TIPS = [
-  ['先測一次。', '第一次練某個題庫，先做一次完整的測驗，看看自己哪裡不會。'],
+  [
+    '先練習，再測驗。',
+    '第一次練某個題庫，先從隨手練開始；熟悉以後，再用完整的測驗檢驗成果。',
+  ],
   [
     '零碎時間就隨手練。',
     '下課、等車的幾分鐘，在練習頁開一次隨手練，不計時，答一題就知道對錯。',
@@ -262,6 +271,10 @@ function Learning(): React.ReactElement {
               <strong>不同的兩天且至少間隔 8 小時</strong>
               都答對，才算掌握，過了凌晨 3 點才算新的一天。
             </p>
+            <p>
+              掌握度由<strong>隨手練與錯題複習</strong>
+              累積；測驗用來檢驗成果，答對只計算成績。測驗答錯的題目會收進錯題複習，如果原本已經掌握，會先再確認一次，又答錯才重新練起。
+            </p>
             <figure className="learning-days">
               <span className="learning-days-row">
                 <span className="label">一晚刷了五次</span>
@@ -323,7 +336,16 @@ function Learning(): React.ReactElement {
               </span>
             </figure>
             <p>
-              所以掌握度不會因為一晚刷很多次就提高，而是一天一天累積起來的。想繼續提升掌握度，就用隨手練或測驗找出還不會的題目，然後在錯題複習中持續練習。
+              所以掌握度不會因為一晚刷很多次就提高，而是一天一天累積起來的。想繼續提升掌握度，就用隨手練找出還不會的題目，再用錯題複習持續練習。
+            </p>
+            <p className="learning-note">
+              <span className="material-symbols-rounded" aria-hidden="true">
+                info
+              </span>
+              <span>
+                {SEPARATE_DATE}
+                之前的測驗仍照原本的方式計入，已經累積的掌握度不會減少。
+              </span>
             </p>
           </section>
 
@@ -378,7 +400,7 @@ function Learning(): React.ReactElement {
             <p>
               為了調整出題方式，Practions 模擬了一位同學從零開始練「ERP
               配銷模組」（690 題）：每天做一次 15 題的錯題複習，每週做兩次 50
-              題的隨手練或測驗。這是用簡化的假設算出來的，不是真實同學的資料，數字只能用來看趨勢。
+              題的練習。這是用簡化的假設算出來的，不是真實同學的資料，數字只能用來看趨勢。
             </p>
             <figure className="learning-chart">
               <figcaption className="learning-legend">

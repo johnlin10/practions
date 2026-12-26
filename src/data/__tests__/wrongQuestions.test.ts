@@ -6,6 +6,7 @@ import {
   dueToday,
   reviewSummary,
 } from '@/data/wrongQuestions'
+import { collectMastery, masteredQuestions } from '@/data/mastery'
 import { subjects } from '@/data/subjects'
 import type { HistoryRecord } from '@/types'
 
@@ -433,5 +434,72 @@ describe('reviewSummary', () => {
     ]
     expect(reviewSummary(review)).toEqual({ first: 1, retry: 1, remaining: 1, total: 3 })
     expect(reviewSummary(standard('accounting', '2026-10-01', []))).toBeNull()
+  })
+})
+
+describe('測驗與練習分工（TESTS_SEPARATE_FROM 之後）', () => {
+  const id = accounting[0].id
+  const right = [{ id, correct: true }]
+  const wrong = [{ id, correct: false }]
+  const at = (
+    date: string,
+    answers: Answer[],
+    mode: HistoryRecord['flowMode'] = 'practice',
+  ) => standard('accounting', `${date}T12:00`, answers, mode)
+  const mastered = (history: HistoryRecord[]) =>
+    collectMastery(history).get('accounting')!.mastered
+  const due = (history: HistoryRecord[], date: string) =>
+    dueToday(collectWrongQuestions(history), new Date(`${date}T20:00`))[0]
+      ?.items.length ?? 0
+
+  it('測驗答對不累積掌握度，也不移出錯題；生效前的測驗照舊', () => {
+    expect(
+      mastered([
+        at('2027-01-01', right, 'standard'),
+        at('2027-01-02', right, 'standard'),
+      ]),
+    ).toBe(0)
+    expect(
+      mastered([
+        at('2026-12-01', right, 'standard'),
+        at('2026-12-02', right, 'standard'),
+      ]),
+    ).toBe(1)
+    const history = [
+      at('2027-01-01', wrong, 'standard'),
+      at('2027-01-02', right, 'standard'),
+      at('2027-01-03', right, 'standard'),
+    ]
+    expect(due(history, '2027-01-03')).toBe(1)
+    expect(collectWrongQuestions(history)[0].items[0].streak.count).toBe(0)
+  })
+
+  it('已掌握的題目在測驗答錯：掌握度不變，馬上可以複習；答對就恢復，又答錯才重新累積', () => {
+    const history = [
+      at('2027-01-01', right),
+      at('2027-01-02', right),
+      at('2027-01-03', wrong, 'standard'),
+    ]
+    expect(mastered(history)).toBe(1)
+    expect(masteredQuestions(history).get('accounting/standard')!.size).toBe(0)
+    expect(due(history, '2027-01-03')).toBe(1)
+
+    const confirmed = [...history, at('2027-01-04', right, 'review')]
+    expect(mastered(confirmed)).toBe(1)
+    expect(due(confirmed, '2027-01-04')).toBe(0)
+
+    const missed = [...history, at('2027-01-04', wrong, 'review')]
+    expect(mastered(missed)).toBe(0)
+    expect(due(missed, '2027-01-04')).toBe(1)
+  })
+
+  it('還沒掌握的題目在測驗答錯，重新累積', () => {
+    const history = [
+      at('2027-01-01', right),
+      at('2027-01-02', wrong, 'standard'),
+      at('2027-01-03', right, 'review'),
+    ]
+    expect(mastered(history)).toBe(0)
+    expect(mastered([...history, at('2027-01-04', right, 'review')])).toBe(1)
   })
 })

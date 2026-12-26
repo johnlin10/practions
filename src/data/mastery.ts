@@ -4,7 +4,8 @@
  * 一項 = 題目＋作答方式（PVQC 每個單字有六種作答方式，總數 = 字數 × 6；
  * 沒報考 Spelling 選考的題庫不算「測驗一：寫」，總數 = 字數 × 5，見 spelling.ts）。
  * 在 REMOVE_AFTER 個不同的日子答對才算掌握（同一天重複答對只算一次），
- * 之後再答錯就掉回來（同時回到錯題）。
+ * 之後再答錯就掉回來（同時回到錯題）。只算隨手練與錯題複習：測驗答對不累積，
+ * 已掌握的題目在測驗答錯先不扣，再次確認時又答錯才掉回來（nextStreak）。
  * 自訂單字題庫以單字計算，只看單字練習的進度（wordPractice.ts）。
  * 總數以目前題庫為準；沒作答過的題庫不列出。
  */
@@ -27,6 +28,7 @@ import {
 import {
   REMOVE_AFTER,
   answeredInOrder,
+  isRecalled,
   nextStreak,
   type Streak,
 } from '@/data/wrongQuestions'
@@ -91,28 +93,36 @@ export function masteryPercent({
 function collectStreaks(history: readonly HistoryRecord[]) {
   const streaks = new Map<string, Map<string, Streak>>()
   const subjects = new Map<string, SubjectConfig>()
-  for (const { subject, questionId, mode, isCorrect, date } of answeredInOrder(
-    history,
-  )) {
+  for (const {
+    subject,
+    questionId,
+    mode,
+    isCorrect,
+    date,
+    isTest,
+  } of answeredInOrder(history)) {
     subjects.set(subject.id, subject)
     const key = `${subject.id}/${mode}`
     let questions = streaks.get(key)
     if (!questions) streaks.set(key, (questions = new Map()))
-    questions.set(
-      questionId,
-      nextStreak(questions.get(questionId), isCorrect, date),
+    const streak = nextStreak(
+      questions.get(questionId),
+      isCorrect,
+      date,
+      isTest,
     )
+    if (streak) questions.set(questionId, streak)
   }
   return { streaks, subjects }
 }
 
-/** 已掌握的題號，key 為 `科目/作答方式`。隨手練抽題時優先抽還沒掌握的題目。 */
+/** 已掌握的題號（測驗又答錯的不算），key 為 `科目/作答方式`。隨手練抽題時優先抽還沒掌握的題目。 */
 export function masteredQuestions(
   history: readonly HistoryRecord[],
 ): Map<string, Set<string>> {
   const result = new Map<string, Set<string>>()
   for (const [key, questions] of collectStreaks(history).streaks) {
-    const ids = [...questions].filter(([, s]) => s.count >= REMOVE_AFTER)
+    const ids = [...questions].filter(([, s]) => isRecalled(s))
     result.set(key, new Set(ids.map(([id]) => id)))
   }
   return result

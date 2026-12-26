@@ -51,8 +51,8 @@ export interface InsightGate {
   unlocked: boolean
 }
 
-/** 下一步按鈕：錯題複習、這個題庫的隨手練、PVQC 測驗（選作答方式） */
-export type InsightAction = 'review' | 'practice' | 'pvqc'
+/** 下一步按鈕：錯題複習、這個題庫的隨手練 */
+export type InsightAction = 'review' | 'practice'
 
 export interface InsightLine {
   kind: string
@@ -90,7 +90,7 @@ export interface SubjectInsight {
   modes: QuizModeId[]
 }
 
-/** 0 未作答、1 待加強（最近答錯）、2 學習中（某天答對過）、3 已掌握（不同的日子答對 2 次） */
+/** 0 未作答、1 待加強（最近答錯）、2 學習中（答對過）、3 已掌握（不同的日子答對 2 次） */
 export type MapStatus = 0 | 1 | 2 | 3
 
 /** 一題（PVQC 為一個字的一種作答方式）的狀態與作答紀錄 */
@@ -110,8 +110,9 @@ export interface MapCell extends MapRecord {
   masteredModes: number
 }
 
-const statusOf = (streak: Streak): MapStatus =>
-  streak.count >= REMOVE_AFTER ? 3 : streak.count === 1 ? 2 : 1
+// 只在測驗答對過的沒有 streak，算學習中
+const statusOf = (streak: Streak | undefined): MapStatus =>
+  !streak || streak.count === 1 ? 2 : streak.count >= REMOVE_AFTER ? 3 : 1
 
 /**
  * 每一題的狀態與作答紀錄，依題庫順序。
@@ -126,13 +127,13 @@ function buildMap(
 ): MapCell[] {
   const records = new Map<
     string,
-    Map<QuizModeId, MapRecord & { streak: Streak }>
+    Map<QuizModeId, MapRecord & { streak: Streak | undefined }>
   >()
   for (const e of events) {
     let byMode = records.get(e.questionId)
     if (!byMode) records.set(e.questionId, (byMode = new Map()))
     const prev = byMode.get(e.mode)
-    const streak = nextStreak(prev?.streak, e.isCorrect, e.date)
+    const streak = nextStreak(prev?.streak, e.isCorrect, e.date, e.isTest)
     byMode.set(e.mode, {
       streak,
       status: statusOf(streak),
@@ -671,9 +672,11 @@ export function analyzeSubject(
     weaknesses.push({
       kind: 'untried-mode',
       title: `尚未練習${name}（${mode.description}）`,
-      advice: `於 PVQC 測驗選擇「自訂測驗」並勾選${name.split('：')[0]}，以不同方式練習這些單字。`,
-      action: 'pvqc',
-      actionLabel: '前往 PVQC 測驗',
+      advice:
+        untriedModes[0] === 'pvqc_write'
+          ? '隨手練包含 Spelling 時，即可練習看中拼英；可於練習頁隨手練的「調整」開啟。'
+          : '隨手練會混合各種作答方式出題，以不同方式練習這些單字。',
+      ...(untriedModes[0] === 'pvqc_write' ? {} : practiceAction),
     })
   }
   if (wrongItems.length >= 10 && dueCount > 0)

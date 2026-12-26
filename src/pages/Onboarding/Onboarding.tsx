@@ -294,7 +294,7 @@ function Onboarding(): React.ReactElement {
             tone: 'practice',
             icon: 'exercise',
             title: '隨手練',
-            desc: '不計時，答一題看一題對錯，優先出還沒掌握的題目。',
+            desc: '不計時，答一題看一題對錯，優先出還沒掌握的題目，逐步累積掌握度。',
           },
           {
             tone: 'review',
