@@ -221,6 +221,82 @@ describe('單字練習紀錄', () => {
     ...patch,
   })
 
+  const quiz = (answers: Record<string, boolean>, now: Date): HistoryRecord =>
+    ({
+      id: `quiz${now.getTime()}`,
+      subject,
+      flowMode: 'custom',
+      date: now,
+      results: {
+        questionResults: Object.entries(answers).map(
+          ([questionId, isCorrect]) => ({
+            questionId,
+            isCorrect,
+            userAnswer: 'x',
+          }),
+        ),
+      },
+    }) as unknown as HistoryRecord
+
+  it('測驗答錯的單字優先出題，不改變階段，也不列入錯題', () => {
+    const spell = { kind: 'spell', isCorrect: true } as const
+    const learn = [0, 1, 2, 3, 4, 5].map((n) =>
+      buildWordRecord(
+        subject,
+        [1, 2].map((id) =>
+          result(id, { kind: n < 2 ? 'read' : n < 4 ? 'build' : 'spell' }),
+        ),
+        day(n),
+        day(n),
+      ),
+    )
+    const history = [
+      ...learn,
+      quiz({ 1: true, 2: false, 3: true, 9: false }, day(6)),
+    ]
+    const states = collectWordStates(history, subject.id)
+    expect(countStages(words, states)).toEqual([18, 0, 0, 0, 2])
+    expect(collectWrongQuestions(history)).toEqual([])
+
+    const pick = (map: typeof states) => {
+      const { review, fresh } = chooseWords(
+        words,
+        map,
+        { limit: 5, newLimit: 2 },
+        day(6, 13),
+      )
+      return [review, fresh].map((list) => list.map((word) => word.id))
+    }
+    // 已掌握的 2 還沒到期也出現；沒學過的 9 排在新單字最前面
+    expect(pick(states)).toEqual([['2'], ['9', '3']])
+
+    // 提前答對：確認過就恢復原本的安排；答錯回到拼寫；使用提示還要再確認
+    const mastered = states.get('2')!
+    const checked = answerWord(mastered, spell, day(6, 13))
+    expect(checked).toMatchObject({
+      stage: 4,
+      gap: mastered.gap,
+      day: mastered.day,
+    })
+    expect(isWordDue(checked, day(6, 14))).toBe(false)
+    expect(
+      answerWord(mastered, { ...spell, isCorrect: false }, day(6, 13)).stage,
+    ).toBe(3)
+    expect(
+      answerWord(mastered, { ...spell, hinted: true }, day(6, 13)).missed,
+    ).toBe(true)
+
+    // 同一天拼寫第二次，不會因為測驗答錯就提前掌握
+    const once = answerWord(at({ stage: 3 }), spell, day(0))
+    const early = { ...once, missed: true }
+    expect(isWordDue(early, day(0, 13))).toBe(true)
+    expect(answerWord(early, spell, day(0, 13)).stage).toBe(3)
+
+    // 之後的測驗答對，不再優先
+    const later = [...history, quiz({ 2: true, 9: true }, day(6, 13))]
+    expect(pick(collectWordStates(later, subject.id))).toEqual([[], ['3', '4']])
+  })
+
   it('不會影響錯題，結算與掌握度以單字計算，格式不對的項目略過', () => {
     const record = JSON.parse(
       JSON.stringify(

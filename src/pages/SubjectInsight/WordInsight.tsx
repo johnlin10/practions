@@ -127,7 +127,7 @@ function WordInsight({
           </div>
         )}
         <p className="insight-words-note">
-          進度依單字練習計算，測驗成績不影響單字的階段。
+          進度依單字練習計算，測驗成績不影響單字的階段，答錯的單字會優先安排練習。
         </p>
       </section>
     </>

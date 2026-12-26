@@ -81,6 +81,10 @@ const WORD_INFO: [string, string][] = [
     '已掌握的單字會在 3 天、7 天與 14 天後再次確認；答錯時回到拼寫階段。',
   ],
   [
+    '測驗答錯的單字優先練習',
+    '測驗成績不影響單字的階段，答錯的單字會優先安排在接下來的練習，再次確認是否記得。',
+  ],
+  [
     '可調整每次單字數',
     '按「調整」可以設定每次的單字數，以及最多加入幾個新單字。',
   ],
@@ -162,7 +166,10 @@ function Practice(): React.ReactElement {
       newLimit: wordNewLimit,
     })
     const stages = countStages(words, states)
-    return { stages, review: review.length, fresh: fresh.length }
+    const missed = [...review, ...fresh].filter(
+      (word) => states.get(word.id)?.missed,
+    ).length
+    return { stages, review: review.length, fresh: fresh.length, missed }
   }, [subject, history, wordLimit, wordNewLimit])
 
   if (!enrollmentReady) {
@@ -189,7 +196,7 @@ function Practice(): React.ReactElement {
   }
 
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
-  const dueKinds = countByKind(dueGroup?.items ?? [], !!wordPlan)
+  const dueKinds = countByKind(dueGroup?.items ?? [])
   const locked = isSubjectLocked(subject)
 
   const practiceFlow = buildPracticeFlow(
@@ -331,6 +338,9 @@ function Practice(): React.ReactElement {
                           ]
                             .filter(Boolean)
                             .join('・') || '目前沒有需要練習的單字'}
+                    {ready && !!wordPlan?.missed && (
+                      <small>包含 {wordPlan.missed} 個測驗答錯的單字</small>
+                    )}
                   </p>
                   <button
                     className="practice-adjust-btn"
@@ -352,8 +362,8 @@ function Practice(): React.ReactElement {
                 </button>
               </div>
 
-              {/* 錯題複習：當前題庫的待複習錯題。單字練習會自己安排複習，測驗有錯題時才顯示 */}
-              {(!wordPlan || wrongGroups.length > 0) && (
+              {/* 錯題複習：當前題庫的待複習錯題。自訂單字題庫由單字練習安排，不顯示 */}
+              {!wordPlan && (
                 <div
                   className={`practice-section review${
                     recommendation === 'review' ? ' recommended' : ''
@@ -477,8 +487,8 @@ function Practice(): React.ReactElement {
                 ))}
               </div>
               <p className="practice-settings-note">
-                先安排需要複習的單字，再依題庫順序加入新單字。最多新單字設為 0
-                時，只複習學過的單字。
+                先安排需要複習的單字，再依題庫順序加入新單字；測驗答錯的單字優先。最多新單字設為
+                0 時，只複習學過的單字。
               </p>
             </>
           ) : (

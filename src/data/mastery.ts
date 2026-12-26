@@ -140,7 +140,12 @@ export function collectMastery(
         mastered,
         total,
         modes: [
-          { mode: 'standard', mastered, total, practiced: states.size > 0 },
+          {
+            mode: 'standard',
+            mastered,
+            total,
+            practiced: [...states.values()].some((state) => state.stage > 0),
+          },
         ],
       })
       continue

@@ -29,6 +29,7 @@ import {
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { showConfirm } from '@/utils/dialog'
 import { shuffle } from '@/utils/pick-questions'
+import { randomPrepareFrames, randomPrepareMs } from '@/utils/prepare-progress'
 import {
   playFeedbackSound,
   playRetryIntroSound,
@@ -39,6 +40,7 @@ import { cancelSpeech, primeSpeech, speakEnglish } from '@/utils/tts'
 import { preloadWordAudio } from '@/utils/word-audio'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import FeedbackBadge from '@/components/MotionGraphics/FeedbackBadge'
+import PreparingEmblem from '@/components/MotionGraphics/PreparingEmblem'
 import RetryEmblem from '@/components/MotionGraphics/RetryEmblem'
 import StreakFlame from '@/components/MotionGraphics/StreakFlame'
 import {
@@ -117,6 +119,53 @@ const praise = (streak: number): string =>
       ? `答對了！連續 ${streak} 題`
       : '答對了！'
 
+/** 開始前的「正在準備題目」過場，樣式與停留時間同作答頁。 */
+function Preparing({
+  name,
+  count,
+  onDone,
+}: {
+  name: string
+  count: number
+  onDone: () => void
+}): React.ReactElement {
+  const [ms] = useState(randomPrepareMs)
+  const barRef = useRef<HTMLDivElement>(null)
+  const doneRef = useRef(onDone)
+
+  useEffect(() => {
+    const timer = setTimeout(() => doneRef.current(), ms)
+    const animation = reducedMotion()
+      ? undefined
+      : barRef.current?.animate(randomPrepareFrames(), {
+          duration: ms - 300,
+          fill: 'forwards',
+        })
+    return () => {
+      clearTimeout(timer)
+      animation?.cancel()
+    }
+  }, [ms])
+
+  return (
+    <div
+      className="quiz-preparing"
+      role="status"
+      style={{ '--prepare-out': `${ms - 200}ms` } as React.CSSProperties}
+    >
+      <div className="quiz-preparing-emblem">
+        <PreparingEmblem variant="practice" size={92} />
+      </div>
+      <p className="quiz-preparing-name">{name}</p>
+      <p className="quiz-preparing-meta">單字練習・{count} 個單字</p>
+      <div className="quiz-preparing-bar">
+        <div ref={barRef} />
+      </div>
+      <p className="quiz-preparing-hint">正在準備題目</p>
+    </div>
+  )
+}
+
 /**
  * 一輪單字練習：單字卡、配對與各種題型混合出題，答錯的最後再練一次，做完顯示結算。
  * 中途離開時，已作答的單字一樣存成紀錄。
@@ -161,7 +210,8 @@ function WordRound({
   const [toast, setToast] = useState('')
   const [lift, setLift] = useState(0)
 
-  const [startedAt] = useState(() => new Date())
+  // 準備過場結束、開始作答的時間；null 表示還在準備
+  const [startedAt, setStartedAt] = useState<Date | null>(null)
   const states = useRef(new Map(round.states))
   const cards = useRef(new Map<string, 'new' | 'known'>())
   const results = useRef(new Map<string, WordResult>())
@@ -177,7 +227,7 @@ function WordRound({
   }
 
   const save = (): void => {
-    if (saved.current || results.current.size === 0) return
+    if (saved.current || !startedAt || results.current.size === 0) return
     saved.current = true
     addHistoryRecord(
       buildWordRecord(subject, [...results.current.values()], startedAt),
@@ -456,14 +506,24 @@ function WordRound({
     <div className="page quiz-page word-page" onPointerUpCapture={primeSpeech}>
       <div
         ref={containerRef}
-        className="page-container quiz-container instant-feedback"
+        className={`page-container quiz-container${
+          startedAt ? ' instant-feedback' : ''
+        }`}
         style={
           lift
             ? ({ '--feedback-lift': `${lift}px` } as React.CSSProperties)
             : undefined
         }
       >
-        {phase === 'intro' ? (
+        {!startedAt ? (
+          <Preparing
+            name={subject.name}
+            count={
+              new Set(round.steps.flatMap((s) => s.words.map((w) => w.id))).size
+            }
+            onDone={() => setStartedAt(new Date())}
+          />
+        ) : phase === 'intro' ? (
           <div
             className={`quiz-retry-intro${leavingIntro ? ' exiting' : ''}`}
             role="status"

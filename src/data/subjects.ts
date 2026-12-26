@@ -5,6 +5,7 @@ import {
   QuizStageConfig,
 } from '../types/quiz-flows'
 import type { SubjectGroupId } from './subject-groups'
+import { isCustomBankId } from '../schemas/custom-bank'
 
 // 定義舊格式的型別（向後兼容）
 export interface Subject {
@@ -21228,6 +21229,12 @@ export function setCustomSubjects(next: Record<string, SubjectConfig>): void {
 
 export const getCustomSubjects = (): SubjectConfig[] =>
   Object.values(customSubjects)
+
+/** 使用單字練習的題庫：自訂的單字題庫。 */
+export const usesWordPractice = (
+  subject: Pick<SubjectConfig, 'id' | 'baseQuestionType'>,
+): boolean =>
+  subject.baseQuestionType === 'vocabulary' && isCustomBankId(subject.id)
 
 /** 依科目 ID 找題庫，包含自訂題庫；舊 ID 會對應到目前的科目。 */
 export function findSubject(id: string): SubjectConfig | undefined {

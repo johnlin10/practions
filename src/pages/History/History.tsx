@@ -40,16 +40,24 @@ function History({
     activeSubject && usesWordPractice(activeSubject) ? '單字練習' : '隨手練'
   // 練習頁的篩選：隨手練 / 錯題複習（同練習頁的順序），一開始是隨手練
   const [filter, setFilter] = useState<'review' | 'practice'>('practice')
-  const history = rawHistory
-    .filter((record) => {
-      if (activeSubject) {
-        const canonical = findSubject(record.subject?.id ?? '')?.id
-        if (canonical !== activeSubject.id) return false
-      }
-      return practice
-        ? record.flowMode === filter
-        : !isPracticeRecord(record.flowMode)
-    })
+  const subjectHistory = rawHistory.filter(
+    (record) =>
+      !activeSubject ||
+      findSubject(record.subject?.id ?? '')?.id === activeSubject.id,
+  )
+  // 自訂單字題庫沒有錯題複習，只有以前留下紀錄時才需要篩選
+  const filterable =
+    practice &&
+    (!activeSubject ||
+      !usesWordPractice(activeSubject) ||
+      subjectHistory.some((record) => record.flowMode === 'review'))
+  const shownMode = filterable ? filter : 'practice'
+  const history = subjectHistory
+    .filter((record) =>
+      practice
+        ? record.flowMode === shownMode
+        : !isPracticeRecord(record.flowMode),
+    )
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
 
   // 依日期分組，同一天的紀錄放在同一個列表
@@ -129,7 +137,7 @@ function History({
               紀錄
             </span>
             {/* 篩選：跟著標題固定在頂部 */}
-            {practice && (
+            {filterable && (
               <SegmentedControl
                 label="篩選紀錄"
                 className={filter === 'review' ? 'review' : undefined}
@@ -193,7 +201,7 @@ function History({
                     ? '正在載入測驗紀錄…'
                     : !practice
                       ? '尚無測驗紀錄'
-                      : filter === 'review'
+                      : shownMode === 'review'
                         ? '尚無錯題複習紀錄'
                         : `尚無${practiceLabel}紀錄`}
                 </p>

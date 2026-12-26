@@ -26,8 +26,12 @@ import {
   stageLabel,
   type QuizModeId,
 } from '@/types/quiz-modes'
-import { isCustomBankId } from '@/schemas/custom-bank'
-import { currentQuestionId, findSubject, subjects } from '@/data/subjects'
+import {
+  currentQuestionId,
+  findSubject,
+  subjects,
+  usesWordPractice,
+} from '@/data/subjects'
 import { deriveFromHistory } from '@/data/historyStore'
 import {
   getCustomBankRevision,
@@ -126,6 +130,12 @@ type Answered = Pick<
   'questionId' | 'userAnswer' | 'isCorrect'
 > & { isUnanswered?: boolean }
 
+/** 沒作答的題目不影響錯題、掌握度與單字練習。 */
+export const isUnanswered = (result: Answered): boolean =>
+  result.isUnanswered ||
+  result.userAnswer === undefined ||
+  result.userAnswer === null
+
 type Section = { mode: QuizModeId; results: Answered[] }
 
 /** 紀錄中每一段的作答方式與逐題結果（PVQC 為各階段，標準測驗為一段）。 */
@@ -160,7 +170,7 @@ function retryResultsOf(record: HistoryRecord): RetryResult[] {
 }
 
 /** 紀錄中的每一段：先第一輪，再接「再練一次」的結果（同一筆紀錄裡，再練的比較晚）。 */
-function allSectionsOf(record: HistoryRecord): Section[] {
+export function allSectionsOf(record: HistoryRecord): Section[] {
   const retry = retryResultsOf(record).map((result) => ({
     mode: result.mode as QuizModeId,
     results: [result],
@@ -256,11 +266,7 @@ export function* answeredInOrder(
     const date = new Date(record.date)
     for (const { mode, results } of allSectionsOf(record)) {
       for (const result of results) {
-        const unanswered =
-          result.isUnanswered ||
-          result.userAnswer === undefined ||
-          result.userAnswer === null
-        if (unanswered || !result.questionId) continue
+        if (isUnanswered(result) || !result.questionId) continue
         const questionId = currentQuestionId(
           record.subject.id,
           result.questionId,
@@ -290,6 +296,8 @@ export function collectWrongQuestions(
   for (const { subject, questionId, mode, isCorrect, date } of answeredInOrder(
     history,
   )) {
+    // 自訂單字題庫由單字練習安排，不列入錯題
+    if (usesWordPractice(subject)) continue
     const key = `${subject.id}/${questionId}/${mode}`
     const tracker = trackers.get(key)
     if (!isCorrect) {
@@ -444,16 +452,13 @@ function pickItems(items: readonly WrongItem[], limit: number): WrongItem[] {
 }
 
 /** 各題型的錯題數，依題型順序：標準題庫為單選／多選／是非，PVQC 為測驗一：寫等。 */
-export function countByKind(
-  items: readonly WrongItem[],
-  custom = false,
-): [string, number][] {
+export function countByKind(items: readonly WrongItem[]): [string, number][] {
   const counts = new Map<string, number>()
   for (const item of [...items].sort((a, b) => kindOrder(a) - kindOrder(b))) {
     const label =
       item.mode === 'standard'
         ? QUESTION_TYPE_LABELS[item.question.type].replace('題', '')
-        : modeName(item.mode, custom)
+        : modeName(item.mode, false)
     counts.set(label, (counts.get(label) ?? 0) + 1)
   }
   return [...counts]
@@ -482,7 +487,7 @@ export function buildReviewFlow(
       questionCount: questionIds.length,
       timeLimit: 0,
       questionIds,
-      label: stageLabel(mode, isCustomBankId(group.subject.id)),
+      label: stageLabel(mode, false),
     }
   })
   return {

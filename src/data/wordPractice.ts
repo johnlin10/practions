@@ -4,22 +4,26 @@
  * - 每個階段答對 2 次進入下一階段；拼寫的 2 次要在不同日子（isNextSession），才算已掌握。
  * - 已掌握後依 REVIEW_GAPS 再次確認（之後維持最後一個間隔），答錯回到拼寫。
  * - 連續兩輪答錯，換成較簡單的題型。使用提示與「再練一次」不計入答對次數。
+ * - 測驗成績不改變階段：最近一次測驗答錯的單字（missed）只是優先出題，練習答過一次就恢復原本的安排。
  *
  * 進度不另外保存：每次都從作答紀錄依時間重算，跟著紀錄一起同步、匯出與刪除。
  */
 import type { HistoryRecord, WordKind, WordResult } from '@/types'
 import type { VocabularyQuestion } from '@/types/questions'
 import type { SubjectConfig } from '@/types/quiz-flows'
-import { isCustomBankId } from '@/schemas/custom-bank'
 import {
   REMOVE_AFTER,
   REVIEW_GAPS,
+  allSectionsOf,
   dayOf,
   dueDay,
   isNextSession,
+  isUnanswered,
   wordResultsOf,
 } from '@/data/wrongQuestions'
 import { shuffle } from '@/utils/pick-questions'
+
+export { usesWordPractice } from '@/data/subjects'
 
 export const WORD_STAGES = ['未學習', '辨識', '重組', '拼寫', '已掌握'] as const
 export type WordStage = 0 | 1 | 2 | 3 | 4
@@ -38,6 +42,8 @@ export interface WordState {
   // 最近一次計入的答對
   day: string
   at: number
+  // 最近一次測驗答錯，練習還沒確認過
+  missed?: boolean
 }
 
 export const NEW_WORD: WordState = {
@@ -58,12 +64,6 @@ const stageOf = (kind: WordKind): WordStage =>
       ? 2
       : 1
 
-/** 使用單字練習的題庫：自訂的單字題庫。 */
-export const usesWordPractice = (
-  subject: Pick<SubjectConfig, 'id' | 'baseQuestionType'>,
-): boolean =>
-  subject.baseQuestionType === 'vocabulary' && isCustomBankId(subject.id)
-
 export const wordsOf = (subject: SubjectConfig): VocabularyQuestion[] =>
   subject.questions.filter((q) => q.type === 'vocabulary')
 
@@ -77,8 +77,12 @@ export const meetWord = (
     ? state
     : { ...state, stage: 1, count: known ? 1 : 0, seen: now.getTime() }
 
-/** 現在可不可以練：拼寫的第二次要隔天，已掌握的到期才出現。 */
-export function isWordDue(state: WordState, now: Date): boolean {
+/** 現在可不可以練：到了練習時間，或是測驗答錯、需要提前確認。 */
+export const isWordDue = (state: WordState, now: Date): boolean =>
+  state.stage > 0 && (!!state.missed || isOnSchedule(state, now))
+
+/** 到了練習時間才累積答對次數：拼寫的第二次要隔天，已掌握的要到期。 */
+function isOnSchedule(state: WordState, now: Date): boolean {
   if (state.stage === 4) return dayOf(now) >= confirmDay(state)
   if (state.stage === 3 && state.count > 0)
     return isNextSession({ count: 1, day: state.day, at: state.at }, now)
@@ -103,7 +107,13 @@ export function answerWord(
   }: Pick<WordResult, 'kind' | 'isCorrect' | 'hinted'>,
   now: Date,
 ): WordState {
-  const state = { ...prev, last: kind, seen: now.getTime() }
+  const state = {
+    ...prev,
+    last: kind,
+    seen: now.getTime(),
+    // 使用提示才答對，還不能確認記得
+    missed: prev.missed && isCorrect && !!hinted,
+  }
   if (!isCorrect) {
     if (state.stage === 4)
       return { ...state, stage: 3, count: 0, gap: 0, miss: 1 }
@@ -118,7 +128,7 @@ export function answerWord(
   }
   if (hinted) return state
   // 兩台裝置離線練習時，合併後可能出現比目前階段簡單、或還沒到時間的題目，不累積
-  if (stageOf(kind) < Math.min(state.stage, 3) || !isWordDue(state, now))
+  if (stageOf(kind) < Math.min(state.stage, 3) || !isOnSchedule(state, now))
     return state
   const counted = { ...state, miss: 0, day: dayOf(now), at: now.getTime() }
   if (state.stage === 4)
@@ -134,7 +144,7 @@ export const isEased = (before: WordState, after: WordState): boolean =>
   after.miss === 0 &&
   (after.stage < before.stage || after.count < before.count)
 
-/** 從作答紀錄算出題庫裡每個單字的進度，key 為題號；沒學過的不在裡面。 */
+/** 從作答紀錄算出題庫裡每個單字的進度，key 為題號；沒學過、測驗也沒答錯過的不在裡面。 */
 export function collectWordStates(
   history: readonly HistoryRecord[],
   subjectId: string,
@@ -145,6 +155,16 @@ export function collectWordStates(
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
   for (const record of records) {
     const now = new Date(record.date)
+    // 測驗（以及 v4.4 的隨手練、錯題複習）：只記錄最近一次是不是答錯
+    for (const result of allSectionsOf(record).flatMap((s) => s.results)) {
+      if (isUnanswered(result)) continue
+      const state = states.get(result.questionId)
+      if (state || !result.isCorrect)
+        states.set(result.questionId, {
+          ...(state ?? NEW_WORD),
+          missed: !result.isCorrect,
+        })
+    }
     for (const word of wordResultsOf(record)) {
       const state = states.get(word.questionId) ?? NEW_WORD
       states.set(
@@ -171,7 +191,7 @@ export function countStages(
   return counts
 }
 
-/** 這一輪要練的單字：先放需要複習的（最久沒練的在前），再依題庫順序補新單字。 */
+/** 這一輪要練的單字：先放需要複習的（最久沒練的在前），再依題庫順序補新單字；兩者都以測驗答錯的優先。 */
 export function chooseWords(
   words: readonly VocabularyQuestion[],
   states: ReadonlyMap<string, WordState>,
@@ -180,15 +200,18 @@ export function chooseWords(
 ): { review: VocabularyQuestion[]; fresh: VocabularyQuestion[] } {
   const stateOf = (word: VocabularyQuestion): WordState =>
     states.get(word.id) ?? NEW_WORD
+  const missedFirst = (a: VocabularyQuestion, b: VocabularyQuestion): number =>
+    Number(!!stateOf(b).missed) - Number(!!stateOf(a).missed)
   const review = words
     .filter((word) => isWordDue(stateOf(word), now))
     .sort((a, b) => {
       const [x, y] = [stateOf(a), stateOf(b)]
-      return x.seen - y.seen || y.stage - x.stage
+      return missedFirst(a, b) || x.seen - y.seen || y.stage - x.stage
     })
     .slice(0, limit)
   const fresh = words
     .filter((word) => stateOf(word).stage === 0)
+    .sort(missedFirst)
     .slice(0, Math.min(newLimit, limit - review.length))
   return { review, fresh }
 }

@@ -176,6 +176,14 @@
     > p {
       font-size: 0.9rem;
       color: var(--foreground-600);
+
+      // 單字練習：這一輪有幾個測驗答錯的單字
+      > small {
+        display: block;
+        margin-top: 2px;
+        font-size: 0.8rem;
+        color: var(--text-muted-color);
+      }
     }
   }
 
