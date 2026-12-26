@@ -103,8 +103,17 @@ export const router = createBrowserRouter(
           ],
         },
         { path: '/me', element: <Me /> },
-        { path: '/me/subject/:subjectId', element: <SubjectInsight /> },
-        { path: '/me/subject/:subjectId/stuck', element: <SubjectStuck /> },
+        // 題庫分析：個人中心與練習頁各有入口，返回時回到原本的頁面
+        ...['/me', '/practice'].flatMap((parent) => [
+          {
+            path: `${parent}/subject/:subjectId`,
+            element: <SubjectInsight />,
+          },
+          {
+            path: `${parent}/subject/:subjectId/stuck`,
+            element: <SubjectStuck />,
+          },
+        ]),
         { path: MY_REPORTS_PATH, element: <MyReports /> },
         { path: '/settings', element: <Settings /> },
         // 管理員頁面另外打包，一般同學不會下載

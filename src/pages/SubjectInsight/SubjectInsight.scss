@@ -320,6 +320,15 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 
+  // 單字或題目不多：格子放大，比較好點
+  &.size-22 {
+    --cell: 22px;
+    gap: 5px;
+
+    > .insight-cell {
+      border-radius: 5px;
+    }
+  }
   &.size-11 {
     --cell: 11px;
     gap: 2px;
@@ -381,6 +390,14 @@ $graded-max: 80%;
     90deg,
     var(--map-s2-low),
     color-mix(in srgb, var(--map-s3) $graded-max, var(--map-s2-low))
+  );
+}
+// 單字練習的階段：跟格子同色，不用漸層色條
+.insight-swatch.s2.stage {
+  background-color: color-mix(
+    in srgb,
+    var(--map-s3) calc(var(--mastered) * #{$graded-max}),
+    var(--map-s2-low)
   );
 }
 .insight-cell:not(:disabled):active {

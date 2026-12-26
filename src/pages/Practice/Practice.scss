@@ -130,42 +130,6 @@
     }
   }
 
-  // 單字練習：各階段的單字數，五格並排、直線分隔
-  > .practice-stages {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    margin: 0;
-    text-align: center;
-    border: 2px solid var(--divider-color);
-    border-radius: 12px;
-
-    > div {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      padding: 10px 2px;
-      border-radius: 0;
-
-      &:not(:first-child) {
-        border-left: 2px solid var(--divider-color);
-      }
-    }
-
-    dd {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--text-color);
-    }
-
-    dt {
-      font-size: 0.8rem;
-      white-space: nowrap;
-      color: var(--foreground-600);
-    }
-  }
-
   // 設定摘要與「調整」：「調整」的按鈕內距抵掉，文字貼齊右緣
   > .practice-summary {
     display: flex;
@@ -176,14 +140,6 @@
     > p {
       font-size: 0.9rem;
       color: var(--foreground-600);
-
-      // 單字練習：這一輪有幾個測驗答錯的單字
-      > small {
-        display: block;
-        margin-top: 2px;
-        font-size: 0.8rem;
-        color: var(--text-muted-color);
-      }
     }
   }
 
@@ -299,6 +255,34 @@
       font-size: 1.25rem;
       color: var(--success-color);
     }
+  }
+}
+
+// 進到目前題庫的分析頁（外觀同「查看全部紀錄」，多一行說明）
+.practice-insight-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  color: var(--foreground-900);
+  border: 2px solid var(--divider-color);
+  border-radius: 12px;
+
+  &:hover {
+    background-color: var(--fill-color);
+  }
+
+  > span > small {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.8rem;
+    color: var(--text-muted-color);
+  }
+
+  > .material-symbols-rounded {
+    color: var(--text-muted-color);
   }
 }
 

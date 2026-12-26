@@ -8,7 +8,7 @@ import { analyzeSubject } from '@/data/insight'
 import { useSpellingPrefs } from '@/data/spelling'
 import { useEnrollment } from '@/data/enrollmentStore'
 import { StuckEntry } from './SubjectInsight'
-import { stuckKey, useStuckPractice } from './stuckPractice'
+import { stuckKey, useInsightPath, useStuckPractice } from './stuckPractice'
 import './SubjectInsight.scss'
 
 /** 一進來先勾好最卡的幾題：一輪做得完，練到記住的下次就換下一批 */
@@ -28,6 +28,7 @@ function SubjectStuck(): React.ReactElement {
     `${subject?.name ?? '題庫'}｜常錯${noun}｜Practions`,
     '經常答錯且尚未掌握的題目，可選擇題目集中練習。',
   )
+  const insightPath = useInsightPath(subjectId)
   const history = useHistoryStore()
   const ready = useHistoryReady()
   const spellingPrefs = useSpellingPrefs()
@@ -54,8 +55,7 @@ function SubjectStuck(): React.ReactElement {
   const { count, practice } = useStuckPractice(subjectId, picked)
 
   if (!subject) return <Navigate to="/me" replace />
-  if (ready && !items.length)
-    return <Navigate to={`/me/subject/${subjectId}`} replace />
+  if (ready && !items.length) return <Navigate to={insightPath} replace />
 
   const toggle = (key: string): void => {
     const next = new Set(selected)
@@ -71,7 +71,7 @@ function SubjectStuck(): React.ReactElement {
           <SlideLink
             direction="pop"
             className="pre-path no-style"
-            to={`/me/subject/${subjectId}`}
+            to={insightPath}
           >
             {subject.name} /
           </SlideLink>{' '}
@@ -83,7 +83,8 @@ function SubjectStuck(): React.ReactElement {
         ) : isArchived ? (
           <>
             <p className="insight-stuck-intro">
-              此題庫目前已封存，僅供檢視過去常錯的{noun}。如需重新練習，請先於「我的題庫」或分析頁底部解除封存。
+              此題庫目前已封存，僅供檢視過去常錯的{noun}
+              。如需重新練習，請先於「我的題庫」或分析頁底部解除封存。
             </p>
             <div className="insight-stuck">
               <ol>

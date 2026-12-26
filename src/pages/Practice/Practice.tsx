@@ -22,10 +22,8 @@ import { useHistoryReady, useHistoryStore } from '@/data/historyStore'
 import { useMastery } from '@/data/mastery'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import {
-  WORD_STAGES,
   chooseWords,
   collectWordStates,
-  countStages,
   usesWordPractice,
   wordsOf,
 } from '@/data/wordPractice'
@@ -165,11 +163,7 @@ function Practice(): React.ReactElement {
       limit: wordLimit,
       newLimit: wordNewLimit,
     })
-    const stages = countStages(words, states)
-    const missed = [...review, ...fresh].filter(
-      (word) => states.get(word.id)?.missed,
-    ).length
-    return { stages, review: review.length, fresh: fresh.length, missed }
+    return { review: review.length, fresh: fresh.length }
   }, [subject, history, wordLimit, wordNewLimit])
 
   if (!enrollmentReady) {
@@ -309,17 +303,6 @@ function Practice(): React.ReactElement {
                     <span className="practice-recommended-badge">建議</span>
                   )}
                 </div>
-                {/* 登入中的紀錄到達前先留白，避免閃出「未學習」 */}
-                {wordPlan && (
-                  <dl className="practice-stages">
-                    {WORD_STAGES.map((stage, i) => (
-                      <div key={stage}>
-                        <dd>{ready ? wordPlan.stages[i] : '–'}</dd>
-                        <dt>{stage}</dt>
-                      </div>
-                    ))}
-                  </dl>
-                )}
                 <div className="practice-summary">
                   <p>
                     {!wordPlan
@@ -333,14 +316,13 @@ function Practice(): React.ReactElement {
                       : !ready
                         ? '正在載入學習進度…'
                         : [
-                            wordPlan.fresh > 0 && `${wordPlan.fresh} 個新單字`,
-                            wordPlan.review > 0 && `${wordPlan.review} 個複習`,
+                            wordPlan.fresh > 0 &&
+                              `認識 ${wordPlan.fresh} 個新單字`,
+                            wordPlan.review > 0 &&
+                              `複習 ${wordPlan.review} 個學過的單字`,
                           ]
                             .filter(Boolean)
-                            .join('・') || '目前沒有需要練習的單字'}
-                    {ready && !!wordPlan?.missed && (
-                      <small>包含 {wordPlan.missed} 個測驗答錯的單字</small>
-                    )}
+                            .join('，') || '目前沒有需要練習的單字'}
                   </p>
                   <button
                     className="practice-adjust-btn"
@@ -448,6 +430,25 @@ function Practice(): React.ReactElement {
                 </div>
               )}
             </>
+          )}
+          {/* 還不能練習的自訂題庫沒有可看的分析 */}
+          {(!isCustomBankId(subject.id) || subject.quizOpen) && (
+            <SlideLink
+              to={`/practice/subject/${subject.id}`}
+              className="practice-insight-link no-style"
+            >
+              <span>
+                學習分析
+                <small>
+                  {wordPlan
+                    ? '查看每個單字的學習進度'
+                    : `查看掌握度與待加強的${isVocabulary ? '單字' : '題目'}`}
+                </small>
+              </span>
+              <span className="material-symbols-rounded" aria-hidden="true">
+                chevron_right
+              </span>
+            </SlideLink>
           )}
           <RecentRecords subjectId={subject.id} scope="practice" />
         </section>

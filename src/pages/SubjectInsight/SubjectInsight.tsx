@@ -34,9 +34,9 @@ import {
 import { buildPracticeFlow } from '@/data/practice'
 import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
 import { prepareQuizAudio } from '@/utils/quiz-audio'
-import { playDetentSound } from '@/utils/sound'
-import { stuckKey, useStuckPractice } from './stuckPractice'
+import { stuckKey, useInsightPath, useStuckPractice } from './stuckPractice'
 import { usesWordPractice } from '@/data/wordPractice'
+import MapGrid from './MapGrid'
 import WordInsight from './WordInsight'
 import './SubjectInsight.scss'
 
@@ -51,6 +51,8 @@ function SubjectInsight(): React.ReactElement {
     `${subject?.name ?? '題庫'}｜題庫分析｜Practions`,
     '此題庫的學習概覽、強項與待加強項目。',
   )
+  const insightPath = useInsightPath(subjectId)
+  const fromPractice = insightPath.startsWith('/practice')
   const history = useHistoryStore()
   const ready = useHistoryReady()
   const spellingPrefs = useSpellingPrefs()
@@ -101,8 +103,12 @@ function SubjectInsight(): React.ReactElement {
     <div className="page">
       <div className="page-container insight-page">
         <h1>
-          <SlideLink direction="pop" className="pre-path no-style" to="/me">
-            個人中心 /
+          <SlideLink
+            direction="pop"
+            className="pre-path no-style"
+            to={fromPractice ? '/practice' : '/me'}
+          >
+            {fromPractice ? '練習' : '個人中心'} /
           </SlideLink>{' '}
           {subject.name}
         </h1>
@@ -244,7 +250,7 @@ function SubjectInsight(): React.ReactElement {
                   <SlideLink
                     direction="push"
                     className="insight-more no-style"
-                    to={`/me/subject/${subjectId}/stuck`}
+                    to={`${insightPath}/stuck`}
                   >
                     全部 {insight.stuck.length}
                     {isVocabulary ? ' 個' : ' 題'}
@@ -335,20 +341,6 @@ function QuestionMap({
 
   const visible = (index: number): boolean =>
     filter === null || statuses[index] === filter
-  // 按住滑動時選取手指下的那一格；滑到新的一格時發出卡位聲（按下那一下由全站按鈕音效負責）
-  const scrub = (
-    e: React.PointerEvent<HTMLDivElement>,
-    sound: boolean,
-  ): void => {
-    const found = document
-      .elementFromPoint(e.clientX, e.clientY)
-      ?.closest<HTMLElement>('.insight-cell')?.dataset.index
-    if (found === undefined) return
-    const index = Number(found)
-    if (index === picked || !visible(index)) return
-    setPicked(index)
-    if (sound) playDetentSound(index / Math.max(1, cells.length - 1))
-  }
   const toggleFilter = (status: MapStatus): void => {
     const next = filter === status ? null : status
     setFilter(next)
@@ -366,8 +358,6 @@ function QuestionMap({
   const cell = cells[picked]
   const record = recordOf(cell)
   const { question } = cell
-  // 格子大小依題數調整，讓地圖高度差不多
-  const size = cells.length > 600 ? 9 : cells.length > 300 ? 11 : 13
   // PVQC「全部」：學習中的字依已掌握的作答方式比例加深
   // 用 graded class 判斷要不要上漸層：React 拿掉 style 後會留下空的 style=""，不能靠屬性選擇器
   const graded = isVocabulary && view === 'all'
@@ -399,49 +389,22 @@ function QuestionMap({
           </div>
         )}
 
-        <div
-          className={`insight-map-grid size-${size}`}
-          aria-label={`每一${isVocabulary ? '個單字' : '題'}的狀態，按住滑動可以切換`}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId)
-            scrub(e, false)
-          }}
-          onPointerMove={(e) => {
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e, true)
-          }}
-        >
-          {cells.map((c, index) => (
-            <button
-              key={c.question.id}
-              type="button"
-              data-index={index}
-              className={`insight-cell s${statuses[index]}${index === picked ? ' picked' : ''}${visible(index) ? '' : ' dim'}${graded && statuses[index] === 2 ? ' graded' : ''}`}
-              style={
-                graded
-                  ? ({
-                      '--mastered': c.masteredModes / modes.length,
-                    } as React.CSSProperties)
-                  : undefined
-              }
-              aria-label={`${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(statuses[index])}`}
-              aria-current={index === picked || undefined}
-              tabIndex={index === picked ? 0 : -1}
-              onKeyDown={(e) => {
-                const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
-                if (!step) return
-                e.preventDefault()
-                let next = index + step
-                while (next >= 0 && next < cells.length && !visible(next))
-                  next += step
-                if (next < 0 || next >= cells.length) return
-                setPicked(next)
-                e.currentTarget.parentElement
-                  ?.querySelector<HTMLElement>(`[data-index="${next}"]`)
-                  ?.focus()
-              }}
-            />
-          ))}
-        </div>
+        <MapGrid
+          cells={cells.map((c, index) => ({
+            id: c.question.id,
+            label: `${c.question.type === 'vocabulary' ? c.question.english : `第 ${c.question.id} 題`}，${statusName(statuses[index])}`,
+            className: `s${statuses[index]}${graded && statuses[index] === 2 ? ' graded' : ''}`,
+            style: graded
+              ? ({
+                  '--mastered': c.masteredModes / modes.length,
+                } as React.CSSProperties)
+              : undefined,
+          }))}
+          picked={picked}
+          onPick={setPicked}
+          visible={visible}
+          label={`每一${isVocabulary ? '個單字' : '題'}的狀態，按住滑動可以切換`}
+        />
 
         <div className="insight-cell-info" aria-live="polite">
           <div className="insight-cell-head">
@@ -663,6 +626,7 @@ function WeaknessRow({
   archived?: boolean
 }): React.ReactElement {
   const slideTo = useSlideNavigate()
+  const returnTo = useInsightPath(subjectId)
   const wrongGroups = useWrongQuestions()
   const { reviewLimit, practiceLimit, practiceSpelling } = useSettingsStore()
   const subject = findSubject(subjectId)!
@@ -677,7 +641,7 @@ function WeaknessRow({
       : buildPracticeFlow(subject, practiceLimit, practiceSpelling)
     prepareQuizAudio(subject, customFlowConfig)
     slideTo(`/quiz/${subjectId}`, 'jump', {
-      state: { customFlowConfig, returnTo: `/me/subject/${subjectId}` },
+      state: { customFlowConfig, returnTo },
     })
   }
 

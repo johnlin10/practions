@@ -854,7 +854,13 @@
   }
 }
 
-// 分析頁：各階段的單字數，點一下只看那個階段
+// 單字地圖下方選到的單字：外框由地圖的列表負責
+.insight-map-list > .word-list {
+  border-width: 2px 0 0;
+  border-radius: 0;
+}
+
+// 分析頁：各階段的單字數與地圖顏色，點一下只看那個階段
 .word-stage-filter {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
