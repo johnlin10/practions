@@ -18,9 +18,6 @@ const MAX_SINGLE_DURATION_MS = 2 * 60 * 60 * 1000
 // 熱力圖預設顯示近 26 週（約半年）
 export const HEATMAP_WEEKS = 26
 
-// 近期測驗走勢圖最多取最近 15 次正式測驗
-const RECENT_QUIZ_LIMIT = 15
-
 export type HeatmapLevel = 0 | 1 | 2 | 3 | 4
 
 export interface DailyActivity {
@@ -50,16 +47,6 @@ export interface HeatmapData {
   totalAnsweredInRange: number
 }
 
-export interface RecentQuizPoint {
-  id: string
-  date: Date
-  day: string
-  subjectId: string
-  subjectName: string
-  score: number
-  flowMode: FlowMode
-}
-
 export interface SubjectStat {
   subjectId: string
   subjectName: string
@@ -85,10 +72,6 @@ export interface LearningStats {
   totalSessions: number
   totalAnswered: number
   quizCount: number
-  averageQuizScore: number | null
-  bestQuizScore: number | null
-  officialPassedCount: number
-  officialAttemptCount: number
   /** 跨場最高連續答對題數（測驗與練習首輪作答皆計入，不含錯題「再練一次」） */
   bestAnswerStreak: number
   totalDurationMs: number
@@ -99,9 +82,6 @@ export interface LearningStats {
   firstPracticeDate: Date | null
   dailyActivity: Map<string, DailyActivity>
   heatmap: HeatmapData
-  recentQuizScores: RecentQuizPoint[]
-  recentPracticeScores: RecentQuizPoint[]
-  recentReviewScores: RecentQuizPoint[]
   subjectStats: SubjectStat[]
   modeBreakdown: {
     quiz: ModeStat
@@ -371,17 +351,10 @@ export function collectLearningStats(
   }
 
   const subjectMap = new Map<string, SubjectAccumulator>()
-  const quizPoints: RecentQuizPoint[] = []
-  const practicePoints: RecentQuizPoint[] = []
-  const reviewPoints: RecentQuizPoint[] = []
 
   let totalSessions = 0
   let totalAnswered = 0
-  let quizScoreSum = 0
   let quizCount = 0
-  let bestQuizScore: number | null = null
-  let officialPassedCount = 0
-  let officialAttemptCount = 0
   let currentAnswerRun = 0
   let bestAnswerStreak = 0
   let totalDurationMs = 0
@@ -484,47 +457,19 @@ export function collectLearningStats(
     if (practice) {
       acc.practiceCount++
       acc.practiceAnswered += answered
-      const score = extractQuizScore(record)
-      if (score !== null) {
-        const point: RecentQuizPoint = {
-          id: record.id,
-          date,
-          day,
-          subjectId,
-          subjectName,
-          score: Math.round(score),
-          flowMode,
-        }
-        if (flowMode === 'review') reviewPoints.push(point)
-        else practicePoints.push(point)
-      }
     } else {
       acc.quizAnswered += answered
       const score = extractQuizScore(record)
       if (score !== null) {
         quizCount++
-        quizScoreSum += score
-        bestQuizScore =
-          bestQuizScore === null ? score : Math.max(bestQuizScore, score)
         acc.quizCount++
         acc.scoreSum += score
         acc.bestScore =
           acc.bestScore === null ? score : Math.max(acc.bestScore, score)
-        quizPoints.push({
-          id: record.id,
-          date,
-          day,
-          subjectId,
-          subjectName,
-          score: Math.round(score),
-          flowMode,
-        })
       }
       if (flowMode === 'pvqc_official') {
-        officialAttemptCount++
         acc.officialAttemptCount++
         if (record.results?.overallPassed) {
-          officialPassedCount++
           acc.officialPassedCount++
         }
       }
@@ -565,11 +510,6 @@ export function collectLearningStats(
     }
   }
 
-  // 近期走勢：依時間由舊到新取最近 N 筆（chronological 已排序）
-  const recentQuizScores = quizPoints.slice(-RECENT_QUIZ_LIMIT)
-  const recentPracticeScores = practicePoints.slice(-RECENT_QUIZ_LIMIT)
-  const recentReviewScores = reviewPoints.slice(-RECENT_QUIZ_LIMIT)
-
   // 各題庫表現：最近練習的排在最前面
   const subjectStats: SubjectStat[] = [...subjectMap.values()]
     .sort((a, b) => b.lastPracticedAt.getTime() - a.lastPracticedAt.getTime())
@@ -594,11 +534,6 @@ export function collectLearningStats(
     totalSessions,
     totalAnswered,
     quizCount,
-    averageQuizScore:
-      quizCount > 0 ? Math.round(quizScoreSum / quizCount) : null,
-    bestQuizScore: bestQuizScore !== null ? Math.round(bestQuizScore) : null,
-    officialPassedCount,
-    officialAttemptCount,
     bestAnswerStreak,
     totalDurationMs,
     activeDays,
@@ -608,9 +543,6 @@ export function collectLearningStats(
     firstPracticeDate,
     dailyActivity,
     heatmap: buildHeatmap(dailyActivity, now),
-    recentQuizScores,
-    recentPracticeScores,
-    recentReviewScores,
     subjectStats,
     modeBreakdown,
   }

@@ -77,10 +77,6 @@ describe('collectLearningStats', () => {
     expect(stats.totalSessions).toBe(0)
     expect(stats.totalAnswered).toBe(0)
     expect(stats.quizCount).toBe(0)
-    expect(stats.averageQuizScore).toBeNull()
-    expect(stats.bestQuizScore).toBeNull()
-    expect(stats.officialPassedCount).toBe(0)
-    expect(stats.officialAttemptCount).toBe(0)
     expect(stats.bestAnswerStreak).toBe(0)
     expect(stats.totalDurationMs).toBe(0)
     expect(stats.activeDays).toBe(0)
@@ -89,9 +85,6 @@ describe('collectLearningStats', () => {
     expect(stats.practicedToday).toBe(false)
     expect(stats.firstPracticeDate).toBeNull()
     expect(stats.subjectStats).toEqual([])
-    expect(stats.recentQuizScores).toEqual([])
-    expect(stats.recentPracticeScores).toEqual([])
-    expect(stats.recentReviewScores).toEqual([])
   })
 
   it('測驗平均僅計算正式測驗，排除隨手練與錯題複習；未作答不計入作答題數', () => {
@@ -136,9 +129,6 @@ describe('collectLearningStats', () => {
     expect(stats.totalSessions).toBe(4)
     expect(stats.totalAnswered).toBe(10 + 8 + 10 + 5)
     expect(stats.quizCount).toBe(2)
-    // (80 + 60) / 2 = 70，最高 80
-    expect(stats.averageQuizScore).toBe(70)
-    expect(stats.bestQuizScore).toBe(80)
     // 5m + 10m + 120m (clamped) + 3m = 138m
     expect(stats.totalDurationMs).toBe(138 * 60_000)
     expect(stats.modeBreakdown).toEqual({
@@ -148,13 +138,13 @@ describe('collectLearningStats', () => {
     })
     expect(stats.subjectStats[0]).toMatchObject({
       quizCount: 2,
+      // (80 + 60) / 2 = 70，最高 80
+      averageScore: 70,
+      bestScore: 80,
       quizAnswered: 18,
       practiceCount: 2,
       practiceAnswered: 15,
     })
-    expect(stats.recentQuizScores.map((p) => p.score)).toEqual([80, 60])
-    expect(stats.recentPracticeScores.map((p) => p.score)).toEqual([10])
-    expect(stats.recentReviewScores.map((p) => p.score)).toEqual([100])
   })
 
   it('跨場計算最高連對（依時間排序、跨測驗與練習、未作答歸零、不含再練一次）', () => {
@@ -290,8 +280,6 @@ describe('collectLearningStats', () => {
     ]
 
     const stats = collectLearningStats(history, new Date('2026-12-10T15:00:00'))
-    expect(stats.officialAttemptCount).toBe(2)
-    expect(stats.officialPassedCount).toBe(1)
     expect(stats.subjectStats).toHaveLength(2)
     // 最近練習的 pvqc_ai 排前面
     expect(stats.subjectStats[0]).toMatchObject({

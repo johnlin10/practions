@@ -35,7 +35,7 @@ const LOGIN_BENEFITS = [
     '資料跟著帳號',
     '換手機或清除瀏覽器資料，重新登入後紀錄都還在。',
   ],
-  ['insights', '學習分析', '解鎖個人中心的學習熱力圖、走勢與題庫分析。'],
+  ['insights', '學習分析', '解鎖個人中心的學習熱力圖與各題庫分析。'],
 ]
 
 function subjectTypeTag(id: string): string {

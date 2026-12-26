@@ -16,7 +16,7 @@ const rateOf = (record: HistoryRecord): number =>
 /**
  * [component] RecentRecords
  * 測驗頁、練習頁下方：這個題庫最近 3 筆紀錄與全部紀錄的連結；
- * 測驗另有最近幾次的正確率折線（練習的走勢在個人中心）
+ * 測驗另有最近幾次的正確率折線
  */
 function RecentRecords({
   subjectId,
@@ -81,7 +81,7 @@ function RecentRecords({
   )
 }
 
-/** 正確率折線：只標最近一次與跟上一次比；平均、最高等統計放在個人中心 */
+/** 正確率折線：只標最近一次與跟上一次比；平均、最高等統計放在個人中心的題庫列表 */
 function Trend({ rates }: { rates: number[] }): React.ReactElement {
   const last = Math.round(rates[rates.length - 1])
   const delta = last - Math.round(rates[rates.length - 2])

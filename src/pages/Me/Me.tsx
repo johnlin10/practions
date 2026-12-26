@@ -5,10 +5,9 @@ import SlideLink from '@/components/SlideLink/SlideLink'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import Modal from '@/components/Modal/Modal'
 import { ADMIN_UID } from '@/data/feedback'
-import { playDetentSound, playFlatSound } from '@/utils/sound'
+import { playDetentSound } from '@/utils/sound'
 import { hasNewUpdate, readSeenAt, useMyReports } from '@/data/myReports'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
-import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import {
   NICKNAME_MAX_LENGTH,
   resolveAccountName,
@@ -24,7 +23,7 @@ import {
   formatStudyDuration,
   useLearningStats,
   type HeatmapCell,
-  type RecentQuizPoint,
+  type SubjectStat,
 } from '@/data/stats'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { dueToday, useWrongQuestions } from '@/data/wrongQuestions'
@@ -79,178 +78,6 @@ function GoogleIcon(): React.ReactElement {
   )
 }
 
-/** 近期正確率走勢圖（純 SVG，不引入外部圖表套件） */
-function ScoreTrendChart({
-  points,
-  label = '正式測驗',
-  tone = 'primary',
-}: {
-  points: RecentQuizPoint[]
-  label?: string
-  tone?: 'primary' | 'review'
-}): React.ReactElement {
-  const gradientId = useId()
-  const [selectedIndex, setSelectedIndex] = useState<number>(points.length - 1)
-  const safeIndex = Math.min(selectedIndex, points.length - 1)
-  const active = points[safeIndex]
-
-  const width = 360
-  const height = 140
-  const padLeft = 34
-  const padRight = 14
-  const padTop = 14
-  const padBottom = 22
-  const innerW = width - padLeft - padRight
-  const innerH = height - padTop - padBottom
-
-  const coords = points.map((p, i) => {
-    const x =
-      points.length === 1
-        ? padLeft + innerW / 2
-        : padLeft + (i / (points.length - 1)) * innerW
-    const y = padTop + ((100 - p.score) / 100) * innerH
-    return { x, y, point: p }
-  })
-
-  const linePath = coords
-    .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
-    .join(' ')
-  const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${(
-    padTop + innerH
-  ).toFixed(1)} L${coords[0].x.toFixed(1)},${(padTop + innerH).toFixed(1)} Z`
-
-  // 點或按住左右滑動圖表任一處，選取水平位置最近的節點
-  const scrubbedRef = useRef(false)
-  const scrub = (
-    e: React.PointerEvent<SVGSVGElement>,
-    sound: boolean,
-  ): void => {
-    if (points.length < 2) return
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = ((e.clientX - rect.left) / rect.width) * width
-    const ratio = Math.min(1, Math.max(0, (x - padLeft) / innerW))
-    const index = Math.round(ratio * (points.length - 1))
-    if (index === safeIndex) return
-    setSelectedIndex(index)
-    if (!sound) return
-    scrubbedRef.current = true
-    playFlatSound(index / (points.length - 1))
-  }
-
-  return (
-    <div className={`trend-chart-wrap${tone === 'review' ? ' review' : ''}`}>
-      <div className="trend-chart-plot">
-        <svg
-          className="trend-chart"
-          viewBox={`0 0 ${width} ${height}`}
-          role="img"
-          aria-label={`最近 ${points.length} 次${label}正確率走勢，最近一次為 ${points[points.length - 1].score}%`}
-          onPointerDown={(e) => {
-            // 由圖表接手這次按壓，手指滑出圖表也持續收到移動
-            e.currentTarget.setPointerCapture(e.pointerId)
-            scrubbedRef.current = false
-            scrub(e, false)
-          }}
-          onPointerMove={(e) => {
-            // 只在按住時跟著換節點（每換一個發出卡位聲），滑鼠單純移過不算
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) scrub(e, true)
-          }}
-          onClick={() => {
-            // 單純點一下選取：在 click 發聲，iPhone 第一次觸控也能解鎖音效；滑動過就不重複
-            if (!scrubbedRef.current && points.length > 1)
-              playFlatSound(safeIndex / (points.length - 1))
-          }}
-        >
-          <defs>
-            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor="var(--trend-color)"
-                stopOpacity="0.26"
-              />
-              <stop
-                offset="100%"
-                stopColor="var(--trend-color)"
-                stopOpacity="0"
-              />
-            </linearGradient>
-          </defs>
-
-          {[0, 50, 100].map((val) => {
-            const y = padTop + ((100 - val) / 100) * innerH
-            return (
-              <g key={val}>
-                <line
-                  className="trend-grid-line"
-                  x1={padLeft}
-                  x2={width - padRight}
-                  y1={y}
-                  y2={y}
-                />
-                <text className="trend-axis-label" x={padLeft - 6} y={y + 3.5}>
-                  {val}%
-                </text>
-              </g>
-            )
-          })}
-
-          <path
-            className="trend-area"
-            d={areaPath}
-            fill={`url(#${gradientId})`}
-          />
-          {coords[safeIndex] && (
-            <line
-              className="trend-cursor"
-              x1={coords[safeIndex].x}
-              x2={coords[safeIndex].x}
-              y1={padTop}
-              y2={padTop + innerH}
-            />
-          )}
-          <path className="trend-line" d={linePath} />
-
-          {coords.map(({ x, y, point }, index) => {
-            const isSelected = index === safeIndex
-            return (
-              <g
-                key={point.id}
-                className={`trend-point${isSelected ? ' selected' : ''}`}
-                role="button"
-                tabIndex={0}
-                aria-label={`${formatShortDay(point.day)} ${point.subjectName} ${point.score}%`}
-                onFocus={() => setSelectedIndex(index)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault()
-                    setSelectedIndex(index)
-                  }
-                }}
-              >
-                <circle
-                  className="trend-dot"
-                  cx={x}
-                  cy={y}
-                  r={isSelected ? '5' : '3.5'}
-                />
-              </g>
-            )
-          })}
-        </svg>
-      </div>
-
-      {active && (
-        <div className="trend-caption">
-          <span className="trend-caption-meta">
-            {formatShortDay(active.day)} · {active.subjectName}
-          </span>
-          <strong className="trend-caption-score">{active.score}%</strong>
-        </div>
-      )}
-    </div>
-  )
-}
-
 /**
  * [page] Me page
  * 個人中心：個人檔案、暱稱編輯與完整學習統計；右上角進入「設定」
@@ -273,12 +100,6 @@ function Me(): React.ReactElement {
   const [avatarFailed, setAvatarFailed] = useState(false)
   const [selectedCell, setSelectedCell] = useState<HeatmapCell | null>(null)
   const [heatmapWeeks, setHeatmapWeeks] = useState<number>(HEATMAP_WEEKS)
-  const [selectedModeTab, setSelectedModeTab] = useState<
-    'quiz' | 'practice' | null
-  >(null)
-  const [selectedPracticeTrend, setSelectedPracticeTrend] = useState<
-    'practice' | 'review' | null
-  >(null)
   const [nicknameOpen, setNicknameOpen] = useState(false)
   const [nicknameDraft, setNicknameDraft] = useState('')
   const [savingNickname, setSavingNickname] = useState(false)
@@ -379,7 +200,7 @@ function Me(): React.ReactElement {
   const accountName = resolveAccountName(auth)
   const showEmailSub = Boolean(auth.email && accountName !== auth.email)
 
-  // 全部題庫累計已掌握項數
+  // 概覽已掌握項數
   let totalMastered = 0
   for (const m of mastery.values()) totalMastered += m.mastered
 
@@ -392,48 +213,19 @@ function Me(): React.ReactElement {
     totalDue += g.items.length
   }
 
-  const activeSubjectStats = stats.subjectStats.filter((item) =>
-    enrolledSet.has(item.subjectId),
-  )
+  // 目前的題庫排最前面，其餘依最近練習的順序
+  const isCurrent = (item: SubjectStat): boolean =>
+    item.subjectId === enrollment.activeSubjectId
+  const activeSubjectStats = stats.subjectStats
+    .filter((item) => enrolledSet.has(item.subjectId))
+    .sort((a, b) => Number(isCurrent(b)) - Number(isCurrent(a)))
   const archivedSubjectStats = stats.subjectStats.filter(
     (item) => !enrolledSet.has(item.subjectId),
   )
 
-  // 練習（隨手練 + 錯題複習）彙總與組成分布
+  // 練習次數：隨手練、單字練習與錯題複習
   const practiceSessions =
     stats.modeBreakdown.practice.sessions + stats.modeBreakdown.review.sessions
-  const practiceTotalAnswered =
-    stats.modeBreakdown.practice.answered + stats.modeBreakdown.review.answered
-  const practiceRows = [
-    {
-      key: 'practice',
-      label: '隨手練',
-      stat: stats.modeBreakdown.practice,
-      colorClass: 'practice',
-    },
-    {
-      key: 'review',
-      label: '錯題複習',
-      stat: stats.modeBreakdown.review,
-      colorClass: 'review',
-    },
-  ] as const
-
-  // 預設顯示有紀錄的模式（有正式測驗時預設「測驗」，僅有練習時預設「練習」）
-  const activeModeTab: 'quiz' | 'practice' =
-    selectedModeTab ?? (stats.quizCount > 0 ? 'quiz' : 'practice')
-
-  // 練習走勢子切換：預設「隨手練」，若僅錯題複習滿 2 筆則自動切過去
-  const activePracticeTrend: 'practice' | 'review' =
-    selectedPracticeTrend ??
-    (stats.recentPracticeScores.length >= 2 ||
-    stats.recentReviewScores.length < 2
-      ? 'practice'
-      : 'review')
-  const activePracticePoints =
-    activePracticeTrend === 'review'
-      ? stats.recentReviewScores
-      : stats.recentPracticeScores
 
   const firstDateLabel = stats.firstPracticeDate
     ? stats.firstPracticeDate.toLocaleDateString('zh-TW', {
@@ -619,7 +411,7 @@ function Me(): React.ReactElement {
                 </div>
               ) : (
                 <>
-                  {/* 概覽（全站共通口徑） */}
+                  {/* 全部題庫的累計數字 */}
                   <section
                     className="stats-overview"
                     aria-labelledby={overviewHeadingId}
@@ -818,223 +610,6 @@ function Me(): React.ReactElement {
                     </div>
                   </section>
 
-                  {/* 測驗 / 練習分流統計 */}
-                  <div className="stats-mode-block">
-                    <SegmentedControl
-                      size="lg"
-                      className="attached"
-                      label="切換測驗或練習統計"
-                      value={activeModeTab}
-                      onChange={setSelectedModeTab}
-                      options={[
-                        {
-                          value: 'quiz',
-                          label: '測驗',
-                          icon: 'assignment_turned_in',
-                        },
-                        {
-                          value: 'practice',
-                          label: '練習',
-                          icon: 'exercise',
-                        },
-                      ]}
-                    />
-
-                    <section
-                      className="settings-list-group stats-section"
-                      aria-label={
-                        activeModeTab === 'quiz' ? '測驗統計' : '練習統計'
-                      }
-                    >
-                      {activeModeTab === 'quiz' ? (
-                        stats.quizCount === 0 ? (
-                          <div className="stats-mode-empty">
-                            <p>尚未完成正式測驗</p>
-                            <span>
-                              完成測驗後，將於此顯示成績摘要與近期走勢。
-                            </span>
-                          </div>
-                        ) : (
-                          <>
-                            <div className="streak-bar">
-                              <div className="streak-item">
-                                <span>測驗次數</span>
-                                <strong>{stats.quizCount} 次</strong>
-                              </div>
-                              <div className="streak-item">
-                                <span>平均正確率</span>
-                                <strong>
-                                  {stats.averageQuizScore !== null
-                                    ? `${stats.averageQuizScore}%`
-                                    : '—'}
-                                </strong>
-                              </div>
-                              <div className="streak-item">
-                                <span>最高正確率</span>
-                                <strong>
-                                  {stats.bestQuizScore !== null
-                                    ? `${stats.bestQuizScore}%`
-                                    : '—'}
-                                </strong>
-                              </div>
-                            </div>
-
-                            {stats.recentQuizScores.length >= 2 ? (
-                              <ScoreTrendChart
-                                key="quiz"
-                                points={stats.recentQuizScores}
-                                label="正式測驗"
-                              />
-                            ) : (
-                              <p className="stats-mode-note">
-                                完成 2 次正式測驗後顯示正確率走勢
-                              </p>
-                            )}
-
-                            {stats.officialAttemptCount > 0 && (
-                              <div className="stats-mode-footnote">
-                                <span>PVQC 官方模擬</span>
-                                <strong>
-                                  通過 {stats.officialPassedCount} /{' '}
-                                  {stats.officialAttemptCount} 次
-                                </strong>
-                              </div>
-                            )}
-                          </>
-                        )
-                      ) : practiceSessions === 0 ? (
-                        <div className="stats-mode-empty">
-                          <p>尚未進行練習</p>
-                          <span>
-                            使用隨手練或錯題複習後，將於此顯示練習組成與待複習狀態。
-                          </span>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="streak-bar">
-                            <div className="streak-item">
-                              <span>隨手練</span>
-                              <strong>
-                                {stats.modeBreakdown.practice.sessions} 次
-                              </strong>
-                            </div>
-                            <div className="streak-item">
-                              <span>錯題複習</span>
-                              <strong>
-                                {stats.modeBreakdown.review.sessions} 次
-                              </strong>
-                            </div>
-                            <div
-                              className={`streak-item${totalDue > 0 ? ' due' : ''}`}
-                            >
-                              <span>待複習錯題</span>
-                              <strong>{totalDue} 題</strong>
-                            </div>
-                          </div>
-
-                          <div className="practice-trend-head">
-                            <span className="practice-trend-title">
-                              近期走勢
-                            </span>
-                            <SegmentedControl
-                              size="sm"
-                              className={
-                                activePracticeTrend === 'review'
-                                  ? 'review'
-                                  : undefined
-                              }
-                              label="切換練習走勢類型"
-                              value={activePracticeTrend}
-                              onChange={setSelectedPracticeTrend}
-                              options={[
-                                { value: 'practice', label: '隨手練' },
-                                { value: 'review', label: '錯題複習' },
-                              ]}
-                            />
-                          </div>
-
-                          {activePracticePoints.length >= 2 ? (
-                            <ScoreTrendChart
-                              key={activePracticeTrend}
-                              points={activePracticePoints}
-                              label={
-                                activePracticeTrend === 'review'
-                                  ? '錯題複習'
-                                  : '隨手練'
-                              }
-                              tone={
-                                activePracticeTrend === 'review'
-                                  ? 'review'
-                                  : 'primary'
-                              }
-                            />
-                          ) : (
-                            <p className="stats-mode-note">
-                              完成 2 次
-                              {activePracticeTrend === 'review'
-                                ? '錯題複習'
-                                : '隨手練'}
-                              後顯示正確率走勢
-                            </p>
-                          )}
-
-                          <div className="stats-card-body with-divider">
-                            {practiceTotalAnswered > 0 && (
-                              <div className="mode-bar" aria-hidden="true">
-                                {practiceRows.map(
-                                  ({ key, stat, colorClass }) => {
-                                    if (stat.answered === 0) return null
-                                    const pct =
-                                      (stat.answered / practiceTotalAnswered) *
-                                      100
-                                    return (
-                                      <span
-                                        key={key}
-                                        className={`mode-bar-seg ${colorClass}`}
-                                        style={{ width: `${pct}%` }}
-                                      />
-                                    )
-                                  },
-                                )}
-                              </div>
-                            )}
-                            <div className="mode-list">
-                              {practiceRows.map(
-                                ({ key, label, stat, colorClass }) => {
-                                  const pct =
-                                    practiceTotalAnswered > 0
-                                      ? Math.round(
-                                          (stat.answered /
-                                            practiceTotalAnswered) *
-                                            100,
-                                        )
-                                      : 0
-                                  return (
-                                    <div key={key} className="mode-row">
-                                      <span className="mode-label">
-                                        <span
-                                          className={`mode-dot ${colorClass}`}
-                                          aria-hidden="true"
-                                        />
-                                        {label}
-                                      </span>
-                                      <span className="mode-value">
-                                        {stat.sessions} 次 ·{' '}
-                                        {stat.answered.toLocaleString()} 題
-                                        {practiceTotalAnswered > 0 &&
-                                          ` (${pct}%)`}
-                                      </span>
-                                    </div>
-                                  )
-                                },
-                              )}
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </section>
-                  </div>
-
                   {/* 各題庫表現明細（區分「進行中」與「已封存」） */}
                   {activeSubjectStats.length > 0 && (
                     <section className="settings-list-group has-title stats-section">
@@ -1053,6 +628,15 @@ function Me(): React.ReactElement {
                               <span className="subject-stat-name">
                                 {item.subjectName}
                               </span>
+                              {isCurrent(item) && (
+                                <span
+                                  className="material-symbols-rounded subject-stat-current"
+                                  role="img"
+                                  aria-label="目前的題庫"
+                                >
+                                  check
+                                </span>
+                              )}
                               {dueCount > 0 && (
                                 <span className="subject-due-badge">
                                   {dueCount} 題待複習
