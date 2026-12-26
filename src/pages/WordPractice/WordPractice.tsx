@@ -34,6 +34,7 @@ import {
   playRetryIntroSound,
   playStageNextSound,
 } from '@/utils/sound'
+import { compareSpelling } from '@/utils/scoring'
 import { cancelSpeech, primeSpeech, speakEnglish } from '@/utils/tts'
 import { preloadWordAudio } from '@/utils/word-audio'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
@@ -85,7 +86,28 @@ interface Feedback {
   title: string
   word?: VocabularyQuestion
   note?: string
+  // 拼寫題答錯時輸入的內容
+  typed?: string
   exiting?: boolean
+}
+
+/** 正確的英文；拼寫題答錯時標出拼錯的字母，差太多就不標。 */
+function Spelling({
+  english,
+  typed,
+}: {
+  english: string
+  typed?: string
+}): React.ReactElement {
+  const { distance, marks } = compareSpelling(typed ?? english, english)
+  if (!distance || distance > english.length / 2) return <>{english}</>
+  return (
+    <>
+      {[...english].map((letter, i) =>
+        marks[i] ? <mark key={i}>{letter}</mark> : letter,
+      )}
+    </>
+  )
 }
 
 const praise = (streak: number): string =>
@@ -322,7 +344,7 @@ function WordRound({
     later(() => setFeedback({ id, correct, ...detail }), delay)
   }
 
-  const answer = (correct: boolean, hinted = false): void => {
+  const answer = (correct: boolean, hinted = false, typed?: string): void => {
     const { kind, words } = current.step
     if (kind === 'match' || kind === 'hear') {
       later(playStageNextSound, 520)
@@ -361,7 +383,11 @@ function WordRound({
       const before = states.current.get(word.id) ?? NEW_WORD
       const after = answerWord(before, result, new Date())
       states.current.set(word.id, after)
-      if (correct && hinted) note = '使用了提示，這次不計入答對次數。'
+      if (correct && hinted)
+        note =
+          typed === undefined
+            ? '使用了提示，這次不計入答對次數。'
+            : '修正後答對，這次不計入答對次數。'
       else if (!correct && isEased(before, after))
         note = '連續兩輪答錯，下一輪會換成較簡單的題目。'
     }
@@ -371,6 +397,7 @@ function WordRound({
         title: correct ? (hinted ? '答對了！' : praise(combo)) : '答錯了',
         word,
         note,
+        ...(!correct && { typed }),
       },
       correct ? 260 : 420,
     )
@@ -601,7 +628,12 @@ function WordRound({
                 {feedback.word && (
                   <ul>
                     <li>
-                      <strong>{feedback.word.english}</strong>
+                      <strong>
+                        <Spelling
+                          english={feedback.word.english}
+                          typed={feedback.typed}
+                        />
+                      </strong>
                       {feedback.word.chinese}
                       <button
                         type="button"

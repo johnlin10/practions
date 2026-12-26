@@ -89,6 +89,10 @@ export function isWordDue(state: WordState, now: Date): boolean {
 const confirmDay = ({ gap, day, at }: WordState): string =>
   dueDay({ count: REMOVE_AFTER + gap, day, at }) ?? day
 
+/** 是不是拼寫題；拼寫題的 hinted 表示差一個字母、提醒後才修正。 */
+export const isTyped = ({ kind }: Pick<WordResult, 'kind'>): boolean =>
+  kind === 'spell' || kind === 'dict'
+
 /** 作答一次後的進度。 */
 export function answerWord(
   prev: WordState,

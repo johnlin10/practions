@@ -1,5 +1,6 @@
 import React from 'react'
 import type { WordKind, WordResult } from '@/types'
+import { isTyped } from '@/data/wordPractice'
 import { speakEnglish } from '@/utils/tts'
 import '@/pages/WordPractice/WordPractice.scss'
 
@@ -16,7 +17,7 @@ const KIND_LABELS: Record<WordKind, string> = {
 const resultOf = (word: WordResult): [label: string, tone: string] =>
   word.isCorrect
     ? word.hinted
-      ? ['使用提示', 'steady']
+      ? [isTyped(word) ? '修正後答對' : '使用提示', 'steady']
       : ['一次答對', 'up']
     : word.retryCorrect
       ? ['再練後答對', 'weak']

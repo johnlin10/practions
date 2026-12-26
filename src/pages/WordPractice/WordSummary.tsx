@@ -6,6 +6,7 @@ import {
   NEW_WORD,
   WORD_STAGES,
   chooseWords,
+  isTyped,
   wordsOf,
   type WordState,
 } from '@/data/wordPractice'
@@ -45,6 +46,7 @@ function WordSummary({
     results.filter(test).length
   const first = count((r) => r.isCorrect && !r.hinted)
   const hinted = count((r) => r.isCorrect && !!r.hinted)
+  const fixed = count((r) => r.isCorrect && !!r.hinted && isTyped(r))
   const retried = count((r) => !r.isCorrect && !!r.retryCorrect)
   const left = total - first - hinted - retried
   const perfect = first === total
@@ -138,7 +140,8 @@ function WordSummary({
                 ? `${total} 個單字全部一次答對`
                 : [
                     `${first} 個一次答對`,
-                    hinted > 0 && `${hinted} 個使用提示`,
+                    hinted > fixed && `${hinted - fixed} 個使用提示`,
+                    fixed > 0 && `${fixed} 個修正後答對`,
                     retried > 0 && `${retried} 個再練後答對`,
                     left > 0 && `${left} 個待加強`,
                   ]

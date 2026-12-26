@@ -339,6 +339,7 @@
     }
 
     > button {
+      border-radius: 12px;
       translate: none;
 
       &:disabled {
@@ -467,6 +468,11 @@
         border-color: var(--primary-color);
       }
 
+      // 只差一個字母：提醒後再檢查一次
+      &.near {
+        border-color: var(--review-color);
+      }
+
       &.correct {
         color: var(--correct-text-color);
         background-color: var(--correct-background-color);
@@ -482,6 +488,18 @@
       }
     }
 
+    > .word-near:not(:empty) {
+      flex-shrink: 0;
+      width: 100%;
+      max-width: 640px;
+      margin: -8px 0 14px;
+      padding: 0 9px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--review-text-color);
+      animation: word-near-in m.dur(0.24s) m.$ease-out-quint;
+    }
+
     > .quiz-check-btn {
       flex-shrink: 0;
       max-width: 640px;
@@ -489,9 +507,24 @@
   }
 }
 
+@keyframes word-near-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
 .word-page .quiz-feedback-answer {
   > ul > li {
     align-items: center;
+  }
+
+  // 拼錯的字母
+  mark {
+    color: var(--feedback-text);
+    background: none;
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
   }
 
   > .word-note {

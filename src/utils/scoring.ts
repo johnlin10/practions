@@ -18,6 +18,71 @@ export const isSpelledRight = (input: string, question: VocabularyQuestion): boo
     (e) => normalizeEnglish(e) === normalizeEnglish(input),
   )
 
+// 差一個字母時，太短的單字常常就是另一個字（cat 與 cut）
+const NEAR_MIN_LENGTH = 5
+
+/**
+ * 逐字比對拼字：distance 為相差幾個字母（打錯、少打、多打，或相鄰兩個顛倒各算一個），
+ * marks 標出 answer 中拼錯的位置；多打的字母標在重複的那個字母或它前面的字母上。
+ */
+export function compareSpelling(
+  input: string,
+  answer: string,
+): { distance: number; marks: boolean[] } {
+  const a = normalizeEnglish(input)
+  const b = normalizeEnglish(answer)
+  const swapped = (i: number, j: number): boolean =>
+    i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+  const cost: number[][] = []
+  for (let i = 0; i <= a.length; i++) {
+    cost.push([i])
+    for (let j = 1; j <= b.length; j++) {
+      cost[i][j] =
+        i === 0
+          ? j
+          : Math.min(
+              cost[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+              cost[i - 1][j] + 1,
+              cost[i][j - 1] + 1,
+              swapped(i, j) ? cost[i - 2][j - 2] + 1 : Infinity,
+            )
+    }
+  }
+  const marks = [...b].map(() => false)
+  let i = a.length
+  let j = b.length
+  while (i > 0 || j > 0) {
+    const now = cost[i][j]
+    if (i > 0 && j > 0 && a[i - 1] === b[j - 1] && now === cost[i - 1][j - 1]) {
+      i--
+      j--
+    } else if (swapped(i, j) && now === cost[i - 2][j - 2] + 1) {
+      marks[j - 1] = marks[j - 2] = true
+      i -= 2
+      j -= 2
+    } else if (i > 0 && j > 0 && now === cost[i - 1][j - 1] + 1) {
+      marks[j - 1] = true
+      i--
+      j--
+    } else if (j > 0 && now === cost[i][j - 1] + 1) {
+      marks[j - 1] = true
+      j--
+    } else {
+      if (b) marks[a[i - 1] === b[j] ? j : Math.max(j - 1, 0)] = true
+      i--
+    }
+  }
+  return { distance: cost[a.length][b.length], marks }
+}
+
+/** 只差一個字母：先提醒再檢查一次，不直接算錯。 */
+export const isNearlySpelled = (input: string, question: VocabularyQuestion): boolean =>
+  [question.english, ...(question.sameMeaning ?? [])].some(
+    (e) =>
+      normalizeEnglish(e).length >= NEAR_MIN_LENGTH &&
+      compareSpelling(input, e).distance === 1,
+  )
+
 // 中文正規化（僅去前後空白，不轉大小寫）
 const normalizeChinese = (s: string): string => s.trim()
 

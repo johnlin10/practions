@@ -750,7 +750,10 @@ function SingleHistory(): React.ReactElement {
             </div>
             <div className="summary-stats">
               <div>
-                <p className="label">一次答對</p>
+                {/* 單字練習包含使用提示與修正後答對的單字 */}
+                <p className="label">
+                  {words.length > 0 ? '答對' : '一次答對'}
+                </p>
                 <p className="value">
                   {review.first}
                   <span> {words.length > 0 ? '個' : '題'}</span>

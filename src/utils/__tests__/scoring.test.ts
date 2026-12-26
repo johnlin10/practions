@@ -1,4 +1,6 @@
 import {
+  compareSpelling,
+  isNearlySpelled,
   standardScoringStrategy,
   pvqcWriteScoringStrategy,
   pvqcChineseScoringStrategy,
@@ -195,5 +197,42 @@ describe('getScoringStrategy', () => {
   })
   it('standard → standardScoringStrategy', () => {
     expect(getScoringStrategy('standard')).toBe(standardScoringStrategy)
+  })
+})
+
+describe('compareSpelling', () => {
+  const marked = (input: string, answer: string) => {
+    const { distance, marks } = compareSpelling(input, answer)
+    return [
+      distance,
+      [...answer].map((c, i) => (marks[i] ? c.toUpperCase() : c)).join(''),
+    ]
+  }
+  it('標出打錯、少打、多打與顛倒的位置', () => {
+    expect(marked('senction', 'sanction')).toEqual([1, 'sAnction'])
+    expect(marked('soverignty', 'sovereignty')).toEqual([1, 'soverEignty'])
+    expect(marked('comming', 'coming')).toEqual([1, 'coMing'])
+    expect(marked('xtreaty', 'treaty')).toEqual([1, 'Treaty'])
+    expect(marked('traety', 'treaty')).toEqual([1, 'trEAty'])
+    expect(marked(' Treaty ', 'treaty')).toEqual([0, 'treaty'])
+    expect(marked('', 'ab')).toEqual([2, 'AB'])
+  })
+})
+
+describe('isNearlySpelled', () => {
+  const near = (input: string, english: string, sameMeaning?: string[]) =>
+    isNearlySpelled(input, {
+      type: 'vocabulary',
+      id: '1',
+      english,
+      chinese: '',
+      sameMeaning,
+    } as VocabularyQuestion)
+  it('只差一個字母才算接近，短單字與完全正確的不算', () => {
+    expect(near('senction', 'sanction')).toBe(true)
+    expect(near('sentcion', 'sanction')).toBe(false)
+    expect(near('cut', 'cat')).toBe(false)
+    expect(near('sanction', 'sanction')).toBe(false)
+    expect(near('penelty', 'sanction', ['penalty'])).toBe(true)
   })
 })

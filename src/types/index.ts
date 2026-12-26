@@ -65,7 +65,7 @@ export interface WordResult {
   chinese: string
   kind: WordKind
   isCorrect: boolean
-  // 使用了提示：答對也不計入答對次數
+  // 使用了提示，或拼寫題差一個字母、提醒後才修正：答對也不計入答對次數
   hinted?: boolean
   // 這一輪第一次出現；known 為按了「我認得這個單字」
   card?: 'new' | 'known'

@@ -4,7 +4,7 @@ import type { VocabularyQuestion } from '@/types/questions'
 import { buildPuzzle, type WordStep } from '@/data/wordPractice'
 import { shuffle } from '@/utils/pick-questions'
 import { generatePVQCOptions } from '@/utils/pvqc-helpers'
-import { isSpelledRight } from '@/utils/scoring'
+import { isNearlySpelled, isSpelledRight } from '@/utils/scoring'
 import { playFeedbackSound } from '@/utils/sound'
 import { speakEnglish } from '@/utils/tts'
 import { OptionMark, revealClass } from '@/pages/Quiz/components/option-mark'
@@ -20,7 +20,8 @@ export interface QuestionProps {
   // 這次練習選了「現在不做聽力題」：不自動播放，仍可自己點
   silent: boolean
   onSpeechError: () => void
-  onAnswer: (correct: boolean, hinted?: boolean) => void
+  // typed 為拼寫題輸入的內容，答錯時用來標出拼錯的位置
+  onAnswer: (correct: boolean, hinted?: boolean, typed?: string) => void
 }
 
 /** 播放發音；auto 為題目滑入後自動播放一次。停止播放由練習頁統一處理。 */
@@ -520,6 +521,8 @@ export function SpellQuestion(props: QuestionProps) {
   const dict = kind === 'dict'
   const [input, setInput] = useState('')
   const [result, setResult] = useState<boolean | null>(null)
+  // 第一次只差一個字母的時間；提醒後有一次修正的機會
+  const [nearAt, setNearAt] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const { playing, play } = useSpeech(word.english, props, !silent)
 
@@ -537,13 +540,18 @@ export function SpellQuestion(props: QuestionProps) {
     event.preventDefault()
     if (result !== null || !input.trim()) return
     // 只聽發音時要拼這個單字；看中文時，意思相同的其他英文也算對
-    const right = isSpelledRight(
-      input,
-      dict ? { ...word, sameMeaning: undefined } : word,
-    )
+    const target = dict ? { ...word, sameMeaning: undefined } : word
+    const right = isSpelledRight(input, target)
+    // 剛提醒就連按第二下，不當成修正後的答案
+    if (nearAt && event.timeStamp - nearAt < 600) return
+    if (!right && !nearAt && isNearlySpelled(input, target)) {
+      setNearAt(event.timeStamp)
+      inputRef.current?.focus({ preventScroll: true })
+      return
+    }
     setResult(right)
     inputRef.current?.blur()
-    onAnswer(right)
+    onAnswer(right, nearAt > 0, input)
     if (right && !dict && !silent) setTimeout(play, 300)
   }
 
@@ -569,11 +577,22 @@ export function SpellQuestion(props: QuestionProps) {
         autoComplete="off"
         spellCheck={false}
         enterKeyHint="done"
-        className={result === null ? undefined : result ? 'correct' : 'wrong'}
+        className={
+          result === null
+            ? nearAt
+              ? 'near'
+              : undefined
+            : result
+              ? 'correct'
+              : 'wrong'
+        }
         readOnly={result !== null}
         value={input}
         onChange={(event) => setInput(event.target.value)}
       />
+      <p className="word-near" role="status">
+        {nearAt > 0 && result === null && '很接近了，請再檢查一次拼字。'}
+      </p>
       <button
         type="submit"
         className="quiz-check-btn"
