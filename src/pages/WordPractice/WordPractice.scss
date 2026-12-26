@@ -1,5 +1,25 @@
 @use '../../styles/motion' as m;
 
+// 四個階段的顏色：辨識、重組、拼寫、已掌握。已掌握同答對的綠色；橘色與紅色留給錯題與答錯
+:root {
+  --word-stage-1: #8f7ae6;
+  --word-stage-2: #3f8fe8;
+  --word-stage-3: #22b8c4;
+  --word-stage-4: var(--green-500);
+  // 文字與進度條：白底上要深一點才看得清楚
+  --word-stage-text-1: #6a52cf;
+  --word-stage-text-2: #1f6fc9;
+  --word-stage-text-3: #0c7f8a;
+  --word-stage-text-4: var(--green-700);
+}
+
+:root[data-theme='dark'] {
+  --word-stage-text-1: #a595f0;
+  --word-stage-text-2: #5ea3f0;
+  --word-stage-text-3: #35c4cf;
+  --word-stage-text-4: var(--green-500);
+}
+
 // 單字練習：版面、進度條、換題滑動與結果列沿用作答頁（Quiz.scss），這裡只有單字題型自己的樣式
 .word-page {
   // 作答時按鈕連點、長按不選取文字
@@ -850,6 +870,12 @@
 
     &.up {
       color: var(--correct-text-color);
+    }
+
+    @for $i from 1 through 4 {
+      &.word-stage-#{$i} {
+        color: var(--word-stage-text-#{$i});
+      }
     }
   }
 }

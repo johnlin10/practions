@@ -358,7 +358,8 @@ function WordRound({
       save()
       setSummary({
         results: [...results.current.values()],
-        after: states.current,
+        // 紀錄已存檔，從紀錄重算才有熟練度（含「再練一次」的結果）
+        after: collectWordStates(getAllHistory(), subject.id),
         newWords: cards.current.size,
       })
     }, wait)

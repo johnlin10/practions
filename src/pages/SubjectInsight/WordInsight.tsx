@@ -16,16 +16,9 @@ import MapGrid from './MapGrid'
 import WordProgress from '@/pages/WordPractice/WordProgress'
 import '@/pages/WordPractice/WordPractice.scss'
 
-/** 單字地圖的顏色：未學習是底色，辨識到拼寫逐級加深，已掌握最亮（沿用題目地圖的配色）。 */
-const stageColor = (
-  stage: number,
-): { className: string; style?: React.CSSProperties } =>
-  stage === 0 || stage === 4
-    ? { className: stage ? 's3' : 's0' }
-    : {
-        className: 's2',
-        style: { '--mastered': (stage - 1) / 3 } as React.CSSProperties,
-      }
+/** 階段的顏色（WordPractice.scss）；未學習沿用題目地圖的底色。 */
+const stageClass = (stage: number): string =>
+  stage ? `word-stage-${stage}` : 's0'
 
 /** 一個單字：英文、中文、目前階段與進度，點擊播放發音。 */
 function WordRow({
@@ -46,7 +39,7 @@ function WordRow({
       </span>
       <span
         className={`word-list-state ${
-          state.stage === 4 ? 'up' : state.stage ? 'steady' : 'none'
+          state.stage ? stageClass(state.stage) : 'none'
         }`}
       >
         {WORD_STAGES[state.stage]}
@@ -140,12 +133,10 @@ function WordInsight({
             <MapGrid
               cells={words.map((w) => {
                 const stage = stageOf(w.id)
-                const { className, style } = stageColor(stage)
                 return {
                   id: w.id,
                   label: `${w.english}，${WORD_STAGES[stage]}`,
-                  className: className === 's2' ? 's2 graded' : className,
-                  style,
+                  className: stageClass(stage),
                 }
               })}
               picked={picked}
@@ -165,27 +156,23 @@ function WordInsight({
             </div>
           </div>
           <div className="word-stage-filter" role="group" aria-label="篩選階段">
-            {WORD_STAGES.map((name, stage) => {
-              const { className, style } = stageColor(stage)
-              return (
-                <button
-                  key={name}
-                  type="button"
-                  className={filter === stage ? 'active' : undefined}
-                  aria-pressed={filter === stage}
-                  disabled={!stages[stage]}
-                  onClick={() => setFilter(filter === stage ? null : stage)}
-                >
-                  <i
-                    className={`insight-swatch ${className} stage`}
-                    style={style}
-                    aria-hidden="true"
-                  />
-                  <strong>{stages[stage]}</strong>
-                  {name}
-                </button>
-              )
-            })}
+            {WORD_STAGES.map((name, stage) => (
+              <button
+                key={name}
+                type="button"
+                className={filter === stage ? 'active' : undefined}
+                aria-pressed={filter === stage}
+                disabled={!stages[stage]}
+                onClick={() => setFilter(filter === stage ? null : stage)}
+              >
+                <i
+                  className={`insight-swatch ${stageClass(stage)}`}
+                  aria-hidden="true"
+                />
+                <strong>{stages[stage]}</strong>
+                {name}
+              </button>
+            ))}
           </div>
         </div>
       </section>
@@ -213,7 +200,7 @@ function WordInsight({
           </div>
         )}
         <p className="insight-words-note">
-          進度依單字練習計算，測驗成績不影響單字的階段，答錯的單字會優先安排練習。
+          三段進度依序為辨識、重組與拼寫，通過的階段會填滿，目前的階段依練習與測驗的作答情況增減，久未練習會慢慢下降。測驗答錯的單字會優先安排練習。
         </p>
       </section>
     </>

@@ -6,6 +6,8 @@
  * - 連續兩輪答錯，換成較簡單的題型。使用提示與「再練一次」不計入答對次數。
  * - 測驗成績不改變階段：最近一次測驗答錯的單字（missed）只是優先出題，練習答過一次就恢復原本的安排。
  *
+ * - 熟練度（familiarityOf）只用來顯示進度條，不影響階段與出題。
+ *
  * 進度不另外保存：每次都從作答紀錄依時間重算，跟著紀錄一起同步、匯出與刪除。
  */
 import type { HistoryRecord, WordKind, WordResult } from '@/types'
@@ -20,6 +22,7 @@ import {
   isNextSession,
   isUnanswered,
   wordResultsOf,
+  type Streak,
 } from '@/data/wrongQuestions'
 import { shuffle } from '@/utils/pick-questions'
 
@@ -44,6 +47,15 @@ export interface WordState {
   at: number
   // 最近一次測驗答錯，練習還沒確認過
   missed?: boolean
+  // 練習與測驗的全部作答，舊到新；用來推算熟練度
+  answers?: readonly WordAnswer[]
+}
+
+/** 一次作答：題型屬於哪個階段、答得多好（scoreOf）與時間（毫秒）。 */
+interface WordAnswer {
+  stage: number
+  score: number
+  at: number
 }
 
 export const NEW_WORD: WordState = {
@@ -137,6 +149,60 @@ export function answerWord(
   return { ...counted, stage: (state.stage + 1) as WordStage, count: 0 }
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** 答得多好（0–1）：一次答對、用提示或修正後答對、再練才答對、沒答對。 */
+const scoreOf = ({ isCorrect, hinted, retryCorrect }: WordResult): number =>
+  isCorrect ? (hinted ? 0.5 : 1) : retryCorrect ? 0.25 : 0
+
+/**
+ * 對目前階段的熟練度（0–1），從這個單字的全部作答（含測驗）推算，三項相乘：
+ * - 準度：答得多好的加權平均，越近期、題型越接近目前階段的比重越高；平方讓答錯的影響更明顯。
+ * - 把握：在這個階段（或更難的題型）答對過多少次，同一天內重複答對只算一半。
+ * - 記憶：距離上次答對越久越低，答對過的天數越多降得越慢，最低保留四成。
+ */
+function estimate(answers: readonly WordAnswer[], stage: number, now: Date) {
+  let score = 0
+  let weight = 0
+  answers.forEach((answer, i) => {
+    const w =
+      0.8 ** (answers.length - 1 - i) * 0.5 ** Math.abs(answer.stage - stage)
+    score += w * answer.score
+    weight += w
+  })
+
+  let proof = 0
+  let last: Streak | undefined
+  for (const answer of answers) {
+    if (answer.stage < stage || !answer.score) continue
+    const date = new Date(answer.at)
+    const spaced = !last || isNextSession(last, date)
+    proof += answer.score * (spaced ? 1 : 0.5)
+    if (spaced) last = { count: 1, day: dayOf(date), at: answer.at }
+  }
+  if (!proof) return 0
+
+  const right = answers.filter((answer) => answer.score >= 0.5)
+  const days = new Set(right.map(({ at }) => dayOf(new Date(at)))).size
+  const passed =
+    Math.max(0, now.getTime() - (right[right.length - 1]?.at ?? 0)) / DAY_MS
+  const memory = 0.4 + 0.6 * 0.5 ** (passed / (7 * (days + 1)))
+  return (score / weight) ** 2 * (1 - 0.4 ** proof) * memory
+}
+
+/** 辨識、重組、拼寫三段進度（0–1）：通過的階段固定滿格，目前的階段是熟練度（通過前最多九成），還沒到的是 0。 */
+export const familiarityOf = (
+  { stage, answers = [] }: WordState,
+  now = new Date(),
+): number[] =>
+  [1, 2, 3].map((i) =>
+    i < stage
+      ? 1
+      : i === stage
+        ? Math.min(estimate(answers, stage, now), 0.9)
+        : 0,
+  )
+
 /** 這次答錯後，下一輪會不會換成較簡單的題目。 */
 export const isEased = (before: WordState, after: WordState): boolean =>
   before.stage < 4 &&
@@ -144,7 +210,7 @@ export const isEased = (before: WordState, after: WordState): boolean =>
   after.miss === 0 &&
   (after.stage < before.stage || after.count < before.count)
 
-/** 從作答紀錄算出題庫裡每個單字的進度，key 為題號；沒學過、測驗也沒答錯過的不在裡面。 */
+/** 從作答紀錄算出題庫裡每個單字的進度，key 為題號；沒學過、測驗也沒考過的不在裡面。 */
 export function collectWordStates(
   history: readonly HistoryRecord[],
   subjectId: string,
@@ -155,27 +221,43 @@ export function collectWordStates(
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
   for (const record of records) {
     const now = new Date(record.date)
-    // 測驗（以及 v4.4 的隨手練、錯題複習）：只記錄最近一次是不是答錯
-    for (const result of allSectionsOf(record).flatMap((s) => s.results)) {
-      if (isUnanswered(result)) continue
-      const state = states.get(result.questionId)
-      if (state || !result.isCorrect)
+    // 測驗（以及 v4.4 的隨手練、錯題複習）：記錄最近一次是不是答錯，並列入熟練度
+    for (const { mode, results } of allSectionsOf(record)) {
+      for (const result of results) {
+        if (isUnanswered(result)) continue
+        const state = states.get(result.questionId) ?? NEW_WORD
         states.set(result.questionId, {
-          ...(state ?? NEW_WORD),
+          ...state,
           missed: !result.isCorrect,
+          answers: [
+            ...(state.answers ?? []),
+            {
+              stage: mode === 'pvqc_write' ? 3 : 1,
+              score: Number(result.isCorrect),
+              at: now.getTime(),
+            },
+          ],
         })
+      }
     }
     for (const word of wordResultsOf(record)) {
       const state = states.get(word.questionId) ?? NEW_WORD
-      states.set(
-        word.questionId,
-        answerWord(
+      states.set(word.questionId, {
+        ...answerWord(
           // 沒有單字卡的紀錄（例如第一次學習的紀錄被刪除）一樣從辨識開始
           meetWord(state, word.card === 'known', now),
           word,
           now,
         ),
-      )
+        answers: [
+          ...(state.answers ?? []),
+          {
+            stage: stageOf(word.kind),
+            score: scoreOf(word),
+            at: now.getTime(),
+          },
+        ],
+      })
     }
   }
   return states

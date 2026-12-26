@@ -392,13 +392,15 @@ $graded-max: 80%;
     color-mix(in srgb, var(--map-s3) $graded-max, var(--map-s2-low))
   );
 }
-// 單字練習的階段：跟格子同色，不用漸層色條
-.insight-swatch.s2.stage {
-  background-color: color-mix(
-    in srgb,
-    var(--map-s3) calc(var(--mastered) * #{$graded-max}),
-    var(--map-s2-low)
-  );
+// 單字練習的階段：顏色在 WordPractice.scss
+@for $i from 1 through 4 {
+  .insight-cell.word-stage-#{$i},
+  .insight-cell.word-stage-#{$i}:not(:disabled):hover,
+  .insight-swatch.word-stage-#{$i} {
+    background-color: var(--word-stage-#{$i});
+    border: none;
+    box-shadow: none;
+  }
 }
 .insight-cell:not(:disabled):active {
   transform: none;

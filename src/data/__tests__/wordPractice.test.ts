@@ -9,6 +9,7 @@ import {
   chooseWords,
   collectWordStates,
   countStages,
+  familiarityOf,
   isEased,
   isWordDue,
   meetWord,
@@ -353,5 +354,130 @@ describe('moveTile', () => {
   })
   it('拖回原位不變', () => {
     expect(moveTile([0, 1, 2], 1, 1, true)).toEqual([0, 1, 2])
+  })
+})
+
+describe('familiarityOf', () => {
+  type Answer = [WordKind, day: number, patch?: Partial<WordResult>]
+  const X = { isCorrect: false }
+  const retried = { isCorrect: false, retryCorrect: true }
+  const stateAfter = (answers: Answer[], quiz: HistoryRecord[] = []) =>
+    collectWordStates(
+      [
+        ...answers.map(([kind, d, patch], i) => {
+          const date = day(d, 12 + i * 0.1)
+          const word: WordResult = {
+            questionId: '1',
+            english: 'worda',
+            chinese: '單字1',
+            kind,
+            isCorrect: true,
+            ...patch,
+          }
+          return buildWordRecord(subject, [word], date, date)
+        }),
+        ...quiz,
+      ],
+      subject.id,
+    ).get('1')!
+  // 目前階段的熟練度，最後一次作答當天看
+  const level = (
+    answers: Answer[],
+    now = answers[answers.length - 1][1],
+    quiz?: HistoryRecord[],
+  ): number => {
+    const state = stateAfter(answers, quiz)
+    return familiarityOf(state, day(now, 13.5))[state.stage - 1]
+  }
+  const clean: Answer[] = [
+    ['read', 0],
+    ['recall', 0],
+    ['fill', 0],
+    ['build', 0],
+  ]
+
+  it('通過的階段固定滿格，還沒到的階段是 0', () => {
+    expect(familiarityOf(stateAfter(clean), day(3650))).toEqual([1, 1, 0])
+    expect(familiarityOf(at({ stage: 4 }))).toEqual([1, 1, 1])
+    expect(familiarityOf(NEW_WORD)).toEqual([0, 0, 0])
+  })
+
+  it('同樣答對過一次，過程越順利越高', () => {
+    const smooth = level([...clean, ['spell', 0]])
+    const hinted = level([...clean, ['spell', 0, { hinted: true }]])
+    const fixed = level([...clean, ['spell', 0, retried], ['spell', 0]])
+    const wrong = level([...clean, ['spell', 0, X], ['spell', 0]])
+    // 前面的階段也答錯過
+    const shaky = level([
+      ['read', 0],
+      ['recall', 0],
+      ['fill', 0, retried],
+      ['fill', 0],
+      ['build', 0],
+      ['spell', 0, retried],
+      ['spell', 0],
+    ])
+    expect(smooth).toBeGreaterThan(fixed)
+    expect(fixed).toBeGreaterThan(wrong)
+    expect(fixed).toBeGreaterThan(shaky)
+    expect(smooth).toBeGreaterThan(hinted)
+    expect(hinted).toBeGreaterThan(0)
+  })
+
+  it('答對上升、答錯下降；已掌握後答錯會退回，但不會歸零', () => {
+    const once = level([...clean, ['spell', 0]])
+    const missed = level([...clean, ['spell', 0], ['spell', 1, X]])
+    expect(missed).toBeLessThan(once)
+    expect(
+      level([...clean, ['spell', 0], ['spell', 1, X], ['spell', 2]]),
+    ).toBeGreaterThan(missed)
+    const lapsed: Answer[] = [
+      ...clean,
+      ['spell', 0],
+      ['spell', 1],
+      ['spell', 5, X],
+    ]
+    expect(stateAfter(lapsed).stage).toBe(3)
+    expect(level(lapsed)).toBeGreaterThan(0.2)
+  })
+
+  it('久沒練慢慢下降但有下限，練過越多天降得越慢', () => {
+    const once: Answer[] = [...clean, ['spell', 0]]
+    const kept = (answers: Answer[], after: number): number => {
+      const last = answers[answers.length - 1][1]
+      return level(answers, last + after) / level(answers)
+    }
+    expect(kept(once, 14)).toBeCloseTo(0.7, 1)
+    expect(kept(once, 3650)).toBeCloseTo(0.4)
+    const spread: Answer[] = clean.map(([kind], i) => [kind, i * 2])
+    expect(kept([...spread, ['spell', 8]], 14)).toBeGreaterThan(kept(once, 14))
+  })
+
+  it('測驗的對錯也列入；通過前最多九成', () => {
+    const quiz = (isCorrect: boolean): HistoryRecord =>
+      ({
+        subject: { id: subject.id, name: '', baseQuestionType: 'vocabulary' },
+        date: day(0, 13),
+        results: {
+          stageResults: [
+            {
+              mode: 'pvqc_write',
+              questionResults: [
+                { questionId: '1', userAnswer: 'x', isCorrect },
+              ],
+            },
+          ],
+        },
+      }) as unknown as HistoryRecord
+    const once: Answer[] = [...clean, ['spell', 0]]
+    expect(level(once, 0, [quiz(true)])).toBeGreaterThan(level(once))
+    expect(level(once, 0, [quiz(false)])).toBeLessThan(level(once))
+    expect(
+      level(
+        once,
+        0,
+        Array.from({ length: 9 }, () => quiz(true)),
+      ),
+    ).toBe(0.9)
   })
 })

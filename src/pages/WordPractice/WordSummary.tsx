@@ -155,11 +155,7 @@ function WordSummary({
           <div className="word-list">
             {results.map((r) => {
               const state = stateOf(r)
-              const tone = !r.isCorrect
-                ? 'weak'
-                : isUp(r) || state.stage === 4
-                  ? 'up'
-                  : 'steady'
+              const tone = r.isCorrect ? `word-stage-${state.stage}` : 'weak'
               return (
                 <button
                   key={r.questionId}
@@ -188,8 +184,8 @@ function WordSummary({
             })}
           </div>
           <p className="word-summary-note">
-            三段進度依序為辨識、重組與拼寫，每個階段答對 2
-            次就進入下一階段；連續兩輪答錯，則換成較簡單的題目。在兩個不同日子拼寫正確，才算已掌握。
+            三段進度依序為辨識、重組與拼寫，通過的階段會填滿，目前的階段依作答情況增減，久未練習會慢慢下降。每個階段答對
+            2 次就進入下一階段；在兩個不同日子拼寫正確，才算已掌握。
           </p>
         </div>
         <div className="word-summary-actions">
