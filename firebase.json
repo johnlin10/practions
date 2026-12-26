@@ -51,6 +51,15 @@
           ]
         },
         {
+          "source": "/audio/words-v1/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=86400"
+            }
+          ]
+        },
+        {
           "source": "/audio/*.pack",
           "headers": [
             {
@@ -97,6 +106,15 @@
         },
         {
           "source": "/videos/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=86400"
+            }
+          ]
+        },
+        {
+          "source": "/audio/words-v1/**",
           "headers": [
             {
               "key": "Cache-Control",

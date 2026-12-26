@@ -295,7 +295,15 @@
     letter-spacing: 0;
   }
 
+  // 拖動時頁面不跟著捲動
+  .word-line > button,
+  .word-tiles > button {
+    touch-action: none;
+  }
+
   .word-line {
+    // 方塊滑動的起點以這一列計算（useTileDrag）
+    position: relative;
     flex-shrink: 0;
     align-content: center;
     gap: 12px 5px;
@@ -332,7 +340,6 @@
 
     > button {
       translate: none;
-      animation: word-tile-in m.dur(0.24s) m.$ease-out-pop;
 
       &:disabled {
         opacity: 1;
@@ -345,7 +352,15 @@
         border-width: 0 0 3px;
         border-radius: 0;
         box-shadow: none;
-        animation: none;
+      }
+
+      // 拖動中放開後的位置
+      &.holding,
+      &.holding:not(:disabled):hover {
+        color: transparent;
+        background: var(--fill-color);
+        border: 2px dashed var(--border-color);
+        box-shadow: none;
       }
 
       &.correct {
@@ -493,6 +508,38 @@
   transition: opacity m.dur(0.2s) ease;
 }
 
+// 跟著手指移動的字母方塊
+.word-drag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  pointer-events: none;
+
+  > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary-text-color);
+    background-color: var(--primary-background-color);
+    border: 2px solid var(--primary-color);
+    border-radius: 12px;
+    box-shadow: 0 3px 0 var(--primary-color);
+    transform: scale(1.12);
+    animation: word-drag-up m.dur(0.16s) m.$ease-out-quint;
+  }
+}
+
+@keyframes word-drag-up {
+  from {
+    transform: scale(1);
+  }
+}
+
 // 短暫提示：浮在底部按鈕上方
 .word-toast {
   position: absolute;
@@ -519,17 +566,85 @@
 
 // ── 結算 ──
 .quiz-page .word-summary {
-  animation: quiz-fade-in 0.3s ease-out;
+  // 疊在全螢幕光帶（.quiz-summary-fx）上面
+  z-index: 4;
 
+  // 捲動範圍延伸到螢幕邊緣，上下用漸層淡出，內容不會憑空切斷
   > .word-summary-scroll {
     flex: 1;
     min-height: 0;
+    margin: -24px -24px 0;
+    padding: 24px 24px 32px;
     overflow-y: auto;
     border-radius: 0;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      black 24px,
+      black calc(100% - 32px),
+      transparent 100%
+    );
 
     p {
       margin: 0;
     }
+  }
+
+  // 揭曉獎章時（節奏同作答頁的結算）：先在螢幕中央放大翻面，歸位後才出現其他內容
+  &:not(.shown) > .word-summary-scroll {
+    overflow: hidden;
+  }
+
+  .word-summary-hero {
+    display: flex;
+    border-radius: 0;
+    transform: translateY(calc(50dvh - 100px)) scale(1.36);
+    transition: transform m.dur(0.56s) m.$ease-out-quint;
+  }
+
+  &.shown .word-summary-hero {
+    transform: none;
+  }
+
+  .word-summary-emblem {
+    display: flex;
+    border-radius: 0;
+  }
+
+  &.phase-buildup:not(.perfect) .word-summary-emblem {
+    animation: quiz-summary-flip-windup m.dur(0.36s) ease-in forwards;
+  }
+
+  &.phase-climax:not(.perfect) .word-summary-emblem {
+    animation: quiz-summary-flip-land m.dur(0.5s) m.$ease-out-pop forwards;
+  }
+
+  &.phase-climax.perfect .word-summary-emblem {
+    animation: quiz-summary-flip-double m.dur(0.65s) m.$ease-out-pop forwards;
+  }
+
+  .word-summary-head > :not(.word-summary-hero),
+  .word-list,
+  .word-summary-note,
+  > .word-summary-actions {
+    transition:
+      opacity m.dur(0.36s) m.$ease-settle,
+      transform m.dur(0.36s) m.$ease-settle;
+  }
+
+  &:not(.shown) {
+    .word-summary-head > :not(.word-summary-hero),
+    .word-list,
+    .word-summary-note {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  &:not(.phase-ready) > .word-summary-actions {
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
   }
 
   .word-summary-head {
@@ -602,7 +717,6 @@
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding-top: 18px;
     border-radius: 0;
 
     > p {
@@ -804,13 +918,6 @@
   from {
     opacity: 0;
     transform: translateY(10px) scale(0.96);
-  }
-}
-
-@keyframes word-tile-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.9);
   }
 }
 

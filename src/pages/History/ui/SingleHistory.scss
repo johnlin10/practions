@@ -224,6 +224,11 @@
       }
     }
 
+    // 單字練習的逐字結果：沒有組標題，跟篩選按鈕留一點距離
+    > .word-list {
+      margin-top: 18px;
+    }
+
     // 各組（題型或 PVQC 階段）各自一個列表，組標題在列表外
     > .questions-list {
       display: flex;

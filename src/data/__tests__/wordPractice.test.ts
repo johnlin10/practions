@@ -12,6 +12,7 @@ import {
   isEased,
   isWordDue,
   meetWord,
+  moveTile,
   planWords,
   splitWord,
   type WordState,
@@ -253,5 +254,28 @@ describe('單字練習紀錄', () => {
 
     record.results.words!.push(null as never, { kind: 'x' } as never)
     expect(wordResultsOf(record)).toHaveLength(3)
+  })
+})
+
+describe('moveTile', () => {
+  const _ = null
+  it('重組：拖到其他字母上會插入，其餘依序讓位', () => {
+    expect(moveTile([0, 1, 2, 3], 3, 1, true)).toEqual([0, 3, 1, 2])
+    expect(moveTile([0, 1, 2, 3], 0, 2, true)).toEqual([1, 2, 0, 3])
+  })
+  it('拖到空格：直接放過去，其他字母不動', () => {
+    expect(moveTile([0, 1, _, _], 0, 3, true)).toEqual([_, 1, _, 0])
+    expect(moveTile([0, _, _], 5, 2, true)).toEqual([0, _, 5])
+  })
+  it('從下方插入：往最近的空格擠，不會弄丟字母', () => {
+    expect(moveTile([0, 1, _, 2], 5, 0, true)).toEqual([5, 0, 1, 2])
+    expect(moveTile([_, 1, 2], 5, 2, true)).toEqual([1, 2, 5])
+  })
+  it('填空：互換或取代，不移動其他格', () => {
+    expect(moveTile([0, 1, 2], 0, 2, false)).toEqual([2, 1, 0])
+    expect(moveTile([0, 1, _], 5, 0, false)).toEqual([5, 1, _])
+  })
+  it('拖回原位不變', () => {
+    expect(moveTile([0, 1, 2], 1, 1, true)).toEqual([0, 1, 2])
   })
 })

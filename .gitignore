@@ -45,6 +45,9 @@ practions-history-*.json
 # 語音包產生快取（由 pnpm generate-audio 建立，不進版控）
 /.audio-cache
 
+# 單字語音檔（約 2.5 萬個，部署前由 pnpm generate-word-audio 補齊，不進版控）
+/public/audio/words-v*/
+
 # Firebase 模擬器的記錄檔
 *-debug.log
 

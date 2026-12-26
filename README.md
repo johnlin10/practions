@@ -74,6 +74,7 @@ Practions 是一個以「單純、好練、記得住」為核心設計的題庫�
 
 - **只看正確答案**：一般題庫可在「檢視方式」切換成只列出正確答案，需要時再點一下展開其他選項。
 - **單字題庫背誦模式**：緊湊單行列表呈現英文與中文，點擊單字或發音圖示即可朗讀；「檢視方式」支援遮罩中文或英文（點擊短暫顯現 2 秒）、排序（預設、短到長、A–Z、隨機）與每 20 字分組。
+- **單字發音**：常用英文單字與內建題庫的單字使用預先錄製的語音檔，播放時才下載，下載後離線也能播放；沒有語音檔的單字改用裝置的系統語音。
 - **考試期間鎖定**：正式考試期間可設定鎖定特定科目的題庫、測驗與相關紀錄，考試結束後自動解鎖。
 
 ### 輔助功能與無障礙體驗
@@ -146,6 +147,7 @@ pnpm install
 | `pnpm lint` | 執行 ESLint 靜態檢查 |
 | `pnpm format` | 使用 Prettier 格式化程式碼 |
 | `pnpm generate-audio` | 依題庫內容重新產生「朗讀題目」靜態語音包（含快取） |
+| `pnpm generate-word-audio` | 產生英文單字發音的語音檔，只補上還沒有的單字；語音檔不進版控，部署前會自動執行（需要 uv 與 ffmpeg） |
 | `pnpm build-deploy` | 建置並部署至 Firebase Hosting 正式站（`hosting:live`） |
 | `pnpm deploy-beta` | 建置並部署至 Beta 測試站（`hosting:beta`） |
 | `firebase deploy --only firestore:rules` | 部署 Cloud Firestore 安全規則 |

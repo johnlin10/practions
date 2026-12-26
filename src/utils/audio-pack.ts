@@ -514,6 +514,35 @@ export function cancelAudioPackPlayback(): void {
   revokeActiveUrl()
 }
 
+/** 播放單一語音檔（單字發音）。播放失敗或被瀏覽器阻擋時呼叫 onError，由呼叫端改用系統語音。 */
+export function playAudioClip(
+  clip: Blob,
+  opts: Omit<PlayAudioPackOptions, 'optionOrder'>,
+): void {
+  cancelAudioPackPlayback()
+  const audio = getSharedAudio()
+  if (!audio) {
+    opts.onError?.()
+    return
+  }
+  const token = activePlayToken
+  const finish = (done?: () => void): void => {
+    if (token !== activePlayToken) return
+    cancelAudioPackPlayback()
+    done?.()
+  }
+  activeObjectUrl = URL.createObjectURL(clip)
+  audio.volume = 1
+  audio.src = activeObjectUrl
+  const { speechRate } = getSettings()
+  audio.defaultPlaybackRate = speechRate
+  audio.playbackRate = speechRate
+  audio.onplay = () => opts.onStart?.()
+  audio.onended = () => finish(opts.onEnd)
+  audio.onerror = () => finish(opts.onError)
+  audio.play().catch(() => finish(opts.onError))
+}
+
 // 分段播放時的自然停頓（毫秒，播放時會依朗讀語速等比縮放）
 const STEM_TO_OPTIONS_GAP_MS = 220
 const LETTER_TO_TEXT_GAP_MS = 80

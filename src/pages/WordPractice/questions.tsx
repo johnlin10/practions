@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { VocabularyQuestion } from '@/types/questions'
 import { buildPuzzle, type WordStep } from '@/data/wordPractice'
 import { shuffle } from '@/utils/pick-questions'
@@ -7,6 +8,7 @@ import { isSpelledRight } from '@/utils/scoring'
 import { playFeedbackSound } from '@/utils/sound'
 import { speakEnglish } from '@/utils/tts'
 import { OptionMark, revealClass } from '@/pages/Quiz/components/option-mark'
+import { useTileDrag } from './useTileDrag'
 
 export interface QuestionProps {
   kind: WordStep['kind']
@@ -213,6 +215,13 @@ export function PairQuestion({
   const [wrong, setWrong] = useState<string[]>([])
   const missed = useRef(false)
 
+  // 配錯的紅色只閃一下就恢復，兩個都可以馬上再選
+  useEffect(() => {
+    if (wrong.length === 0) return
+    const timer = setTimeout(() => setWrong([]), 600)
+    return () => clearTimeout(timer)
+  }, [wrong])
+
   const speak = (word: VocabularyQuestion): void => {
     setPlaying(word.id)
     const stop = (): void =>
@@ -316,7 +325,7 @@ export function PairQuestion({
   )
 }
 
-/** 字母填空與字母重組：點字母方塊依序填入，點已填的格子可以移除。 */
+/** 字母填空與字母重組：點字母方塊依序填入、點已填的格子移除，也可以拖動放入或調整順序。 */
 export function TileQuestion(props: QuestionProps) {
   const {
     kind,
@@ -334,6 +343,11 @@ export function TileQuestion(props: QuestionProps) {
   const [hinted, setHinted] = useState(false)
   const [checked, setChecked] = useState(false)
   const { play } = useSpeech(word.english, props, !silent)
+  const { view, drag, lineRef, comeFrom, start, isClick, ghostProps } =
+    useTileDrag(filled, setFilled, {
+      insert: kind === 'build',
+      locked: checked,
+    })
 
   const isRight = (gap: number): boolean => {
     const choice = filled[gap]
@@ -342,7 +356,9 @@ export function TileQuestion(props: QuestionProps) {
   const complete = !filled.includes(null)
   const solved = gaps.every((_, gap) => isRight(gap))
 
-  const place = (choice: number): void => {
+  const place = (choice: number, tile: HTMLElement): void => {
+    if (!isClick()) return
+    comeFrom(choice, tile.getBoundingClientRect())
     const gap = filled.indexOf(null)
     if (gap >= 0) setFilled(filled.map((c, i) => (i === gap ? choice : c)))
   }
@@ -382,6 +398,7 @@ export function TileQuestion(props: QuestionProps) {
           <SpeakButton onClick={play} />
         </div>
         <div
+          ref={lineRef}
           className={`word-line${letters ? ' letters' : ''}`}
           style={
             { '--tiles': Math.min(tiles.length, 9) } as React.CSSProperties
@@ -398,11 +415,13 @@ export function TileQuestion(props: QuestionProps) {
                   {tile.text}
                 </span>
               )
-            const choice = filled[gap]
+            const choice = view[gap]
             return (
               <button
                 key={i}
                 type="button"
+                data-gap={gap}
+                data-choice={choice ?? undefined}
                 className={
                   choice === null
                     ? 'hole'
@@ -410,9 +429,13 @@ export function TileQuestion(props: QuestionProps) {
                       ? isRight(gap)
                         ? 'correct'
                         : 'wrong'
-                      : undefined
+                      : choice === drag?.choice
+                        ? 'holding'
+                        : undefined
                 }
-                disabled={checked || choice === null}
+                // 拖動中不能停用按鈕，否則收不到後續的觸控
+                disabled={checked || (choice === null && !drag)}
+                onPointerDown={(e) => choice !== null && start(e, choice)}
                 aria-label={
                   choice === null
                     ? `第 ${i + 1} 格，尚未填入`
@@ -421,6 +444,7 @@ export function TileQuestion(props: QuestionProps) {
                       : `移除 ${choices[choice]}`
                 }
                 onClick={() =>
+                  isClick() &&
                   setFilled(filled.map((c, n) => (n === gap ? null : c)))
                 }
               >
@@ -434,14 +458,29 @@ export function TileQuestion(props: QuestionProps) {
             <button
               key={i}
               type="button"
-              className={filled.includes(i) ? 'used' : undefined}
-              disabled={checked || filled.includes(i)}
-              onClick={() => place(i)}
+              className={
+                filled.includes(i) || drag?.choice === i ? 'used' : undefined
+              }
+              disabled={checked || (filled.includes(i) && !drag)}
+              onPointerDown={(e) => !filled.includes(i) && start(e, i)}
+              onClick={(e) => !filled.includes(i) && place(i, e.currentTarget)}
             >
               {text}
             </button>
           ))}
         </div>
+        {drag &&
+          createPortal(
+            <div
+              {...ghostProps}
+              className="word-drag"
+              style={{ width: drag.width, height: drag.height }}
+              aria-hidden="true"
+            >
+              <span>{drag.text}</span>
+            </div>,
+            document.body,
+          )}
       </div>
       <div className="word-foot">
         <button

@@ -35,6 +35,7 @@ import {
   playStageNextSound,
 } from '@/utils/sound'
 import { cancelSpeech, primeSpeech, speakEnglish } from '@/utils/tts'
+import { preloadWordAudio } from '@/utils/word-audio'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
 import FeedbackBadge from '@/components/MotionGraphics/FeedbackBadge'
 import RetryEmblem from '@/components/MotionGraphics/RetryEmblem'
@@ -60,7 +61,7 @@ const ASK: Record<WordStep['kind'], string> = {
   recall: '選出對應的英文',
   listen: '聽發音，選出中文意思',
   fill: '補上缺少的字母',
-  build: '點選字母，拼出單字',
+  build: '點選或拖動字母，拼出單字',
   spell: '拼寫英文單字',
   dict: '聽發音，拼寫英文單字',
 }
@@ -174,6 +175,17 @@ function WordRound({
     },
     [],
   )
+
+  // 先下載這一輪的發音，再下載題庫其他單字，之後離線也能練習
+  useEffect(() => {
+    const abort = new AbortController()
+    const now = round.steps.flatMap((step) => step.words)
+    void preloadWordAudio(
+      [...new Set([...now, ...round.words].map((word) => word.english))],
+      abort.signal,
+    )
+    return () => abort.abort()
+  }, [round])
 
   useEffect(() => {
     if (!toast) return

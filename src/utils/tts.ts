@@ -2,7 +2,8 @@
  * TTS（語音合成）工具
  *
  * 使用瀏覽器內建 Web Speech API 播放英文單字與中文題目朗讀。
- * - PVQC 聽力題與單字題庫使用英文語音（speakEnglish）。
+ * - PVQC 聽力題與單字題庫使用英文語音（speakEnglish）：優先播放預先錄好的單字語音檔（word-audio.ts），
+ *   沒有語音檔的單字才用系統語音，手機內建語音的部分單字很難聽清楚。
  * - 輔助功能「朗讀題目」使用臺灣繁體中文語音分段依序朗讀題目與選項（speakChineseSequence）。
  *
  * 部分語音是線上語音（localService 為 false，例如 Chrome 的 Google US English / Google 國語（臺灣）、
@@ -12,12 +13,20 @@
 import type { Question } from '@/types/questions'
 import { getSettings } from '@/data/settingsStore'
 import { normalizeOptionOrder } from '@/utils/option-order'
+import {
+  cancelAudioPackPlayback,
+  playAudioClip,
+  primeAudioPackPlayback,
+} from '@/utils/audio-pack'
+import { cachedWordAudio, loadWordAudio } from '@/utils/word-audio'
 
 let cachedVoices: SpeechSynthesisVoice[] = []
 let cachedPickedVoice: SpeechSynthesisVoice | null = null
 let cachedPickedChineseVoice: SpeechSynthesisVoice | null = null
 let activeUtterance: SpeechSynthesisUtterance | null = null
 let speechGeneration = 0
+// 正在讀取或播放單字語音檔時，被中斷要做的事
+let stopClip: (() => void) | null = null
 let sequenceTimer: ReturnType<typeof setTimeout> | null = null
 
 // 多段朗讀時，每段（題目與各選項）之間的停頓毫秒數
@@ -127,6 +136,8 @@ function refreshVoices(): void {
 let primed = false
 
 export function primeSpeech(): void {
+  // 單字語音檔用 <audio> 播放，要另外解鎖
+  primeAudioPackPlayback()
   if (primed) return
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
   primed = true
@@ -276,19 +287,60 @@ function speakUtterance(text: string, opts: InternalSpeakOptions): void {
   synth.speak(utterance)
 }
 
+/** 停止單字語音檔。跟系統語音被中斷時一樣，會通知原本的呼叫端結束。 */
+function cancelClip(): void {
+  const stop = stopClip
+  stopClip = null
+  stop?.()
+}
+
 export function speakEnglish(text: string, opts: SpeakOptions = {}): void {
   clearSequenceTimer()
+  cancelClip()
   const generation = ++speechGeneration
-  speakUtterance(text, {
-    ...opts,
-    lang: 'en',
-    generation,
-    cancelFirst: true,
+  const synthesize = (): void =>
+    speakUtterance(text, { ...opts, lang: 'en', generation, cancelFirst: true })
+
+  const ready = cachedWordAudio(text)
+  if (ready === null) {
+    synthesize()
+    return
+  }
+
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+  const settle = (next?: () => void) => (): void => {
+    if (generation !== speechGeneration) return
+    stopClip = null
+    next?.()
+  }
+  const play = (clip: Blob): void => {
+    stopClip = () => {
+      cancelAudioPackPlayback()
+      opts.onEnd?.()
+    }
+    playAudioClip(clip, {
+      onStart: opts.onStart,
+      onEnd: settle(opts.onEnd),
+      onError: settle(synthesize),
+    })
+  }
+  if (ready) {
+    play(ready)
+    return
+  }
+  // 還沒下載：下載完才播放時已經不在點擊當下，要先解鎖
+  primeSpeech()
+  stopClip = () => opts.onEnd?.()
+  void loadWordAudio(text).then((clip) => {
+    if (generation !== speechGeneration) return
+    if (clip) play(clip)
+    else settle(synthesize)()
   })
 }
 
 export function speakChinese(text: string, opts: SpeakOptions = {}): void {
   clearSequenceTimer()
+  cancelClip()
   const generation = ++speechGeneration
   speakUtterance(text, {
     ...opts,
@@ -307,6 +359,7 @@ export function speakChineseSequence(
   opts: SpeakOptions = {},
 ): void {
   clearSequenceTimer()
+  cancelClip()
   const generation = ++speechGeneration
   const cleaned = segments.map((s) => s.trim()).filter(Boolean)
 
@@ -403,6 +456,7 @@ export function buildQuestionSpeechSegments(
 export function cancelSpeech(): void {
   clearSequenceTimer()
   speechGeneration++
+  cancelClip()
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel()
   }

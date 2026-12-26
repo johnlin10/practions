@@ -1,6 +1,6 @@
 {
   "name": "practions",
-  "version": "4.5.0 Beta 1",
+  "version": "4.5.0 Beta 2",
   "private": true,
   "license": "MIT",
   "dependencies": {
@@ -24,10 +24,11 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "deploy": "firebase deploy --only hosting:live",
-    "build-deploy": "pnpm og-image && pnpm build && firebase deploy --only hosting:live",
-    "deploy-beta": "pnpm og-image && OG_ORIGIN=https://beta.practions.app pnpm build && firebase deploy --only hosting:beta",
+    "build-deploy": "pnpm generate-word-audio && pnpm og-image && pnpm build && firebase deploy --only hosting:live",
+    "deploy-beta": "pnpm generate-word-audio && pnpm og-image && OG_ORIGIN=https://beta.practions.app pnpm build && firebase deploy --only hosting:beta",
     "og-image": "node scripts/og-image.mjs",
     "generate-audio": "uv run --with edge-tts python3 scripts/generate-audio-packs.py",
+    "generate-word-audio": "uv run --with edge-tts python3 scripts/generate-word-audio.py",
     "migrate-history": "node scripts/migrate-history-records.js"
   },
   "devDependencies": {

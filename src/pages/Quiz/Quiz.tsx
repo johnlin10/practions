@@ -16,6 +16,7 @@ import PVQCListenQuestion from './components/PVQCListenQuestion'
 import PVQCPronunciationQuestion from './components/PVQCPronunciationQuestion'
 import PVQCReadListenQuestion from './components/PVQCReadListenQuestion'
 import StandardQuestion from './components/StandardQuestion'
+import { Confetti, SummaryFx } from './components/SummaryFx'
 import QuizStartCard from './components/QuizStartCard'
 import RecentRecords from '@/pages/History/ui/RecentRecords'
 import { OptionImage } from '../../components/QuestionImage/QuestionImage'
@@ -195,13 +196,6 @@ function CorrectAnswers({
 }
 
 // 科目列表：只列出開放測驗的題庫，並依題組分組
-// 完美作答畫面的彩帶：圖示放到最大（1.4 秒）時噴出；位置、延遲、落下速度隨機（顏色由 CSS 依序輪替）
-const confetti: React.CSSProperties[] = Array.from({ length: 36 }, () => ({
-  left: `${Math.random() * 100}%`,
-  animationDelay: `${1.4 + Math.random() * 0.4}s`,
-  animationDuration: `${1.6 + Math.random() * 1.2}s`,
-}))
-
 /** 即時回饋答對時的標題：依連對題數加上對應的簡短激勵語。 */
 function correctFeedbackTitle(streak: number): string {
   if (streak >= 10) return `太穩了！連續答對 ${streak} 題`
@@ -1737,36 +1731,12 @@ function Quiz(): React.ReactElement {
             <>
               {/* 練習／複習完成與完美作答全螢幕過場特效層（提案 2：橫向焦點光帶＋完美作答水印與彩帶；settle 時完全消失） */}
               {finishStep === 'summary' && (
-                <div
-                  className={`quiz-summary-fx phase-${summaryPhase}${practiceClass}${
-                    summary.perfect ? ' perfect' : ''
-                  }${
-                    summaryPhase === 'settle' ||
-                    summaryPhase === 'ready' ||
-                    leaving
-                      ? ' vanished'
-                      : ''
-                  }`}
-                  aria-hidden="true"
-                >
-                  <div className="quiz-summary-fx-ribbon" />
-                  {summary.perfect && (
-                    <div className="quiz-summary-fx-watermark">PERFECT</div>
-                  )}
-                  {summary.perfect && summaryPhase === 'climax' && (
-                    <div className="quiz-perfect-confetti">
-                      {confetti.map((style, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            ...style,
-                            animationDelay: `${(i % 7) * 0.06}s`,
-                          }}
-                        />
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <SummaryFx
+                  phase={summaryPhase}
+                  perfect={summary.perfect}
+                  practice={isPractice}
+                  leaving={leaving}
+                />
               )}
 
               {/* 全螢幕過場特效層（提案 A：小幅為輕量單波、里程碑為雙波＋水印、100% 為三波＋翠綠轉場＋彩帶；settle 時完全消失） */}
@@ -1800,17 +1770,7 @@ function Quiz(): React.ReactElement {
                   )}
                   {masteryGain.reachedComplete &&
                     masteryPhase === 'climax' && (
-                      <div className="quiz-perfect-confetti">
-                        {confetti.map((style, i) => (
-                          <span
-                            key={i}
-                            style={{
-                              ...style,
-                              animationDelay: `${(i % 7) * 0.06}s`,
-                            }}
-                          />
-                        ))}
-                      </div>
+                      <Confetti />
                     )}
                 </div>
               )}

@@ -370,6 +370,35 @@ export function buildPuzzle(
   return { tiles, gaps, choices }
 }
 
+/**
+ * 把方塊拖到某一格。filled 是每一格放的方塊（null 為空格），choice 可以來自其他格或下方的方塊區。
+ * insert（字母重組）：格子已有方塊時插入，其他方塊往旁邊讓；否則（字母填空，格子不相鄰）互換或取代。
+ */
+export function moveTile(
+  filled: (number | null)[],
+  choice: number,
+  to: number,
+  insert: boolean,
+): (number | null)[] {
+  const next = [...filled]
+  const from = next.indexOf(choice)
+  const taken = next[to] !== null
+  // 從下方插入時，往右（沒有就往左）最近的空格擠過去
+  let gap = from
+  if (from < 0 && taken) {
+    gap = next.indexOf(null, to)
+    if (gap < 0) gap = next.lastIndexOf(null, to)
+  }
+  if (insert && taken && gap >= 0) {
+    next.splice(gap, 1)
+    next.splice(to, 0, choice)
+    return next
+  }
+  if (from >= 0) next[from] = next[to]
+  next[to] = choice
+  return next
+}
+
 /* ------------------------------ 作答紀錄 ------------------------------ */
 
 /** 一輪單字練習的紀錄。questionResults 留空，v4.4 以前的版本讀到時會略過逐題內容。 */

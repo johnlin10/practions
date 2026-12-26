@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import type { WordResult } from '@/types'
 import type { SubjectConfig } from '@/types/quiz-flows'
 import { getSettings } from '@/data/settingsStore'
@@ -14,9 +14,16 @@ import { playCompleteSound, playPerfectSound } from '@/utils/sound'
 import CompleteEmblem from '@/components/MotionGraphics/CompleteEmblem'
 import PerfectEmblem from '@/components/MotionGraphics/PerfectEmblem'
 import { speakEnglish } from '@/utils/tts'
+import { SummaryFx, type SummaryPhase } from '@/pages/Quiz/components/SummaryFx'
 import WordProgress from './WordProgress'
 
-/** 一輪單字練習的結算：答對情況、階段變化與每個單字目前的進度。 */
+const reducedMotion = (): boolean =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/**
+ * 一輪單字練習的結算：先在螢幕中央揭曉獎章（節奏同作答頁的結算），
+ * 獎章歸位後才顯示答對情況、階段變化與每個單字目前的進度。
+ */
 function WordSummary({
   subject,
   results,
@@ -42,13 +49,33 @@ function WordSummary({
   const left = total - first - hinted - retried
   const perfect = first === total
 
-  // 進度條進場後才推進
-  const [grown, setGrown] = useState(false)
+  const [phase, setPhase] = useState<SummaryPhase>(() =>
+    reducedMotion() ? 'ready' : 'buildup',
+  )
+  const shown = phase === 'settle' || phase === 'ready'
+  const played = useRef(false)
   useEffect(() => {
-    if (perfect) playPerfectSound()
-    else playCompleteSound(first + hinted >= total * 0.7)
-    const timer = setTimeout(() => setGrown(true), 260)
-    return () => clearTimeout(timer)
+    const complete = (): void =>
+      playCompleteSound(first + hinted >= total * 0.7)
+    const sound = !played.current
+    played.current = true
+    if (phase === 'ready') {
+      if (sound) (perfect ? playPerfectSound : complete)()
+      return
+    }
+    if (sound && perfect) playPerfectSound()
+    const [climax, settle, ready] = perfect
+      ? [1380, 2350, 2880]
+      : [380, 1160, 1700]
+    const timers = [
+      setTimeout(() => {
+        setPhase('climax')
+        if (!perfect) complete()
+      }, climax),
+      setTimeout(() => setPhase('settle'), settle),
+      setTimeout(() => setPhase('ready'), ready),
+    ]
+    return () => timers.forEach(clearTimeout)
     // 只在進場時播放一次
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -79,18 +106,27 @@ function WordSummary({
   }, [subject, after])
 
   const leave = (): void => slideTo('/practice', 'jump', { replace: true })
-  const pct = (n: number): string => (grown ? `${(n / total) * 100}%` : '0%')
+  const pct = (n: number): string => (shown ? `${(n / total) * 100}%` : '0%')
 
   return (
     <div className="page quiz-page word-page">
-      <div className="page-container quiz-container word-summary">
+      <SummaryFx phase={phase} perfect={perfect} practice />
+      <div
+        className={`page-container quiz-container word-summary phase-${phase}${
+          perfect ? ' perfect' : ''
+        }${shown ? ' shown' : ''}`}
+      >
         <div className="word-summary-scroll">
           <div className="word-summary-head" role="status">
-            {perfect ? (
-              <PerfectEmblem variant="practice" size={104} />
-            ) : (
-              <CompleteEmblem variant="practice" size={92} />
-            )}
+            <div className="word-summary-hero">
+              <div className="word-summary-emblem">
+                {perfect ? (
+                  <PerfectEmblem variant="practice" size={104} />
+                ) : (
+                  <CompleteEmblem variant="practice" size={92} />
+                )}
+              </div>
+            </div>
             <h1>{perfect ? '完美作答' : '練習完成'}</h1>
             <div className="word-summary-bar" aria-hidden="true">
               <div style={{ width: pct(first) }} />
