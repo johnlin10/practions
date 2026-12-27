@@ -277,10 +277,13 @@ export async function joinBank(item: JoinedBank): Promise<void> {
         { cause: error },
       )
     }
+  // 登入會讓預覽重新讀取，先放回去，清單才認得這個題庫
+  setPreview(item)
   // 先列入清單：檢查更新時，不在清單裡的會被當成已經移除
   enrollSubject(id, { activate: true })
   try {
     await saveJoinedBank({ ...item, uid })
+    setPreview(null)
   } catch (error) {
     removeSubject(id)
     console.error('[sharedBanks] 儲存題庫失敗：', error)

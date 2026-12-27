@@ -6,10 +6,10 @@ import { downloadBackup, importBackup } from '@/utils/backup'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import { deleteAccount, signOut, useAuth } from '@/data/authStore'
 import { flushBankSync } from '@/data/customBankSync'
-import { getUnsavedJoined } from '@/data/sharedBanks'
+import { getUnsavedJoined, useShares } from '@/data/sharedBanks'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import { applyUpdate, useNewVersion } from '@/utils/serviceWorker'
-import { GUIDE_PATH } from '@/pages/Guide/meta'
+import { GUIDE_PATH, SHARE_GUIDE_PATH } from '@/pages/Guide/meta'
 import { INSTALL_PATH } from '@/pages/Install/meta'
 import { TRANSFER_PATH, MOVE_PATH } from '@/pages/Transfer/meta'
 import { LEARNING_PATH } from '@/pages/Learning/meta'
@@ -161,6 +161,7 @@ function Settings(): React.ReactElement {
   // 有新版時為新版的版本號（取得前為空字串）
   const newVersion = useNewVersion()
   const signedIn = auth.status === 'signed-in'
+  const hasShared = useShares().size > 0
   const [authBusy, setAuthBusy] = useState<boolean>(false)
 
   const handleSignOut = async (): Promise<void> => {
@@ -217,7 +218,11 @@ function Settings(): React.ReactElement {
     const ok = await showConfirm(
       `您在 Practions 的帳號、所有雲端測驗紀錄${
         hasHistory ? `（${history.length} 筆）` : ''
-      }與自訂題庫都會永久刪除，這台裝置上的資料也會一併清除，且無法復原。\n\n分享的題庫連結會失效，已加入的人仍可使用最後發布的版本，但不會再顯示您的暱稱。\n\n如需保留，請先匯出測驗紀錄與自訂題庫。`,
+      }與自訂題庫都會永久刪除，這台裝置上的資料也會一併清除，且無法復原。${
+        hasShared
+          ? '\n\n分享的題庫連結會失效，已加入的人仍可使用最後發布的版本，但不會再顯示您的暱稱。'
+          : ''
+      }\n\n如需保留，請先匯出測驗紀錄與自訂題庫。`,
       {
         title: '確定要刪除帳號嗎？',
         confirmText: '刪除帳號',
@@ -637,6 +642,27 @@ function Settings(): React.ReactElement {
                   add_to_home_screen
                 </span>
                 加入主畫面
+              </p>
+              <span
+                className="material-symbols-rounded icon"
+                aria-hidden="true"
+              >
+                chevron_right
+              </span>
+            </button>
+            <button
+              type="button"
+              className="settings-list-group-item action"
+              onClick={() => slideTo(SHARE_GUIDE_PATH)}
+            >
+              <p>
+                <span
+                  className="material-symbols-outlined icon"
+                  aria-hidden="true"
+                >
+                  ios_share
+                </span>
+                分享自訂題庫
               </p>
               <span
                 className="material-symbols-rounded icon"

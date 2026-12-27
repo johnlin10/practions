@@ -647,8 +647,9 @@ export async function deleteAccount(): Promise<boolean> {
       query(collection(db, 'reports'), where('uid', '==', user.uid)),
     )
     await Promise.all(reports.docs.map((d) => deleteDoc(d.ref)))
-    await deleteDoc(profileDoc(user.uid)).catch(() => {})
+    // 先停止監聽，否則會把導覽紀錄寫回剛刪除的文件
     stopWatching()
+    await deleteDoc(profileDoc(user.uid)).catch(() => {})
     await deleteUser(user)
   } catch (error) {
     console.error('[cloud] 刪除帳號失敗：', error)

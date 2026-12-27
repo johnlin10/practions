@@ -24,6 +24,7 @@ import EditBank from './pages/CustomBank/EditBank'
 import EditQuestion from './pages/CustomBank/EditQuestion'
 import ImportBank from './pages/CustomBank/ImportBank'
 import Guide from './pages/Guide/Guide'
+import ShareGuide from './pages/Guide/ShareGuide'
 import Install from './pages/Install/Install'
 import Learning from './pages/Learning/Learning'
 import Changelog from './pages/Changelog/Changelog'
@@ -32,7 +33,7 @@ import Privacy from './pages/Legal/Privacy'
 import Terms from './pages/Legal/Terms'
 
 // data
-import { GUIDE_PATH } from './pages/Guide/meta'
+import { GUIDE_PATH, SHARE_GUIDE_PATH } from './pages/Guide/meta'
 import { INSTALL_PATH, INSTALL_LEGACY_PATH } from './pages/Install/meta'
 import {
   TRANSFER_PATH,
@@ -127,6 +128,7 @@ export const router = createBrowserRouter(
         // 學習統計升級為「個人中心」主頁前的舊網址
         { path: '/settings/stats', element: <Navigate to="/me" replace /> },
         { path: GUIDE_PATH, element: <Guide /> },
+        { path: SHARE_GUIDE_PATH, element: <ShareGuide /> },
         { path: INSTALL_PATH, element: <Install /> },
         { path: TRANSFER_PATH, element: <Transfer variant="phone" /> },
         { path: MOVE_PATH, element: <Transfer variant="move" /> },

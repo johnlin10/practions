@@ -34,10 +34,13 @@ Practions 是一個以「單純、好練、記得住」為核心設計的題庫�
 
 ### 自訂題庫
 
-- **建立自己的題庫**：在探索題庫選擇「建立自訂題庫」，分為題目（單選、多選、是非可混合）與單字兩種，每個題庫最多 1,000 題；測驗、練習、掌握度與題庫分析都能使用，單字題庫以單字練習取代隨手練與錯題複習，測驗答錯的單字優先出題。
+- **建立自己的題庫**：在探索題庫選擇「建立自訂題庫」，分為題目（單選、多選、是非可混合）與單字兩種，每個題庫最多 2,000 題；測驗、練習、掌握度與題庫分析都能使用，單字題庫以單字練習取代隨手練與錯題複習，測驗答錯的單字優先出題。
 - **從試算表匯入**：可貼上試算表內容或選擇 CSV 檔案，並提供範本與欄位說明；匯入前先列出新增、更新與待修正的數量，有問題的列會說明原因，可直接修正或略過。
 - **匯出與更新**：題庫可匯出為 CSV 檔案，修改後重新匯入會更新原本的題目，作答紀錄不會中斷。
-- **跨裝置同步**：登入後自動同步到帳號，只有本人能讀寫；兩台裝置都修改過同一個題庫時，由使用者選擇要保留的版本。已同步的題庫離線時仍可作答，連上網路後才能編輯。
+- **跨裝置同步**：登入後自動同步到帳號，沒有分享的題庫只有本人能讀寫；兩台裝置都修改過同一個題庫時，由使用者選擇要保留的版本。已同步的題庫離線時仍可作答，連上網路後才能編輯。
+
+- **以連結分享**：登入後可建立分享連結，知道連結的人不需登入就能查看並加入，並會看到作者的帳號暱稱；修改後由作者選擇「發布更新」，已加入的人會自動收到。停止分享或刪除題庫後連結立即失效，已加入的人仍可使用最後發布的版本，登入後加入的題庫可在其他裝置取回。
+- **回報分享的題庫**：可回報題目有誤或內容不適當，由 Practions 處理，不當的題庫會被移除。
 
 ### 測驗與 PVQC 模擬
 
@@ -124,6 +127,7 @@ Practions 是一個以「單純、好練、記得住」為核心設計的題庫�
 
 - **Firebase Hosting**：託管正式站（`practions.app`）與 Beta 測試站（`beta.practions.app`，不被搜尋引擎收錄）；舊網址 `practions.web.app` 只顯示搬家提示與紀錄匯出
 - **Firebase Authentication & Cloud Firestore**：Google 登入、跨裝置紀錄同步、自訂暱稱、Spelling 選考設定、我的題庫、自訂題庫與新功能導覽進度、題目回報（含管理員處理頁面），以及離線持久化快取；安全規則附模擬器測試
+- **Cloud Functions & App Check**：發布、更新與收回分享的題庫（`functions/`），以 App Check（reCAPTCHA Enterprise）防止自動程式濫用
 - **IndexedDB & LocalStorage**：自訂題庫與按需下載的題庫語音包儲存於 IndexedDB；未登入紀錄與偏好設定存於 LocalStorage
 
 ---
@@ -140,10 +144,10 @@ pnpm install
 | --- | --- |
 | `pnpm dev` | 啟動本機開發伺服器 |
 | `VITE_FIREBASE_EMULATOR=1 pnpm dev` | 啟動開發伺服器並改連 Firebase 模擬器，不會碰到正式資料 |
-| `firebase emulators:start --only auth,firestore --project demo-practions` | 啟動上述指令使用的模擬器（需要 Java） |
+| `firebase emulators:start --only auth,firestore,functions --project demo-practions` | 啟動上述指令使用的模擬器（需要 Java，並先在 `functions/` 執行 `npm install`） |
 | `pnpm build` | 建置正式版至 `build/` |
 | `pnpm exec vitest run` | 執行全部單元測試 |
-| `pnpm test:rules` | 在 Firestore 模擬器執行安全規則測試（需要 Java） |
+| `pnpm test:rules` | 在模擬器執行安全規則與 Cloud Functions 測試（需要 Java） |
 | `pnpm lint` | 執行 ESLint 靜態檢查 |
 | `pnpm format` | 使用 Prettier 格式化程式碼 |
 | `pnpm generate-audio` | 依題庫內容重新產生「朗讀題目」靜態語音包（含快取） |
@@ -151,6 +155,7 @@ pnpm install
 | `pnpm build-deploy` | 建置並部署至 Firebase Hosting 正式站（`hosting:live`） |
 | `pnpm deploy-beta` | 建置並部署至 Beta 測試站（`hosting:beta`） |
 | `firebase deploy --only firestore:rules` | 部署 Cloud Firestore 安全規則 |
+| `firebase deploy --only functions` | 部署 Cloud Functions |
 | `pnpm og-image` | 依題庫清單產生全站與各題庫的社群分享圖（部署前會自動執行） |
 
 ### 專案結構
@@ -169,7 +174,7 @@ src/
     ├── Home/       # 首頁與平台介紹
     ├── Onboarding/ # 新手引導
     ├── MySubjects/ # 我的題庫與探索題庫
-    ├── CustomBank/ # 自訂題庫的建立、編輯、匯入與匯出
+    ├── CustomBank/ # 自訂題庫的建立、編輯、匯入、匯出與分享
     ├── Quiz/       # 測驗選擇與作答畫面
     ├── PVQC/       # PVQC 自訂與官方模擬設定
     ├── Practice/   # 隨手練與錯題複習
@@ -196,7 +201,13 @@ tests/              # Firestore 安全規則測試
 
 ## 版本歷程
 
-### v4.5（目前版本）
+### v4.6（目前版本）
+
+- 自訂題庫可以用連結分享，知道連結的人不需登入就能查看並加入，作者發布更新後會自動收到
+- 停止分享或刪除題庫後，已加入的人仍可使用最後發布的版本；分享的題庫可以回報題目有誤或內容不適當
+- 每個自訂題庫的上限提高至 2,000 題，使用指南新增「分享自訂題庫」
+
+### v4.5
 
 - 自訂單字題庫新增單字練習，依辨識、重組、拼寫逐步提高難度；測驗改為混合題型，分析頁新增單字地圖
 - 單字發音改用預先錄製的語音檔，涵蓋約 2.4 萬個常用英文單字，下載後離線也能播放

@@ -8,6 +8,9 @@ import {
   GUIDE_PATH,
   GUIDE_TITLE,
   GUIDE_DESCRIPTION,
+  SHARE_GUIDE_PATH,
+  SHARE_GUIDE_TITLE,
+  SHARE_GUIDE_DESCRIPTION,
 } from './src/pages/Guide/meta'
 import {
   INSTALL_PATH,
@@ -136,6 +139,11 @@ const PAGES: {
   image?: string
 }[] = [
   { path: GUIDE_PATH, title: GUIDE_TITLE, description: GUIDE_DESCRIPTION },
+  {
+    path: SHARE_GUIDE_PATH,
+    title: SHARE_GUIDE_TITLE,
+    description: SHARE_GUIDE_DESCRIPTION,
+  },
   {
     path: INSTALL_PATH,
     legacyPath: INSTALL_LEGACY_PATH,

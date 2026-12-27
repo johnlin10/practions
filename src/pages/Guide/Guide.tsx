@@ -4,7 +4,7 @@ import './Guide.scss'
 import { INSTALL_PATH } from '../Install/meta'
 import { TRANSFER_PATH, MOVE_PATH } from '../Transfer/meta'
 import { LEARNING_PATH } from '../Learning/meta'
-import { GUIDE_TITLE, GUIDE_DESCRIPTION } from './meta'
+import { GUIDE_TITLE, GUIDE_DESCRIPTION, SHARE_GUIDE_PATH } from './meta'
 import { usePageMeta } from '@/hooks/usePageMeta'
 
 // 設定頁「使用指南」分類也照這個順序排列
@@ -14,6 +14,12 @@ const GUIDES = [
     icon: 'add_to_home_screen',
     title: '加入主畫面',
     text: '像 App 一樣全螢幕使用，沒有網路也能練習。',
+  },
+  {
+    path: SHARE_GUIDE_PATH,
+    icon: 'ios_share',
+    title: '分享自訂題庫',
+    text: '用連結把自己建立的題庫分享給同學。',
   },
   {
     path: TRANSFER_PATH,
