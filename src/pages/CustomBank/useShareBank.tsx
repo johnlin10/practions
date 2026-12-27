@@ -40,7 +40,7 @@ interface ShareBank {
 const alertError = (title: string, error: unknown): void =>
   void showAlert((error as Error).message, { title })
 
-/** 傳送連結：手機打開系統的分享選單，不支援時改為複製。 */
+/** 分享連結：手機打開系統的分享選單，不支援時改為複製。 */
 export async function sendBankLink(
   bank: Pick<CustomBank, 'id' | 'name'>,
 ): Promise<void> {
@@ -85,6 +85,8 @@ export function useShareBank(
   const [nickname, setNickname] = useState('')
   const [error, setError] = useState('')
   const [diff, setDiff] = useState<ShareDiff>()
+  // 剛複製連結：按鈕短暫顯示已複製
+  const [copied, setCopied] = useState(false)
 
   const show = (next: Step): void => {
     setStep(next)
@@ -202,12 +204,8 @@ export function useShareBank(
     } catch {
       return copyLink(shareUrl(bank.id))
     }
-    await showConfirm('可以貼到聊天室或作業公告，知道連結的人都能加入。', {
-      title: '已複製連結',
-      cancelText: '關閉',
-      confirmText: '傳送連結',
-      onConfirm: () => void sendBankLink(bank),
-    })
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   const icon = (name: string): React.ReactElement => (
@@ -240,12 +238,14 @@ export function useShareBank(
               onClick={() => void copy()}
             >
               <span className="custom-bank-row-main">
-                <strong>複製連結</strong>
+                <strong aria-live="polite">
+                  {copied ? '已複製連結' : '複製連結'}
+                </strong>
                 <span className="custom-bank-meta">
                   {shareUrl(bank.id).replace(/^https?:\/\//, '')}
                 </span>
               </span>
-              {icon('content_copy')}
+              {icon(copied ? 'check' : 'content_copy')}
             </button>
             <button
               type="button"
@@ -253,7 +253,7 @@ export function useShareBank(
               onClick={() => void sendBankLink(bank)}
             >
               <span className="custom-bank-row-main">
-                <strong>傳送連結</strong>
+                <strong>分享連結</strong>
               </span>
               {icon('ios_share')}
             </button>

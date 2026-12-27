@@ -146,7 +146,7 @@ function JoinedBankInfo({ bankId }: { bankId: string }): React.ReactElement {
                 onClick={() => void sendBankLink(bank)}
               >
                 <span className="custom-bank-row-main">
-                  <strong>傳送連結</strong>
+                  <strong>分享連結</strong>
                 </span>
                 <span
                   className="material-symbols-rounded custom-bank-icon"
