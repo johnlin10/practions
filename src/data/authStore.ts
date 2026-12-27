@@ -47,14 +47,14 @@ let state: AuthState = {
 }
 const listeners = new Set<() => void>()
 
-function subscribe(listener: () => void): () => void {
+export function subscribeAuth(listener: () => void): () => void {
   listeners.add(listener)
   return () => {
     listeners.delete(listener)
   }
 }
 
-function getState(): AuthState {
+export function getAuthState(): AuthState {
   return state
 }
 
@@ -71,7 +71,7 @@ export function patchAuthState(patch: Partial<AuthState>): void {
 
 /** React hook：訂閱登入狀態。 */
 export function useAuth(): AuthState {
-  return useSyncExternalStore(subscribe, getState)
+  return useSyncExternalStore(subscribeAuth, getAuthState)
 }
 
 const loadCloud = () => import('./cloud')

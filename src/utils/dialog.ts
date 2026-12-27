@@ -15,6 +15,8 @@ export interface DialogOptions {
   danger?: boolean
   // 按下確認鈕當下同步執行（例如在關閉動畫前趁使用者手勢解鎖 iOS 音訊）
   onConfirm?: () => void
+  // 按下取消鈕。Esc 與點背景不會觸發，用於取消鈕也是一個選項的情況
+  onCancel?: () => void
 }
 
 export interface DialogRequest extends DialogOptions {

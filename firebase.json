@@ -6,8 +6,13 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
+  "functions": {
+    "source": "functions",
+    "ignore": ["node_modules", "*-debug.log"]
+  },
   "emulators": {
     "auth": { "port": 9099 },
+    "functions": { "port": 5001 },
     "firestore": { "port": 8080 }
   },
   "hosting": [

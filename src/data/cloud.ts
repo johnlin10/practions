@@ -7,6 +7,10 @@
  */
 import { initializeApp } from 'firebase/app'
 import {
+  ReCaptchaEnterpriseProvider,
+  initializeAppCheck,
+} from 'firebase/app-check'
+import {
   GoogleAuthProvider,
   connectAuthEmulator,
   deleteUser,
@@ -42,6 +46,7 @@ import {
   type Timestamp,
   type Unsubscribe,
 } from 'firebase/firestore'
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions'
 import { STORAGE_KEYS } from '@/types'
 import { remove, write } from '@/utils/storage'
 import {
@@ -59,11 +64,21 @@ import {
   attachEnrollmentCloud,
   clearEnrollment,
   detachEnrollmentCloud,
+  getListedCustomIds,
   receiveCustomEnrollment,
   receiveEnrollment,
 } from './enrollmentStore'
 import { bankRemote, removeAllBanks, watchBanks } from './cloudBanks'
-import { clearCustomBanks } from './customBankStore'
+import {
+  callShared,
+  fetchShared as fetchSharedFrom,
+  joinShared as joinSharedAs,
+  leaveShared as leaveSharedAs,
+  loadShared as loadSharedFrom,
+  watchShares,
+} from './cloudShared'
+import { clearCustomBanks, getCustomBank } from './customBankStore'
+import { receiveShares, syncJoinedBanks } from './sharedBanks'
 import {
   attachBankCloud,
   detachBankCloud,
@@ -91,7 +106,22 @@ const app = initializeApp({
   projectId: emulated ? 'demo-practions' : 'practions-22f27',
   appId: '1:980630113104:web:f9c23048e14dc032b9ba55',
 })
+
+// App Check 的 reCAPTCHA Enterprise 網站金鑰（公開資訊，只能在登記的網域使用）。
+// 沒有填就不啟用，分享用的 Cloud Functions 會拒絕請求；Firestore 目前只觀察、不強制
+const APP_CHECK_KEY = '6Lexo1EuAAAAAGhPJLSjzPYdhY7hI4sVY77GJwS6'
+if (APP_CHECK_KEY && !emulated) {
+  // 本機開發：在主控台登記瀏覽器 console 印出的偵錯憑證
+  if (import.meta.env.DEV)
+    Object.assign(self, { FIREBASE_APPCHECK_DEBUG_TOKEN: true })
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider(APP_CHECK_KEY),
+    isTokenAutoRefreshEnabled: true,
+  })
+}
+
 const auth = getAuth(app)
+const functions = getFunctions(app, 'asia-east1')
 const db = initializeFirestore(app, {
   localCache: persistentLocalCache({
     tabManager: persistentMultipleTabManager(),
@@ -101,6 +131,7 @@ const db = initializeFirestore(app, {
 if (emulated) {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099')
   connectFirestoreEmulator(db, '127.0.0.1', 8080)
+  connectFunctionsEmulator(functions, '127.0.0.1', 5001)
 }
 
 // 單次批次上限 500 筆；刪除只有 id，以筆數分批（寫入由 historyStore 依大小分好批）
@@ -109,6 +140,7 @@ const BATCH_SIZE = 100
 let unsubscribe: Unsubscribe | null = null
 let unsubscribeProfile: Unsubscribe | null = null
 let unsubscribeBanks: Unsubscribe | null = null
+let unsubscribeShares: Unsubscribe | null = null
 let started = false
 // 正在整頁導向登入：Firebase 啟動時回報的「未登入」不能清掉導向前寫入的旗標
 let redirecting = false
@@ -174,6 +206,9 @@ function stopWatching(): void {
   unsubscribeBanks?.()
   unsubscribeBanks = null
   detachBankCloud()
+  unsubscribeShares?.()
+  unsubscribeShares = null
+  receiveShares(new Map())
 }
 
 /** 開始監聽登入狀態（可重複呼叫）。 */
@@ -264,8 +299,14 @@ export function start(): void {
     unsubscribeBanks = watchBanks(
       db,
       user.uid,
-      receiveCloudBanks,
+      (banks) => {
+        receiveCloudBanks(banks)
+        void syncJoinedBanks()
+      },
       failCloudBanks,
+    )
+    unsubscribeShares = watchShares(db, user.uid, receiveShares, (error) =>
+      console.warn('[cloud] 讀取分享狀態失敗：', error),
     )
 
     let first = true
@@ -395,6 +436,30 @@ export async function updateNickname(rawNickname: string): Promise<void> {
     })
   }
 }
+
+/* ------------------------------ 分享的自訂題庫 ------------------------------ */
+
+const currentUid = (): string => {
+  if (!auth.currentUser) throw new Error('請先登入')
+  return auth.currentUser.uid
+}
+
+export const fetchShared = (id: string) => fetchSharedFrom(db, id)
+export const loadShared = (id: string) => loadSharedFrom(db, id)
+export const joinShared = async (id: string): Promise<void> =>
+  joinSharedAs(db, id, currentUid())
+export const leaveShared = async (id: string): Promise<void> =>
+  leaveSharedAs(db, id, currentUid())
+
+/** 開始分享或發布更新；version 為 null 時停止分享。 */
+export const publishBank = (
+  bankId: string,
+  version: number | null,
+): Promise<void> => callShared(functions, 'publishBank', { bankId, version })
+
+/** 管理員：完全移除分享的題庫，包括停止分享後保留的版本。 */
+export const removeSharedBank = (bankId: string): Promise<void> =>
+  callShared(functions, 'removeBank', { bankId })
 
 /**
  * 送出回報。離線時寫入會排隊到上線後送出，回傳 'queued'；
@@ -566,6 +631,12 @@ export async function deleteAccount(): Promise<boolean> {
     await flushPendingWrites('還有紀錄尚未上傳，請確認網路連線後再試一次')
     const snapshot = await getDocsFromServer(recordsOf(user.uid))
     await sinkFor(user.uid).remove(snapshot.docs.map((d) => d.id))
+    // 加入的別人的題庫：留著紀錄的話，作者停止分享後內容不會真正刪除
+    await Promise.all(
+      getListedCustomIds()
+        .filter((id) => !getCustomBank(id))
+        .map((id) => leaveSharedAs(db, id, user.uid)),
+    )
     // 自訂題庫：先停止同步，否則會把刪除當成其他裝置的修改
     unsubscribeBanks?.()
     unsubscribeBanks = null

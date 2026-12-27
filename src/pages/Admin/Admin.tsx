@@ -19,10 +19,14 @@ import { findSubject } from '@/data/subjects'
 // 管理員一定已登入，雲端模組早就載入了；這頁本身另外打包，不影響一般同學
 import {
   deleteReport,
+  fetchShared,
   getNicknames,
+  loadShared,
+  removeSharedBank,
   updateReport,
   watchAllReports,
 } from '@/data/cloud'
+import { isCustomBankId } from '@/schemas/custom-bank'
 import { showConfirm } from '@/utils/dialog'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import { useSlideNavigate } from '@/hooks/useSlideNavigate'
@@ -193,6 +197,35 @@ function ReportEditor({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const slideTo = useSlideNavigate()
+  // 分享的自訂題庫：名稱要從雲端讀取，讀不到時顯示原因
+  const [sharedName, setSharedName] = useState('')
+  const [removable, setRemovable] = useState(false)
+  const sharedId =
+    report && isCustomBankId(report.subjectId) ? report.subjectId : ''
+
+  useEffect(() => {
+    setSharedName('')
+    setRemovable(false)
+    if (!sharedId) return
+    let cancelled = false
+    void (async () => {
+      const info = await fetchShared(sharedId)
+      const readable = info.status !== 'removed' && Boolean(info.readable)
+      const name = readable
+        ? (await loadShared(sharedId)).bank.name
+        : info.status === 'removed'
+          ? '已移除的題庫'
+          : '已停止分享的題庫'
+      if (cancelled) return
+      setSharedName(name)
+      setRemovable(readable)
+    })().catch(() => {
+      if (!cancelled) setSharedName('無法讀取題庫')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [sharedId])
 
   useEffect(() => {
     if (!report) return
@@ -232,6 +265,30 @@ function ReportEditor({
     try {
       await deleteReport(current.id)
       onClose()
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const removeBank = async (): Promise<void> => {
+    if (!sharedId || saving) return
+    const ok = await showConfirm(
+      '連結會失效，已加入的人也無法再使用這個題庫，且無法復原。作者自己的題庫不受影響，但不能再分享。',
+      {
+        title: `要完全移除「${sharedName}」嗎？`,
+        confirmText: '完全移除',
+        danger: true,
+      },
+    )
+    if (!ok) return
+    setSaving(true)
+    setError('')
+    try {
+      await removeSharedBank(sharedId)
+      setSharedName('已移除的題庫')
+      setRemovable(false)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -288,7 +345,7 @@ function ReportEditor({
             <dd>{current.page || '—'}</dd>
             {current.subjectId && (
               <>
-                <dt>題目</dt>
+                <dt>{current.questionId ? '題目' : '題庫'}</dt>
                 <dd>
                   {/* 打開題庫並只顯示這一題 */}
                   <button
@@ -306,9 +363,19 @@ function ReportEditor({
                       )
                     }}
                   >
-                    {subject?.name ?? current.subjectId}
+                    {sharedName || (subject?.name ?? current.subjectId)}
                     {current.questionId && ` #${current.questionId}`}
                   </button>
+                  {removable && (
+                    <button
+                      type="button"
+                      className="admin-question-link danger"
+                      disabled={saving}
+                      onClick={() => void removeBank()}
+                    >
+                      完全移除題庫
+                    </button>
+                  )}
                 </dd>
               </>
             )}

@@ -58,7 +58,14 @@ function Dialog(): React.ReactElement | null {
       </div>
       <div className="dialog-actions">
         {request.cancelText && (
-          <button onClick={() => close(false)}>{request.cancelText}</button>
+          <button
+            onClick={() => {
+              if (result === null) request.onCancel?.()
+              close(false)
+            }}
+          >
+            {request.cancelText}
+          </button>
         )}
         <button
           className={`dialog-confirm${request.danger ? ' danger' : ''}`}

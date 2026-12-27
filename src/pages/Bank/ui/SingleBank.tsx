@@ -11,6 +11,14 @@ import MasteryBar, {
   MasteryRing,
 } from '@/components/MasteryBar/MasteryBar'
 import { enrollSubject, useEnrollment } from '@/data/enrollmentStore'
+import {
+  getPreview,
+  useCustomBanks,
+  useJoinedBanks,
+} from '@/data/customBankStore'
+import { joinBank, useSharedPreview } from '@/data/sharedBanks'
+import { signIn, useAuth } from '@/data/authStore'
+import { showAlert, showConfirm } from '@/utils/dialog'
 
 // utils
 import {
@@ -61,6 +69,24 @@ const vocabularyOf = (subjectId?: string): VocabularyQuestion[] =>
     (q): q is VocabularyQuestion => q.type === 'vocabulary',
   )
 
+/** 打開分享連結時，這台裝置沒有這個題庫：先從雲端讀取，讀完再顯示。 */
+const SingleBankPage: React.FC<{ embeddedSubjectId?: string }> = (props) => {
+  const { subjectId = '' } = useParams<SingleBankParams>()
+  const own = useCustomBanks().has(subjectId)
+  const joined = useJoinedBanks().has(subjectId)
+  const needed =
+    !props.embeddedSubjectId && isCustomBankId(subjectId) && !own && !joined
+  const status = useSharedPreview(needed ? subjectId : '')
+  if (!needed || status === 'ready') return <SingleBank {...props} />
+  if (status === 'loading')
+    return (
+      <div className="single-bank" role="status">
+        <p className="bank-loading">正在讀取題庫…</p>
+      </div>
+    )
+  return <SubjectNotFound subjectId={subjectId} shared={status} />
+}
+
 /**
  * [page] SingleBank page
  * 單一科目的題庫詳細頁面，顯示該科目的所有題目
@@ -78,7 +104,14 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   const slideTo = useSlideNavigate()
   const { pathname } = useLocation()
   const isCustom = isCustomBankId(subjectId ?? '')
-  // 打開編輯頁，關閉後回到這裡
+  const joinedBank = useJoinedBanks().get(subjectId ?? '')
+  const preview = getPreview()
+  // 別人分享的題庫；預覽時還沒加入
+  const shared =
+    joinedBank ?? (preview?.bank.id === subjectId ? preview : undefined)
+  const guest = useAuth().status === 'guest'
+  const [joining, setJoining] = useState(false)
+  // 打開編輯頁（別人分享的為題庫資訊），關閉後回到這裡
   const openEditor = (path = ''): void =>
     slideTo(`/subjects/${subjectId}${path}`, 'up', {
       state: { from: pathname },
@@ -155,7 +188,7 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
             question={question}
             compact={bankOptions === 'answer'}
             action={
-              isCustom ? (
+              isCustom && !shared ? (
                 <button
                   type="button"
                   className="question-report-btn"
@@ -381,7 +414,44 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   const isEnrolled = enrollment.enrolled.includes(subject.id)
   const isArchived = Boolean(enrollment.archivedAt[subject.id])
 
+  /** 加入別人分享的題庫。沒有做過新手引導的也直接加入，不用再選題庫。 */
+  const joinShared = async (): Promise<void> => {
+    if (joining || !shared) return
+    setJoining(true)
+    try {
+      if (guest) {
+        // 點背景關閉時兩者都不做；登入視窗要在按下當時開啟，才不會被瀏覽器擋下
+        let direct = false
+        let signingIn: Promise<void> | undefined
+        await showConfirm(
+          '未登入也能加入，但題庫與紀錄只會儲存在這台裝置。作者停止分享後，清除資料或更換裝置將無法取回題庫。\n\n登入後可以在其他裝置繼續使用。',
+          {
+            title: '要先登入再加入嗎？',
+            confirmText: 'Google 登入',
+            cancelText: '直接加入',
+            onCancel: () => {
+              direct = true
+            },
+            onConfirm: () => {
+              signingIn = signIn()
+            },
+          },
+        )
+        if (!direct && !signingIn) return
+        await signingIn
+      }
+      // 登入時預覽會重新讀取，用點下按鈕當時的內容
+      await joinBank(shared)
+      slideTo('/bank', 'jump', { replace: true })
+    } catch (error) {
+      void showAlert((error as Error).message, { title: '尚未加入題庫' })
+    } finally {
+      setJoining(false)
+    }
+  }
+
   const handleJoinFromDirect = (): void => {
+    if (shared && !joinedBank) return void joinShared()
     if (!enrollment.onboardingCompleted) {
       slideTo(`/onboarding?preselect=${subject.id}`, 'jump')
       return
@@ -567,17 +637,27 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                   {isCustom ? (
                     <div className="bank-source custom">
                       <p>
-                        {['自訂題庫', ...(subject.details ?? [])].join(' · ')}
+                        {[
+                          !shared
+                            ? '自訂題庫'
+                            : shared.author || !shared.stopped
+                              ? `由 ${shared.author || '未設定暱稱'} 分享`
+                              : '分享的題庫',
+                          ...(subject.details ?? []),
+                        ].join(' · ')}
                       </p>
-                      <button type="button" onClick={() => openEditor()}>
-                        編輯題庫
-                        <span
-                          className="material-symbols-rounded"
-                          aria-hidden="true"
-                        >
-                          chevron_right
-                        </span>
-                      </button>
+                      {/* 還沒加入時沒有可以管理的內容 */}
+                      {(!shared || joinedBank) && (
+                        <button type="button" onClick={() => openEditor()}>
+                          {shared ? '題庫資訊' : '編輯題庫'}
+                          <span
+                            className="material-symbols-rounded"
+                            aria-hidden="true"
+                          >
+                            chevron_right
+                          </span>
+                        </button>
+                      )}
                     </div>
                   ) : (
                     (subject.source || subject.details) && (
@@ -691,6 +771,7 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
               <button
                 type="button"
                 className="bank-preview-join-btn"
+                disabled={joining}
                 onClick={handleJoinFromDirect}
               >
                 {isArchived ? '解除封存並加入' : '加入我的題庫'}
@@ -703,4 +784,4 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   )
 }
 
-export default SingleBank
+export default SingleBankPage

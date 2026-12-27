@@ -4,7 +4,7 @@ import { signIn, submitFeedback, useAuth } from '@/data/authStore'
 import {
   FEEDBACK_CATEGORIES,
   FEEDBACK_MAX_LENGTH,
-  QUESTION_ISSUES,
+  issuesFor,
   buildFeedback,
   describeDevice,
   issueOf,
@@ -135,7 +135,13 @@ function FeedbackModal(): React.ReactElement {
       open={open}
       onClose={close}
       // 從題目開啟時只能回報題目有誤，不顯示類別
-      title={target ? '回報題目有誤' : '回報問題或建議'}
+      title={
+        !target
+          ? '回報問題或建議'
+          : target.questionId
+            ? '回報題目有誤'
+            : '回報題庫問題'
+      }
       className="feedback-modal"
       actions={
         signedIn ? (
@@ -177,7 +183,12 @@ function FeedbackModal(): React.ReactElement {
         ) : (
           <>
             {target
-              ? renderChoices('哪一種問題', QUESTION_ISSUES, issue, setIssue)
+              ? renderChoices(
+                  '哪一種問題',
+                  issuesFor(target.shared),
+                  issue,
+                  setIssue,
+                )
               : renderChoices(
                   '想回報什麼',
                   FEEDBACK_CATEGORIES,
@@ -208,6 +219,14 @@ function FeedbackModal(): React.ReactElement {
                 {trimmed.length}/{FEEDBACK_MAX_LENGTH}
               </span>
             </div>
+            {target?.shared && (
+              <div className="feedback-meta">
+                <span>
+                  回報由 Practions
+                  處理，內容之後可能提供給題庫作者，但不會透露你的身分。
+                </span>
+              </div>
+            )}
           </>
         )}
         {error && (

@@ -26,7 +26,7 @@ export function showLegalNoticeOnce(): void {
   const markSeen = () => write(LEGAL_SEEN_KEY, LEGAL_UPDATED)
   if (!returning) return markSeen()
   void showAlert(
-    '隱私權政策補充了自訂題庫的保存方式：登入後，您建立的題庫會保存到帳號，只有您本人能讀取與修改。\n\n繼續使用 Practions 即表示您同意更新後的內容，完整條文可以在「設定」頁查看。',
+    '新增自訂題庫的分享功能：\n\n您選擇分享題庫時，其他人會看到題庫內容與您的帳號暱稱；沒有分享的題庫與暱稱不會顯示給其他使用者。\n\n停止分享或刪除題庫後，已加入的人仍可使用最後發布的版本。分享的內容由分享者負責，不適當的內容會被移除。\n\n繼續使用 Practions 即表示您同意更新後的內容，完整條文可以在「設定」頁查看。',
     { title: '服務條款與隱私權政策已更新', confirmText: '我知道了' },
   ).then(markSeen)
 }

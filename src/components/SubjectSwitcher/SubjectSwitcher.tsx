@@ -11,6 +11,7 @@ import {
 import { findSubject } from '@/data/subjects'
 import { masteryPercent, useMastery } from '@/data/mastery'
 import { countLabel, isSubjectLocked } from '@/pages/Bank/utils/bankHelpers'
+import { getJoinedBank } from '@/data/customBankStore'
 import { isCustomBankId } from '@/schemas/custom-bank'
 import './SubjectSwitcher.scss'
 
@@ -111,7 +112,8 @@ function SubjectSwitcher(): React.ReactElement | null {
                     </span>
                   ) : (
                     <span className="switcher-item-meta">
-                      {isCustomBankId(item.id) && '自訂 · '}
+                      {isCustomBankId(item.id) &&
+                        (getJoinedBank(item.id) ? '分享 · ' : '自訂 · ')}
                       {countLabel(item)}
                     </span>
                   )}

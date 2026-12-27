@@ -20,6 +20,7 @@ import { findSubject, subjects } from '@/data/subjects'
 import {
   deleteCustomBank,
   getCustomBankStatus,
+  getJoinedBank,
   subscribeCustomBanks,
 } from '@/data/customBankStore'
 import { isCustomBankId } from '@/schemas/custom-bank'
@@ -211,6 +212,15 @@ if (typeof window !== 'undefined') {
     refresh()
   })
 }
+
+/** 清單裡的所有自訂題庫（含已封存、這台裝置上還沒有內容的）。 */
+export const getListedCustomIds = (): string[] => [
+  ...custom.enrolled,
+  ...Object.keys(custom.archivedAt),
+]
+
+/** 登入後是否已收到帳號裡的自訂題庫清單。 */
+export const isCustomListReady = (): boolean => uploadCustom !== null
 
 export function getEnrollment(): EnrollmentState {
   return state
@@ -445,7 +455,8 @@ export async function deleteCustomSubject(subjectId: string): Promise<void> {
 /** 清除單一題庫的封存紀錄（永久刪除該題庫所有作答紀錄時呼叫）。 */
 export function clearArchivedSubject(subjectId: string): void {
   if (isCustomBankId(subjectId)) {
-    if (subjectId in custom.archivedAt)
+    // 加入的題庫靠這份清單知道有沒有加入，清除紀錄不能連題庫一起移除
+    if (subjectId in custom.archivedAt && !getJoinedBank(subjectId))
       commitCustom({
         archivedAt: withoutArchived(custom.archivedAt, subjectId),
       })
@@ -465,7 +476,11 @@ export function clearArchivedSubject(subjectId: string): void {
 /** 清除所有已封存標記（清除全部作答紀錄時呼叫）。 */
 export function clearAllArchivedSubjects(): void {
   if (Object.keys(custom.archivedAt).length > 0)
-    commitCustom({ archivedAt: {} })
+    commitCustom({
+      archivedAt: Object.fromEntries(
+        Object.entries(custom.archivedAt).filter(([id]) => getJoinedBank(id)),
+      ),
+    })
   if (Object.keys(official.archivedAt).length === 0) return
   commit({
     ...official,

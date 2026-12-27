@@ -9,6 +9,8 @@ import {
   useEnrollment,
   useEnrollmentReady,
 } from '@/data/enrollmentStore'
+import { isCustomBankId } from '@/schemas/custom-bank'
+import { usePreview } from '@/data/customBankStore'
 import { usePageMeta } from '@/hooks/usePageMeta'
 import {
   BANK_TITLE,
@@ -30,12 +32,16 @@ function Bank(): React.ReactElement {
   const activeSubject = useActiveSubject()
 
   const openedId = useMatch('/bank/:subjectId')?.params.subjectId
+  // 打開分享連結時，讀到題庫後要更新標題
+  usePreview()
   const opened = findSubject(openedId ?? '')
   usePageMeta(
     opened
       ? bankTitle(opened)
       : openedId
-        ? '找不到題庫｜Practions'
+        ? isCustomBankId(openedId)
+          ? '分享的題庫｜Practions'
+          : '找不到題庫｜Practions'
         : activeSubject
           ? bankTitle(activeSubject)
           : BANK_TITLE,

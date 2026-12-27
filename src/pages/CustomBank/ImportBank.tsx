@@ -45,8 +45,8 @@ interface Preview {
   touched: boolean
 }
 
-// 1,000 題、每題 1,000 字的檔案約 3 MB
-const MAX_FILE_SIZE = 5 * 1024 * 1024
+// 2,000 題、每題 1,000 字的檔案約 6 MB
+const MAX_FILE_SIZE = 10 * 1024 * 1024
 
 // 可匯入的題目先顯示幾題
 const COLLAPSED_COUNT = 3
@@ -151,7 +151,7 @@ function Importer({ bank }: { bank: CustomBank }): React.ReactElement {
     const fail = (message: string): void =>
       void showAlert(message, { title: '無法讀取檔案' })
     if (file.size > MAX_FILE_SIZE)
-      return fail('檔案超過 5 MB，請分成多個檔案匯入。')
+      return fail('檔案超過 10 MB，請分成多個檔案匯入。')
     let buffer: ArrayBuffer
     try {
       buffer = await file.arrayBuffer()

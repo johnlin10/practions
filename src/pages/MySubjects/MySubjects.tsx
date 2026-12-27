@@ -3,7 +3,12 @@ import { useLocation, useSearchParams } from 'react-router-dom'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import MasteryBar, { MasteryPercent } from '@/components/MasteryBar/MasteryBar'
 import { findSubject, subjects } from '@/data/subjects'
-import { useCustomBankStatus, useCustomBanks } from '@/data/customBankStore'
+import {
+  useCustomBankStatus,
+  useCustomBanks,
+  useJoinedBanks,
+} from '@/data/customBankStore'
+import { isSharing, useShares } from '@/data/sharedBanks'
 import { countLabel } from '@/pages/Bank/utils/bankHelpers'
 import { isCustomBankId } from '@/schemas/custom-bank'
 import { sectionSubjects } from '@/data/subject-groups'
@@ -45,6 +50,8 @@ function MySubjects(): React.ReactElement {
   const enrollment = useEnrollment()
   const mastery = useMastery()
   const customBanks = useCustomBanks()
+  const joinedBanks = useJoinedBanks()
+  const shares = useShares()
   const customBankError = useCustomBankStatus() === 'error'
   const history = useHistoryStore()
   const guest = useAuth().status === 'guest'
@@ -153,9 +160,22 @@ function MySubjects(): React.ReactElement {
   )
 
   // 這台裝置上沒有加入的自訂題庫（已封存）
-  const customCatalog = [...customBanks.keys()]
+  const customCatalog = [...customBanks.keys(), ...joinedBanks.keys()]
     .filter((id) => !enrolledSet.has(id))
     .flatMap((id) => findSubject(id) ?? [])
+
+  /** 第三行：由誰分享，或自己的題庫正在分享。 */
+  const shareLine = (id: string): React.ReactNode => {
+    const joined = joinedBanks.get(id)
+    const text = joined
+      ? joined.stopped
+        ? `${joined.author || '作者'}已停止分享`
+        : `由 ${joined.author || '未設定暱稱'} 分享`
+      : isSharing(shares.get(id))
+        ? '以連結分享中'
+        : ''
+    return text && <span className="my-subject-meta">{text}</span>
+  }
 
   // before：排在題庫之前的列（建立自訂題庫）
   const renderCatalogGroup = (
@@ -204,6 +224,7 @@ function MySubjects(): React.ReactElement {
                     {subject.details.join(' · ')}
                   </span>
                 )}
+                {shareLine(subject.id)}
                 {itemMastery && (
                   <div className="my-subject-mastery">
                     <MasteryBar percent={masteryPercent(itemMastery)} />
@@ -296,7 +317,9 @@ function MySubjects(): React.ReactElement {
                           <div className="my-subject-title-row">
                             <strong>{subject.name}</strong>
                             {isCustomBankId(id) && (
-                              <span className="subject-badge">自訂</span>
+                              <span className="subject-badge">
+                                {joinedBanks.has(id) ? '分享' : '自訂'}
+                              </span>
                             )}
                             {isActive && (
                               <span
@@ -315,6 +338,7 @@ function MySubjects(): React.ReactElement {
                               {subject.details.join(' · ')}
                             </span>
                           )}
+                          {shareLine(id)}
                           {itemMastery && (
                             <div className="my-subject-mastery">
                               <MasteryBar
@@ -337,7 +361,7 @@ function MySubjects(): React.ReactElement {
                                 })
                               }
                             >
-                              編輯
+                              {joinedBanks.has(id) ? '資訊' : '編輯'}
                             </button>
                           ) : subjectsWithHistory.has(id) ? (
                             <button

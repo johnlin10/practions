@@ -172,6 +172,12 @@
   transform: none;
 }
 
+.admin-question-link.danger {
+  display: block;
+  margin-top: 4px;
+  color: var(--danger-text-color);
+}
+
 .admin-editor-label {
   font-size: 0.85rem;
   font-weight: 600;

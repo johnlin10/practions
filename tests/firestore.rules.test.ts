@@ -403,7 +403,7 @@ describe('自訂題庫', () => {
       { name: '字'.repeat(31) },
       { description: '字'.repeat(101) },
       { kind: 'other' },
-      { count: 1001 },
+      { count: 2001 },
       { chunks: 31 },
       { version: '1' },
       { published: true },
@@ -433,5 +433,97 @@ describe('自訂題庫', () => {
     await assertFails(
       setDoc(profile, { customBanks: 'x'.repeat(10001) }, { merge: true }),
     )
+  })
+})
+
+describe('分享的自訂題庫', () => {
+  const ID = 'cb_abcdefgh1234'
+  const at = (actor: string | undefined, ...path: string[]) =>
+    doc(db(actor), 'published', ID, ...path)
+  const join = (uid: string) => ({
+    ref: at(uid, 'subscribers', uid),
+    data: { joinedAt: serverTimestamp() },
+  })
+  /** 不經過規則放一個題庫，subscribers 是已經加入的人。 */
+  const put = (status: string, subscribers: string[] = []) =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      const ref = doc(ctx.firestore(), 'published', ID)
+      await setDoc(ref, { status, ownerUid: ALICE, author: '小安' })
+      await setDoc(doc(ref, 'chunks', '0'), { version: 1, data: '[]' })
+      for (const uid of subscribers)
+        await setDoc(doc(ref, 'subscribers', uid), { joinedAt: 1 })
+    })
+
+  it('分享中：未登入也能依 ID 讀取，但不能列出別人分享的', async () => {
+    await put('unlisted')
+    for (const actor of [undefined, BOB, ALICE]) {
+      await assertSucceeds(getDoc(at(actor)))
+      await assertSucceeds(getDocs(collection(at(actor), 'chunks')))
+    }
+    const all = (actor?: string) => collection(db(actor), 'published')
+    const mine = (actor?: string) =>
+      query(all(actor), where('ownerUid', '==', ALICE))
+    await assertSucceeds(getDocs(mine(ALICE)))
+    for (const actor of [undefined, BOB]) {
+      await assertFails(getDocs(all(actor)))
+      await assertFails(getDocs(mine(actor)))
+    }
+  })
+
+  it('停止分享後：只有加入過的人與作者能讀，不能再加入', async () => {
+    await put('frozen', [BOB])
+    for (const actor of [ALICE, BOB]) {
+      await assertSucceeds(getDoc(at(actor)))
+      await assertSucceeds(getDocs(collection(at(actor), 'chunks')))
+    }
+    for (const actor of [undefined, 'carol']) {
+      await assertFails(getDoc(at(actor)))
+      await assertFails(getDocs(collection(at(actor), 'chunks')))
+    }
+    const carol = join('carol')
+    await assertFails(setDoc(carol.ref, carol.data))
+  })
+
+  it('不存在或已刪除時讀得到狀態', async () => {
+    await assertSucceeds(getDoc(at(BOB)))
+    await put('removed')
+    await assertSucceeds(getDoc(at(BOB)))
+  })
+
+  it('只能加入與移除自己，其他人看不到誰加入', async () => {
+    await put('unlisted')
+    const bob = join(BOB)
+    await assertSucceeds(setDoc(bob.ref, bob.data))
+    await assertSucceeds(setDoc(bob.ref, bob.data))
+    await assertFails(setDoc(at(ALICE, 'subscribers', BOB), bob.data))
+    await assertFails(setDoc(bob.ref, { ...bob.data, name: 'x' }))
+    await assertFails(getDoc(at(ALICE, 'subscribers', BOB)))
+    await assertFails(getDocs(collection(at(ALICE), 'subscribers')))
+    await assertFails(deleteDoc(at(ALICE, 'subscribers', BOB)))
+    await assertSucceeds(deleteDoc(bob.ref))
+  })
+
+  it('任何人都不能直接寫入，包括作者與管理員', async () => {
+    await put('unlisted')
+    for (const actor of [ALICE, BOB, ADMIN, undefined]) {
+      await assertFails(updateDoc(at(actor), { name: 'x' }))
+      await assertFails(deleteDoc(at(actor)))
+      await assertFails(
+        setDoc(at(actor, 'chunks', '0'), { version: 2, data: '[]' }),
+      )
+    }
+  })
+
+  it('回報要記下正確的作者；沒有這個欄位的舊版照常送出', async () => {
+    await put('unlisted')
+    const send = (extra: Record<string, unknown>) =>
+      setDoc(
+        doc(collection(db(BOB), 'reports')),
+        newReport(BOB, { subjectId: ID, issue: 'content', ...extra }),
+      )
+    await assertSucceeds(send({ bankOwnerUid: ALICE }))
+    await assertSucceeds(send({}))
+    await assertFails(send({ bankOwnerUid: BOB }))
+    await assertFails(send({ bankOwnerUid: ALICE, subjectId: 'ail' }))
   })
 })

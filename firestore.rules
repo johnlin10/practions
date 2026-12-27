@@ -28,7 +28,7 @@ rules_version = '2';
 //   - version: int - 每次修改剛好加 1，兩台裝置同時修改時只有一個會成功
 //   - nextQuestionNumber: int - 下一個題號，只增不減
 //   - createdAt / updatedAt: int - 裝置時間（毫秒）
-//   - count: int（0..1000）- 題數
+//   - count: int（0..2000）- 題數
 //   - chunks: int（0..30）- 題目分成幾塊
 //
 // 集合：users/{uid}/banks/{bankId}/chunks（自訂題庫的題目）
@@ -37,15 +37,33 @@ rules_version = '2';
 //   - version: int - 必須與同一批次寫入的題庫資訊相同
 //   - data: string - 題目陣列的 JSON 字串
 //
+// 集合：published（分享出去的自訂題庫；只有 Cloud Functions 能寫，見 functions/index.js）
+// 文件 ID：{bankId}（與作者的題庫相同）
+// 欄位：
+//   - status: string - public | unlisted（以連結分享）| frozen（已停止分享）| deleted | removed（管理員移除）
+//   - ownerUid: string | null - 作者；作者刪除題庫後為 null
+//   - author: string - 作者的暱稱
+//   - kind / name / description / count / chunks: 同作者的題庫
+//   - version: int - 每次發布加 1；sourceVersion: int - 發布時作者的版本
+//   - updatedAt: int - 發布時間（毫秒）
+//
+// 集合：published/{bankId}/chunks：同作者的題庫
+//
+// 集合：published/{bankId}/subscribers（加入的人，停止分享後仍能讀取）
+// 文件 ID：{uid}
+// 欄位：
+//   - joinedAt: timestamp - 伺服器時間
+//
 // 集合：reports（回報與建議）
 // 文件 ID：自動產生
 // 欄位：
 //   - uid: string - 回報者（必須是登入者本人）
 //   - category: string - question | feature | ui | stats | learning | other
-//   - issue: string - 題目回報的問題種類 answer | typo | unclear | media | other；其他類別為空字串
+//   - issue: string - 題目回報的問題種類 answer | typo | unclear | media | content | other；其他類別為空字串
 //   - message: string（1..1000）- 回報內容
 //   - answer / expected: string（0..200）- 同學的作答與題庫答案（作答過才有，否則空字串）
 //   - page / subjectId / questionId / version / device: string - 送出時自動附上（沒有時為空字串）
+//   - bankOwnerUid: string（選填）- 分享的自訂題庫的作者；作者刪除題庫後清空
 //   - status: string - new | in_progress | done | declined（建立時固定 new，之後只有管理員能改）
 //   - reply: string（0..2000，選填）- 管理員的回覆，只有管理員能寫
 //   - createdAt / updatedAt: timestamp - 伺服器時間
@@ -117,7 +135,7 @@ service cloud.firestore {
         && data.nextQuestionNumber is int && data.nextQuestionNumber >= 1
         && data.createdAt is int
         && data.updatedAt is int
-        && data.count is int && data.count >= 0 && data.count <= 1000
+        && data.count is int && data.count >= 0 && data.count <= 2000
         && data.chunks is int && data.chunks >= 0 && data.chunks <= 30;
     }
 
@@ -130,12 +148,18 @@ service cloud.firestore {
 
     // 驗證新建立的回報（reports/{reportId}）：階段固定 new、沒有回覆、時間由伺服器決定
     function isValidNewReport(data) {
-      return hasExactFields(data, ['uid', 'category', 'issue', 'message', 'page', 'subjectId',
-          'questionId', 'version', 'device', 'answer', 'expected', 'status', 'createdAt',
-          'updatedAt'])
+      let fields = ['uid', 'category', 'issue', 'message', 'page', 'subjectId',
+        'questionId', 'version', 'device', 'answer', 'expected', 'status', 'createdAt',
+        'updatedAt'];
+      return data.keys().hasAll(fields)
+        && data.keys().hasOnly(fields.concat(['bankOwnerUid']))
+        // 不能把回報記到別人名下
+        && (!('bankOwnerUid' in data) || (data.subjectId.matches('cb_[a-z0-9]{12}')
+          && data.bankOwnerUid is string
+          && data.bankOwnerUid == get(/databases/$(database)/documents/published/$(data.subjectId)).data.ownerUid))
         && data.uid == request.auth.uid
         && data.category in ['question', 'feature', 'ui', 'stats', 'learning', 'other']
-        && data.issue in ['', 'answer', 'typo', 'unclear', 'media', 'other']
+        && data.issue in ['', 'answer', 'typo', 'unclear', 'media', 'content', 'other']
         && isShortString(data.answer, 200)
         && isShortString(data.expected, 200)
         && data.message is string
@@ -194,6 +218,35 @@ service cloud.firestore {
             && (!exists(bankPath())
               || get(bankPath()).data.version != request.resource.data.version);
         }
+      }
+    }
+
+    // 分享的自訂題庫：知道 ID 就能讀；停止分享後只有加入過的人與作者能讀。內容只由 Cloud Functions 寫入
+    match /published/{bankId} {
+      function canRead(data) {
+        return data.status in ['public', 'unlisted', 'deleted', 'removed']
+          || isAdmin()
+          || (isAuthenticated() && (data.ownerUid == request.auth.uid
+            || exists(/databases/$(database)/documents/published/$(bankId)/subscribers/$(request.auth.uid))));
+      }
+      function bank() {
+        return get(/databases/$(database)/documents/published/$(bankId)).data;
+      }
+      allow get: if resource == null || canRead(resource.data);
+      // 只能列出自己分享的
+      allow list: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+
+      match /chunks/{chunkId} {
+        allow read: if canRead(bank());
+      }
+
+      // 加入：只有分享中的題庫可以加入；已經加入的可以重複寫入
+      match /subscribers/{uid} {
+        allow get, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && hasExactFields(request.resource.data, ['joinedAt'])
+          && request.resource.data.joinedAt == request.time
+          && bank().status in ['public', 'unlisted'];
       }
     }
 

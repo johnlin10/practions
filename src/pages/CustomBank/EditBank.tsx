@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import SubjectNotFound from '@/components/SubjectNotFound/SubjectNotFound'
-import { useCustomBanks } from '@/data/customBankStore'
+import { useCustomBanks, useJoinedBanks } from '@/data/customBankStore'
 import { useBankSync, type BankSyncStatus } from '@/data/customBankSync'
 import {
   archiveSubject,
@@ -25,8 +25,10 @@ import { saveFile } from '@/utils/backup'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import ConflictModal from './ConflictModal'
 import InfoModal from './InfoModal'
+import JoinedBankInfo from './JoinedBankInfo'
 import WordModal from './WordModal'
 import { bankToCsv } from './table'
+import { useShareBank } from './useShareBank'
 import { describeAnswer } from './utils'
 import '../MySubjects/MySubjects.scss'
 import './CustomBank.scss'
@@ -53,6 +55,23 @@ const SYNC: Record<BankSyncStatus, { icon: string; text: string }> = {
 // 存在模組裡：進入編輯題目再回來時，網址的 state 已經不同，仍記得最初從哪裡打開
 let openedFrom: string | undefined
 
+/** 同一個網址：自己的題庫可以編輯，加入的別人的題庫只顯示資訊。 */
+function EditBankPage(): React.ReactElement {
+  const { bankId = '' } = useParams()
+  // 移除後、離開這頁前仍留在原本的畫面
+  const joined = useJoinedBanks().has(bankId)
+  const [wasJoined, setWasJoined] = useState(joined)
+  useEffect(() => {
+    if (joined) setWasJoined(true)
+  }, [joined])
+  const own = useCustomBanks().has(bankId)
+  return !own && (joined || wasJoined) ? (
+    <JoinedBankInfo bankId={bankId} />
+  ) : (
+    <EditBank />
+  )
+}
+
 /**
  * [page] EditBank
  * 編輯自訂題庫：題目（或單字）列表與題庫設定
@@ -74,6 +93,7 @@ function EditBank(): React.ReactElement {
 
   const { status: syncStatus, cloud } = useBankSync(bank)
   const offline = syncStatus === 'offline'
+  const share = useShareBank(live, syncStatus)
   // 「稍後決定」只關閉這次的彈窗，之後可以從狀態列再打開
   const [conflictClosed, setConflictClosed] = useState(false)
 
@@ -142,7 +162,7 @@ function EditBank(): React.ReactElement {
 
   const remove = async (): Promise<void> => {
     const ok = await showConfirm(
-      `「${bank.name}」${count > 0 ? `的 ${count} ${isVocabulary ? '個單字' : '題'}` : ''}會從${bank.sync && syncStatus !== 'local' ? '帳號與所有裝置' : '這台裝置'}刪除，無法復原。測驗與練習紀錄仍會保留。${count > 0 ? `如需保留${noun}，請先匯出。` : ''}`,
+      `「${bank.name}」${count > 0 ? `的 ${count} ${isVocabulary ? '個單字' : '題'}` : ''}會從${bank.sync && syncStatus !== 'local' ? '帳號與所有裝置' : '這台裝置'}刪除，無法復原。測驗與練習紀錄仍會保留。${count > 0 ? `如需保留${noun}，請先匯出。` : ''}${share.sharing ? '\n\n連結會立即失效。已加入的人仍可使用最後發布的版本，但不會再顯示你的暱稱。' : ''}`,
       { title: '要刪除這個題庫嗎？', confirmText: '刪除', danger: true },
     )
     if (!ok) return
@@ -185,6 +205,17 @@ function EditBank(): React.ReactElement {
             </button>
           )}
         </div>
+        {share.dirty && (
+          <div className="custom-bank-status" role="status">
+            <span className="material-symbols-rounded" aria-hidden="true">
+              edit_note
+            </span>
+            <span>有修改尚未發布</span>
+            <button type="button" onClick={share.openPublish}>
+              發布更新
+            </button>
+          </div>
+        )}
         <SegmentedControl
           className="my-subjects-switch"
           size="lg"
@@ -199,6 +230,7 @@ function EditBank(): React.ReactElement {
 
         {tab === 'settings' ? (
           <div className="custom-bank-section">
+            {share.section}
             <section className="custom-bank-group has-title">
               <h5>題庫資料</h5>
               <button
@@ -426,6 +458,7 @@ function EditBank(): React.ReactElement {
           onClose={() => setConflictClosed(true)}
         />
       )}
+      {share.modals}
       <InfoModal
         offline={offline}
         key={`info-${infoModal.key}`}
@@ -438,4 +471,4 @@ function EditBank(): React.ReactElement {
   )
 }
 
-export default EditBank
+export default EditBankPage

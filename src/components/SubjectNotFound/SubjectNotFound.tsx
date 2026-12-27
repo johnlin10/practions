@@ -11,28 +11,42 @@ import './SubjectNotFound.scss'
  */
 function SubjectNotFound({
   subjectId,
+  shared,
 }: {
   subjectId: string
+  /** 打開分享連結的結果：gone 不能加入，error 沒有讀到 */
+  shared?: 'gone' | 'error'
 }): React.ReactElement {
   const slideTo = useSlideNavigate()
   const hasSubjects = useEnrollment().enrolled.length > 0
   const status = useCustomBankStatus()
   const custom = isCustomBankId(subjectId)
   // 題庫可能還在，只是這次沒有讀到，不能說成找不到
-  const unreadable = custom && status === 'error'
+  const unreadable = shared === 'error' || (custom && status === 'error')
+  const gone = shared === 'gone' && !unreadable
 
   return (
     <div className="subject-not-found">
       <span className="material-symbols-rounded" aria-hidden="true">
-        {unreadable ? 'error' : 'search_off'}
+        {unreadable ? 'error' : gone ? 'link_off' : 'search_off'}
       </span>
-      <h1>{unreadable ? '無法讀取這個題庫' : '找不到這個題庫'}</h1>
+      <h1>
+        {unreadable
+          ? '無法讀取這個題庫'
+          : gone
+            ? '無法加入這個題庫'
+            : '找不到這個題庫'}
+      </h1>
       <p>
         {unreadable
-          ? '讀取自訂題庫時發生問題，請重新載入後再試一次。'
-          : custom
-            ? '這個題庫可能已被刪除，或儲存在其他裝置上。'
-            : '這個題庫可能已被移除，或網址不正確。'}
+          ? shared === 'error'
+            ? '請確認網路後重新載入。'
+            : '讀取自訂題庫時發生問題，請重新載入後再試一次。'
+          : gone
+            ? '作者可能已停止分享或刪除題庫，也可能是連結不完整。'
+            : custom
+              ? '這個題庫可能已被刪除，或儲存在其他裝置上。'
+              : '這個題庫可能已被移除，或網址不正確。'}
       </p>
       <div className="subject-not-found-actions">
         {unreadable ? (

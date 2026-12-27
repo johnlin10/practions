@@ -848,7 +848,8 @@ function Me(): React.ReactElement {
             />
             <div className="nickname-meta">
               <span className="nickname-hint">
-                留空將恢復顯示 Google 帳號名稱，不影響你的 Google 帳號。
+                留空將恢復顯示 Google
+                帳號名稱。分享題庫時，其他人會看到這個暱稱。
               </span>
               <span className="nickname-count">
                 {nicknameDraft.trim().length}/{NICKNAME_MAX_LENGTH}

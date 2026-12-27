@@ -10,6 +10,8 @@
  * - 讀到格式不符的題庫只略過不顯示，資料原樣留著。
  * - 登入後由 customBankSync 接上雲端：已同步的題庫先寫雲端、成功才寫本機，兩邊不會分岔；
  *   還沒同步的題庫照樣先存本機，之後再上傳。
+ * - 加入的別人的題庫（joined）存在同一個地方但另外列出：不能編輯，也不跟自己的題庫一起同步，
+ *   由 sharedBanks 管理。存成 { id, joined }，v4.5 以前的版本會當成格式不符而略過，不會誤傳到帳號。
  */
 import { checkConnection } from '@/utils/connection'
 import { useSyncExternalStore } from 'react'
@@ -18,9 +20,11 @@ import type { SubjectConfig } from '@/types/quiz-flows'
 import {
   customBankSchema,
   isPlayable,
+  joinedBankSchema,
   newCustomBankId,
   type CustomBank,
   type CustomBankKind,
+  type JoinedBank,
 } from '@/schemas/custom-bank'
 import { convertToSubjectConfig, setCustomSubjects } from '@/data/subjects'
 
@@ -80,6 +84,9 @@ export const isBankSynced = (
   bank.sync.version === bank.version
 
 let banks: ReadonlyMap<string, CustomBank> = new Map()
+let joined: ReadonlyMap<string, JoinedBank> = new Map()
+// 打開分享連結、還沒加入的題庫：只在記憶體，離開頁面就清掉
+let preview: JoinedBank | null = null
 let status: CustomBankStatus =
   typeof indexedDB === 'undefined' ? 'error' : 'loading'
 // 題庫內容每變動一次加 1：錯題與掌握度用來判斷要不要重算
@@ -175,20 +182,43 @@ function emit(): void {
   listeners.forEach((listener) => listener())
 }
 
-function setBanks(next: ReadonlyMap<string, CustomBank>): void {
+function setBanks(
+  next: ReadonlyMap<string, CustomBank>,
+  nextJoined: ReadonlyMap<string, JoinedBank> = joined,
+): void {
   // 沒有自訂題庫的使用者維持原狀，不觸發重算
-  if (banks.size > 0 || next.size > 0) {
+  if (banks.size + joined.size + next.size + nextJoined.size > 0) {
     banks = next
-    revision++
-    setCustomSubjects(
-      Object.fromEntries(
-        [...next.values()].map((bank) => [bank.id, toSubjectConfig(bank)]),
-      ),
-    )
+    // 自己的題庫優先：在別台裝置打開過自己分享的連結時，兩邊會有同一個 ID
+    joined = new Map([...nextJoined].filter(([id]) => !next.has(id)))
+    updateSubjects()
   }
 }
 
-function parseBank(raw: unknown): CustomBank | null {
+/** 把題庫交給 subjects.ts，頁面用 findSubject 查詢。 */
+function updateSubjects(): void {
+  revision++
+  const all = [
+    ...(preview ? [preview.bank] : []),
+    ...[...joined.values()].map(({ bank }) => bank),
+    ...banks.values(),
+  ]
+  setCustomSubjects(
+    Object.fromEntries(all.map((bank) => [bank.id, toSubjectConfig(bank)])),
+  )
+}
+
+/** 存在 IndexedDB 的一筆：自己的題庫直接存，加入的包在 joined 裡。 */
+type Stored = CustomBank | { id: string; joined: JoinedBank }
+
+function parseStored(raw: unknown): Stored | null {
+  const shared = (raw as { joined?: unknown }).joined
+  if (shared) {
+    const result = joinedBankSchema.safeParse(shared)
+    if (result.success) return { id: result.data.bank.id, joined: result.data }
+    console.warn('[customBankStore] 略過格式不符的題庫：', result.error.issues)
+    return null
+  }
   const result = customBankSchema.safeParse(raw)
   if (result.success) return result.data
   console.warn('[customBankStore] 略過格式不符的題庫：', result.error.issues)
@@ -201,11 +231,18 @@ async function load(): Promise<void> {
       const request = store.getAll()
       request.onsuccess = () => done(request.result)
     })
-    const valid = items
-      .map(parseBank)
-      .filter((bank): bank is CustomBank => bank !== null)
-      .sort((a, b) => a.createdAt - b.createdAt)
-    setBanks(new Map(valid.map((bank) => [bank.id, bank])))
+    const own: CustomBank[] = []
+    const shared: JoinedBank[] = []
+    for (const item of items.map(parseStored)) {
+      if (!item) continue
+      if ('joined' in item) shared.push(item.joined)
+      else own.push(item)
+    }
+    own.sort((a, b) => a.createdAt - b.createdAt)
+    setBanks(
+      new Map(own.map((bank) => [bank.id, bank])),
+      new Map(shared.map((item) => [item.bank.id, item])),
+    )
     status = 'ready'
   } catch (error) {
     console.error('[customBankStore] 讀取自訂題庫失敗：', error)
@@ -250,7 +287,28 @@ export const useCustomBankStatus = (): CustomBankStatus =>
 
 export const getCustomBanks = (): ReadonlyMap<string, CustomBank> => banks
 
-/** 這台裝置上的所有自訂題庫（含沒有加入清單的），依建立時間排序。 */
+export const getJoinedBank = (id: string): JoinedBank | undefined =>
+  joined.get(id)
+export const getJoinedBanks = (): ReadonlyMap<string, JoinedBank> => joined
+
+/** 這台裝置上加入的別人分享的題庫（含已封存的）。 */
+export const useJoinedBanks = (): ReadonlyMap<string, JoinedBank> =>
+  useSyncExternalStore(subscribeCustomBanks, getJoinedBanks)
+
+export const getPreview = (): JoinedBank | null => preview
+
+export const usePreview = (): JoinedBank | null =>
+  useSyncExternalStore(subscribeCustomBanks, getPreview)
+
+/** 打開分享連結時先看內容，還沒加入。離開頁面時傳入 null。 */
+export function setPreview(next: JoinedBank | null): void {
+  if (preview === next) return
+  preview = next
+  updateSubjects()
+  emit()
+}
+
+/** 自己建立的自訂題庫（含沒有加入清單的），依建立時間排序。 */
 export const useCustomBanks = (): ReadonlyMap<string, CustomBank> =>
   useSyncExternalStore(subscribeCustomBanks, getCustomBanks)
 
@@ -268,11 +326,14 @@ function numberQuestions(
 }
 
 /** 寫入成功後更新畫面，並通知其他分頁。 */
-async function publish(next: Map<string, CustomBank>): Promise<void> {
+async function publish(
+  next: ReadonlyMap<string, CustomBank>,
+  nextJoined: ReadonlyMap<string, JoinedBank> = joined,
+): Promise<void> {
   channel?.postMessage(null)
   // 開啟時沒有讀到的話，記憶體裡的題庫不完整，重新讀取全部
   if (status !== 'ready') return load()
-  setBanks(next)
+  setBanks(next, nextJoined)
   emit()
 }
 
@@ -456,11 +517,39 @@ export async function forgetCustomBank(
   return result !== undefined
 }
 
+/* ------------------------------ 加入的題庫（sharedBanks 使用） ------------------------------ */
+
+/** 儲存加入的題庫。已經是自己的題庫時不動。 */
+export async function saveJoinedBank(item: JoinedBank): Promise<void> {
+  const { id } = item.bank
+  const saved = await transact<boolean>('readwrite', (store, done) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      const stored = request.result as Stored | undefined
+      if (stored && !('joined' in stored)) return done(false)
+      store.put({ id, joined: item })
+      done(true)
+    }
+  })
+  if (saved) await publish(banks, new Map(joined).set(id, item))
+}
+
+/** 從這台裝置移除加入的題庫。 */
+export async function forgetJoinedBank(id: string): Promise<void> {
+  if (!joined.has(id)) return
+  await transact<void>('readwrite', (store) => {
+    store.delete(id)
+  })
+  const next = new Map(joined)
+  next.delete(id)
+  await publish(banks, next)
+}
+
 /** 登出或刪除帳號：清除這台裝置上的所有自訂題庫。 */
 export async function clearCustomBanks(): Promise<void> {
   if (typeof indexedDB === 'undefined') return
   await transact<void>('readwrite', (store) => {
     store.clear()
   })
-  await publish(new Map())
+  await publish(new Map(), new Map())
 }

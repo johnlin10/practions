@@ -64,6 +64,11 @@
   margin-top: 20px;
   border-radius: 0;
 
+  // 沒有分頁切換時，標題與狀態列拉開
+  &.after-status > .custom-bank-group:first-child {
+    margin-top: 2.6rem;
+  }
+
   // 搜尋框與列表靠近一點
   &.compact {
     gap: 12px;
@@ -97,6 +102,10 @@
     white-space: nowrap;
     color: var(--practice-text-color);
   }
+}
+
+.custom-bank-status + .custom-bank-status {
+  margin-top: 2px;
 }
 
 .custom-bank-page .custom-bank-status + .my-subjects-switch {
@@ -281,6 +290,12 @@ button.custom-bank-row:not(:disabled):active {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+}
+
+// 唯讀的內容可以換行，不截斷
+.custom-bank-meta.fact {
+  max-width: 65%;
+  text-align: right;
 }
 
 .custom-bank-number {
@@ -575,6 +590,17 @@ button.custom-bank-row:not(:disabled):active {
 .custom-bank-form > p:not([class]) {
   font-size: 0.95rem;
   line-height: 1.6;
+}
+
+.custom-bank-points {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--foreground-800);
 }
 
 // 修正一題的欄位較多，盡量用滿畫面高度

@@ -238,6 +238,10 @@ export function receiveCloudBanks(banks: CloudBank[]): void {
   trigger()
 }
 
+/** 帳號裡自己建立的題庫；還沒收到時為 null。 */
+export const getCloudBanks = (): ReadonlyMap<string, CloudBank> | null =>
+  cloudBanks
+
 /** 讀不到雲端：題庫仍在這台裝置，可以照常使用。 */
 export function failCloudBanks(error: Error): void {
   console.warn('[customBankSync] 讀取雲端題庫失敗：', error)

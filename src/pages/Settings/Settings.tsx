@@ -6,6 +6,7 @@ import { downloadBackup, importBackup } from '@/utils/backup'
 import { updateSettings, useSettingsStore } from '@/data/settingsStore'
 import { deleteAccount, signOut, useAuth } from '@/data/authStore'
 import { flushBankSync } from '@/data/customBankSync'
+import { getUnsavedJoined } from '@/data/sharedBanks'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import { applyUpdate, useNewVersion } from '@/utils/serviceWorker'
 import { GUIDE_PATH } from '@/pages/Guide/meta'
@@ -187,6 +188,23 @@ function Settings(): React.ReactElement {
           return
         }
       }
+      // 未登入時加入、作者之後停止分享的題庫，沒有記在帳號
+      const unsaved = getUnsavedJoined(auth.uid)
+      if (unsaved.length > 0) {
+        const names = unsaved.map(({ bank }) => `「${bank.name}」`).join('、')
+        const leave = await showConfirm(
+          `${names}只存在這台裝置。如果作者已停止分享，登出後將無法取回。`,
+          {
+            title: '分享的題庫尚未保存到帳號',
+            confirmText: '仍要登出',
+            danger: true,
+          },
+        )
+        if (!leave) {
+          setAuthBusy(false)
+          return
+        }
+      }
       await signOut()
     } catch (error) {
       void showAlert((error as Error).message)
@@ -199,7 +217,7 @@ function Settings(): React.ReactElement {
     const ok = await showConfirm(
       `您在 Practions 的帳號、所有雲端測驗紀錄${
         hasHistory ? `（${history.length} 筆）` : ''
-      }與自訂題庫都會永久刪除，這台裝置上的資料也會一併清除，且無法復原。\n\n如需保留，請先匯出測驗紀錄與自訂題庫。`,
+      }與自訂題庫都會永久刪除，這台裝置上的資料也會一併清除，且無法復原。\n\n分享的題庫連結會失效，已加入的人仍可使用最後發布的版本，但不會再顯示您的暱稱。\n\n如需保留，請先匯出測驗紀錄與自訂題庫。`,
       {
         title: '確定要刪除帳號嗎？',
         confirmText: '刪除帳號',

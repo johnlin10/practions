@@ -67,6 +67,12 @@ export const QUESTION_ISSUES = [
     placeholder: '哪張圖片或哪個發音有問題？',
   },
   {
+    id: 'content',
+    label: '內容不適當',
+    icon: 'block',
+    placeholder: '哪些內容不適當，例如侵權、個人資料或攻擊性文字？',
+  },
+  {
     id: 'other',
     label: '其他問題',
     icon: 'more_horiz',
@@ -75,6 +81,12 @@ export const QUESTION_ISSUES = [
 ] as const
 
 export type QuestionIssue = (typeof QUESTION_ISSUES)[number]['id']
+
+/** 官方題庫不列「內容不適當」；別人分享的自訂題庫只列常用的四種。 */
+export const issuesFor = (shared?: boolean) =>
+  QUESTION_ISSUES.filter(({ id }) =>
+    shared ? !['media', 'unclear'].includes(id) : id !== 'content',
+  )
 
 export const issueOf = (id: string) => QUESTION_ISSUES.find((i) => i.id === id)
 
@@ -111,6 +123,10 @@ export interface FeedbackTarget {
   label: string
   /** 作答過才有（作答紀錄、作答結果）；題庫頁沒有 */
   answer?: AnswerSnapshot
+  /** 別人分享的自訂題庫 */
+  shared?: boolean
+  /** 分享的題庫的作者；作者刪除題庫後沒有 */
+  bankOwnerUid?: string
 }
 
 /** 回報當下同學的作答與題庫答案，例如 { answer: 'B', expected: 'A' } */
@@ -186,6 +202,8 @@ export interface FeedbackInput {
   /** 同學的作答與題庫答案；沒有作答時為空字串 */
   answer: string
   expected: string
+  /** 分享的自訂題庫的作者；其他回報沒有這個欄位 */
+  bankOwnerUid?: string
 }
 
 /** 裝置描述，例如「iPhone · Safari · 主畫面 App」。 */
@@ -242,6 +260,7 @@ export function buildFeedback(
     device: describeDevice(),
     answer: target?.answer?.answer ?? '',
     expected: target?.answer?.expected ?? '',
+    ...(target?.bankOwnerUid && { bankOwnerUid: target.bankOwnerUid }),
   }
 }
 

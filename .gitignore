@@ -1,5 +1,6 @@
 # dependencies
 /node_modules
+/functions/node_modules
 /.pnp
 .pnp.js
 
@@ -53,3 +54,6 @@ practions-history-*.json
 
 # 本機與 Beta 專用的調試介面（不進版控，正式站也不打包）
 /src/debug/
+
+# Python 快取
+__pycache__/

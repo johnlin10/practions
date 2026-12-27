@@ -1,6 +1,6 @@
 {
   "name": "practions",
-  "version": "4.5.0",
+  "version": "4.6.0",
   "private": true,
   "license": "MIT",
   "dependencies": {
@@ -20,7 +20,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-practions 'vitest run tests/'",
+    "test:rules": "firebase emulators:exec --only auth,firestore,functions --project demo-practions 'vitest run --no-file-parallelism tests/'",
     "lint": "eslint .",
     "format": "prettier --write .",
     "deploy": "firebase deploy --only hosting:live",

@@ -12,7 +12,7 @@ import type { Question } from '@/types/questions'
 export const CUSTOM_BANK_LIMITS = {
   name: 30,
   description: 100,
-  questions: 1000,
+  questions: 2000,
   // 一題的題目與所有選項（單字為英文與中文）合計字數
   questionChars: 1000,
   minOptions: 2,
@@ -167,6 +167,21 @@ export const customBankSchema = z
 
 export type CustomBank = z.infer<typeof customBankSchema>
 export type CustomBankKind = CustomBank['kind']
+
+/** 加入的別人分享的題庫。bank.version 是發布的版本，與作者自己的版本無關。 */
+export const joinedBankSchema = z.object({
+  bank: customBankSchema,
+  // 作者的暱稱；作者刪除題庫後為空字串
+  author: z.string(),
+  // 作者的 uid，回報時記下是誰的題庫；作者刪除題庫後為 null
+  ownerUid: z.string().nullable(),
+  // 作者已停止分享，不會再有更新
+  stopped: z.boolean(),
+  // 已經記在哪個帳號，停止分享後仍能從雲端取回；未登入加入的沒有
+  uid: z.string().optional(),
+})
+
+export type JoinedBank = z.infer<typeof joinedBankSchema>
 
 /** 題目夠不夠開始作答：題目至少 1 題，單字至少 minWords 個不同的英文。 */
 export function isPlayable(

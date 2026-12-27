@@ -846,3 +846,10 @@ html[data-scrolled='true']
     }
   }
 }
+
+// 打開分享連結，題庫還在讀取
+.bank-loading {
+  margin: 30vh 0 0;
+  color: var(--foreground-700);
+  text-align: center;
+}
