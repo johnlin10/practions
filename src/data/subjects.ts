@@ -118,8 +118,7 @@ const rawSubjects: Subjects = {
     timeLimit: 60,
     secondsPerQuestion: 72,
     group: 'erp',
-    source: '由許兆惠老師提供',
-    details: ['廠商系統：鼎新電腦系統 GP 4.X 版'],
+    details: ['來源：許兆惠老師提供', '廠商系統：鼎新電腦系統 GP 4.X 版'],
     questions: [
       {
         type: 'single_choice',
@@ -6934,6 +6933,799 @@ const rawSubjects: Subjects = {
           '考量企業同產品線問題',
         ],
         correctIndex: 3,
+      },
+    ],
+  },
+  erp_distribution_a011: {
+    id: 'erp_distribution_a011',
+    name: 'ERP 配銷模組（A011）',
+    group: 'erp',
+    quizType: 'once_choice',
+    quizOpen: true,
+    questionCount: 50,
+    timeLimit: 60,
+    secondsPerQuestion: 72,
+    details: [
+      '來源：中華企業資源規劃學會參考題（A011）',
+      '等級：中級',
+      '廠商系統：鼎新電腦系統 GP 4.X 版',
+    ],
+    questions: [
+      {
+        type: 'single_choice',
+        id: '1',
+        question: 'ERP 的全名為何？',
+        options: [
+          'Extend Requirement Plan',
+          'Enterprise Requirement Plan',
+          'Enterprise Resource Planning',
+          'Enterprise Resource Plan',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '2',
+        question: '以下哪一個 ERP 模組與業務部門的職能關聯性較低？',
+        options: [
+          '訂單管理系統',
+          '銷售分析系統',
+          '批次需求計劃系統',
+          '應收管理系統',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '3',
+        question:
+          '在 WF ERP 系統的程式及資料處理架構中，Client 端及 APP Sever 間是透過什麼程式做連結？',
+        options: ['MIDAS Socket', 'BDE', '工作佇列員', 'DB Sever'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '4',
+        question: '下列哪種作業不會由派班中心處理？',
+        options: ['報表', '批次作業', '單據建立作業', '文字檔報表'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '5',
+        question:
+          '在 WF ERP 系統中，資料欄位呈現孔雀綠色（如下圖），那麼其顏色意義為何？',
+        options: [
+          '新增狀態時，離開該欄位後就不可修改',
+          '資料存檔後就不可修改',
+          '資料確認後就不可修改',
+          '資料存檔後若有權限仍可修改',
+        ],
+        images: ['erp-mfg-5.png'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '6',
+        question: '系統預設之最高使用權限者帳號是？',
+        options: ['DSC', 'dsc', 'DS', 'ds'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '7',
+        question: '『鍵值(KEY)』的欄位在 WF ERP 系統的作業下列說明何者為非？',
+        options: [
+          '孔雀綠色',
+          '存檔後仍可修改',
+          '存檔時不可以空白',
+          '此欄位不可以重覆',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '8',
+        question:
+          '若要查詢某一個「備註」性質欄位，為「南」字開頭，最適合選擇的「條件式」為何？',
+        options: ['=', '>=', '%Like', 'Like%'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '9',
+        question:
+          '在 WF ERP 系統裡，設定查詢的條件式「like」用法，以下何者有誤？',
+        options: [
+          '「%like」為查詢「開頭是」',
+          '「%like%」為查詢「包含」',
+          '「like%」為查詢「開頭是」',
+          '「%like」為查詢「結尾是」',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '10',
+        question:
+          '在 WF ERP 系統裡，若要查詢該作業之線上說明文件，可使用下列哪一個功能鍵？',
+        options: ['F1', 'F2', 'F5', 'F12'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '11',
+        question:
+          '在 WF ERP 系統中，若要新增一張採購單據，可按下哪一功能鍵視同為新增？',
+        options: ['F1', 'F2', 'F3', 'F5'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '12',
+        question: '以下何者不是工作佇列的處理狀態？',
+        options: ['等待中', '產生中', '已完成', '鎖定中'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '13',
+        question: '當報表工作佇列的處理狀態是何種狀況才可以開啟報表？',
+        options: ['處理中', '已完成', '等待中', '有問題'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '14',
+        question: '調整報表寬度時，WF ERP 系統會出現何種顏色的直線表示？',
+        options: ['紅色', '藍色', '綠色', '黃色'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '15',
+        question: 'WF ERP 系統報表轉出的檔案類型，下列何者不是？',
+        options: ['EXCEL 檔', '文字檔', 'Power Point 檔', 'HTML 格式'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '16',
+        question: '有關 WF ERP 系統使用者，登錄密碼管理的描述何者為非？',
+        options: [
+          '密碼長度可以統一規定',
+          '超級使用者也看不到使用者的密碼',
+          '密碼輸入時進行轉換看不到的明碼',
+          '資訊中心人員可以查詢得到密碼',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '17',
+        question:
+          '使用者在使用手冊裡，查看得到系統有某建立作業、畫面說明，但是在系統中卻無法執行該作業，原因可能是？',
+        options: [
+          '按 F1 鍵把執行的權限加上去就可以了',
+          '未給予執行權限，所以無法執行',
+          '按 F1 鍵把隱藏的作業叫出來就可以',
+          '使用者的功能鍵安裝的不完全',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '18',
+        question: '有關 WF ERP 系統的「廠別資料建立」，以下描述何者有誤？',
+        options: [
+          '至少要建立一筆廠別資料',
+          'ERP 日常異動單據都要指定進出貨、生產廠別代號',
+          '若無工廠的企業可以不用建立廠別資料',
+          '後續可依廠別資料作為報表統計之篩選條件',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '19',
+        question:
+          '憑證、報表常用的備註事項及簽核程序，可以先在那一支作業建立後以便後續使用？',
+        options: [
+          '程式註記/簽核建立',
+          '註記/簽核資料建立作業',
+          '常用片語建立作業',
+          '行事曆建立作業',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '20',
+        question:
+          '關於 WF ERP 系統之基本資料「付款條件建立作業」，以下描述何者為是？',
+        options: [
+          '採購/託工類主要用於銷/退貨及結帳單據',
+          '銷售類主要用於進退貨單及應付憑單',
+          '在異動單據上指定付款條件，有助於企業資金預估管理',
+          '付款條件只能建立一次',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '21',
+        question: '以教材「成功科技」為例，下列何者不是採購人員之工作項目？',
+        options: [
+          '供應商的開發、遴選',
+          '應付帳款的整帳',
+          '呆滯存貨的控管',
+          '買到價低且品質良好的原料及零組件',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '22',
+        question: '以下那一功能不是庫存系統的範圍？',
+        options: [
+          '兩倉庫間的轉撥',
+          '其他入庫單管理',
+          '定期存貨盤點',
+          '庫存品不良維修管理',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '23',
+        question: '以下何者不是訂單管理系統的效益？',
+        options: [
+          '掌握客戶基本資料管理',
+          '掌握接單出貨的進度及資料軌跡',
+          '有效降低應收帳款天數',
+          '報表管理可事先檢視資訊減少訂單延遲比率',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '24',
+        question: '以下何者不是訂單管理系統的範圍？',
+        options: [
+          '報價單管理',
+          '訂單管理',
+          '訂單變更管理',
+          '客戶維修品的進度追蹤',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '25',
+        question:
+          '有關接單出貨的流程順序，下列何者正確？\n(1)報價(2)客戶訂單(3)銷貨單(4)折讓單(5)收款單(6)結帳單',
+        options: [
+          '(1)(2)(3)(4)(5)(6)',
+          '(1)(3)(2)(4)(5)(6)',
+          '(1)(2)(3)(4)(6)(5)',
+          '(1)(2)(5)(6)(3)(4)',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '26',
+        question:
+          '開始建立『品號資料建立』時，有關商品的資料內容，下列敘述何者錯誤？',
+        options: [
+          '品名：描述商品的說明',
+          '單位：庫存的計量單位',
+          '主要庫別：商品若可能存在不同倉庫，則存放大部分的數量的在此倉庫',
+          '主供應商：表示該商品只能向一家廠商購買',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '27',
+        question:
+          '『品號資料建立作業』有關【品號屬性】這個欄位的意義，下列敘述何者錯誤？',
+        options: [
+          'P:採購件，表示這個料件如果缺料，會向廠商購買',
+          'M:自製件，表示這個料件是廠內生產出來的成品或半成品',
+          'S:託外件，表示這個料件是向國外進口的料件',
+          'Y:虛設件，表示這個品號不可以領料出庫',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '28',
+        question:
+          '要對『銷貨單建立作業』中的【銷貨單價】進行下限管制時，要在哪項作業先設定單價管制？',
+        options: [
+          '客戶商品計價資料建立作業',
+          '品號資料建立作業',
+          '進銷存參數設定作業',
+          '基本參數設定作業',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '29',
+        question:
+          '若有零件每次進料價低量多，成本考量無需進行品管手續，在 ERP 系統的哪一項設定收料無需品檢？',
+        options: [
+          '供應廠商資料\\檢驗方式設定「免檢」',
+          '品號資料建立\\檢驗方式「免檢」',
+          '庫別資料建立\\檢驗方式設定「免檢」',
+          '進銷存參數設定\\檢驗方式「免檢」',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '30',
+        question: '有關「客戶資料建立」的說明，下列敘述何者錯誤？',
+        options: [
+          '系統允許一家客戶有多個送貨地址',
+          '「隨貨附發票」的設定，在銷貨單據確認時就不可以將發票號碼空白',
+          '客戶「銷售評等」可經業務單位評量後手動輸入，或是由系統更新',
+          '所有品號的「標準售價」可以設定在客戶資料建立作業裡',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '31',
+        question:
+          '如果有一家客戶有三個固定的送貨地點，可以請客戶在哪支作業建立這三個地址，而後只要用選取即可，不需要每一張訂單手動輸入？',
+        options: [
+          '客戶資料建立作業',
+          '交易對象分類建立作業',
+          '客戶商品計價建立作業',
+          '客戶品號建立作業',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '32',
+        question: '報價單的資料內容中下列何者一定不得空白？',
+        options: ['生效日', '失效日', '贈品量', '客戶品號'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '33',
+        question:
+          '輸入客戶訂單時，欲利用複製前置單據功能複製報價單，可是卻找不到報價單資料，可能的原因是？',
+        options: [
+          '該張報價單客戶確認項目未打勾',
+          '該張報價單沒有輸入客戶品號',
+          '該張報價單沒有輸入失效日',
+          '該張報價單已出貨完畢',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '34',
+        question: '訂單如果已經交貨完成，單身欄位【結案碼】是呈現什麼狀態？',
+        options: ['Y：自動結案', 'N：未結案', 'y：指定結案', 'n：未出貨'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '35',
+        question:
+          '有一筆客戶訂單，訂單數量 100 已交數量 90，呈現未結案狀態，而該筆訂單已確定不再出貨，請問該如何處理為佳？',
+        options: [
+          '指定結案',
+          '不再出貨，無須理會',
+          '輸入一張虛擬的銷貨單讓訂單結案',
+          '直接將訂單刪除',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '36',
+        question:
+          '如果針對已經確認的訂單，想要保留客戶變更的軌跡，應該如何處理最適當？',
+        options: [
+          '直接修改訂單就好',
+          '以訂單變更單處理，保留每一版的訂單變更記錄',
+          '訂單變更單，只保留最近一筆資料',
+          '報價單若有好幾版，應該輸入報價變更單',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '37',
+        question: '若公司銷貨時便開立發票，可將開出發票資訊輸入在哪支作業？',
+        options: ['銷項發票維護作業', '發票號碼建立作業', '客戶訂單', '銷貨單'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '38',
+        question: '『銷退單建立作業』，下列敘述何者正確？',
+        options: [
+          '如果是核對訂單，原來訂單為已結案，銷退後會更新為未結案',
+          '銷退時，如果庫存量不足會警告',
+          '銷退單的單價一定要等於銷貨單單價',
+          '銷退品的庫別一定是不良品倉庫',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '39',
+        question:
+          '在「訂單轉採購單複製作業」時，需求日計算方式依「前置天數推算」，其中的前置天數該在下列哪一個基本資料設定？',
+        options: [
+          '品號資料建立作業',
+          '客戶資料建立作業',
+          '供應廠商資料建立作業',
+          '單據性質設定作業',
+        ],
+        images: ['erp-a011-39.png'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '40',
+        question:
+          '在執行「廠商交貨/品質評等作業」後，以下哪一作業無法表示出評等結果？',
+        options: [
+          '供應廠商資建立作業',
+          '廠商進貨統計表',
+          '廠商 ABC 分析表',
+          '廠商進貨異常表',
+        ],
+        images: ['erp-a011-40.png'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '41',
+        question:
+          '採購系統的單據性質設定作業中，下列哪一種可以做「核對採購」？',
+        options: ['請購單', '核價單', '採購單', '進貨單'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '42',
+        question:
+          '採購人員針對請購人員提出之請購需求所進行的採購審核程序，下列何者正確？\n(1)採購單(2)請購資料更新(3)請購資料維護(4)請購單',
+        options: [
+          '(1)(2)(3)(4)',
+          '(3)(2)(4)(1)',
+          '(4)(3)(2)(1)',
+          '(4)(2)(3)(1)',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '43',
+        question: '有關『請購資料維護作業』的描述，下列何者為非？',
+        options: [
+          '鎖定碼可應用於表示該筆請購資料，採購人員已做過資料檢查無誤，等待發放採購單',
+          '鎖定碼是請購資料更新的一個重要篩選條件選項',
+          '採購碼是指該筆請購資料已經產生對應的採購單資料',
+          '一張請購單請購多品號(品項)，一定只能對應一張採購單',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '44',
+        question:
+          '需求單位請購五項料件，採購人員目前只欲採購其中兩項，下列作法何者比較恰當？',
+        options: [
+          '將欲採購的品項鎖定碼打勾，請購資料更新作業選擇「已鎖定」',
+          '將欲採購的品項採購碼打勾，請購資料更新作業選擇「已採購」',
+          '將欲採購的品項結案碼選擇指定結案即可',
+          '將欲採購的品項結案碼選擇未結案即可',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '45',
+        question: '透過哪支作業可將已經審核過的請購單，轉成正式的採購單？',
+        options: [
+          '請購變更建立作業',
+          '請購資料維護作業',
+          '請購資料更新作業',
+          '分批請購資料維護',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '46',
+        question:
+          '採購單產生的方式有哪些？\n(1)手動新增(2)訂單轉採購單複製(3)請購資料更新(4)進貨單產生採購單',
+        options: ['(1)(4)', '(1)(2)(3)', '(1)(2)(3)(4)', '(1)(2)(4)'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '47',
+        question: '下列何者描述適合將採購單指定結案？',
+        options: [
+          '廠商已經完全交貨就需要執行指定結案',
+          '廠商只要完成 80% 的交貨量即可執行指定結案',
+          '向廠商取消訂購時就可以執行指定結案',
+          '採購單據只要登錄錯誤尚未確認前，可以執行指定結案',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '48',
+        question: '當採購單變更時，想要留下變更的記錄，請問要輸入哪個作業？',
+        options: [
+          '採購單建立作業',
+          '進貨單建立作業',
+          '採購變更單建立作業',
+          '請購單建立作業',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '49',
+        question: '『廠商預計進貨表』是依何種角度查詢預計進貨資料？',
+        options: ['品號', '廠商', '客戶', '採購單的預計交貨日'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '50',
+        question:
+          '『進貨單建立作業』中的【複製前置單據】功能，可複製的是什麼單據？',
+        options: [
+          '暫出單與採購單',
+          '請購單與採購單',
+          '製令單與採購單',
+          '暫入單與採購單',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '51',
+        question:
+          '輸入進貨單時，當採購單的【預交日】小於進貨單的【進貨日】時，下列哪個欄位會顯示打勾？',
+        options: ['不良碼', '逾期碼', '驗退碼', '結帳碼'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '52',
+        question:
+          '輸入進貨單時，有四個與數量有關的欄位說明，下列描述何者有誤？',
+        options: [
+          '進貨數量：廠商交貨數量',
+          '驗退數量：入庫後發現不良，欲退回廠商的不良品',
+          '驗收數量：庫存增加的數量',
+          '計價數量：存貨金額增加的依據',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '53',
+        question:
+          '進貨 500 個(要算錢)，贈品 2 個(不算錢)，該如何輸入『進貨單』？',
+        options: [
+          '在【進貨單建立作業』單身的【驗收數量】及【計價數量】皆輸入 500',
+          '在【進貨單建立作業』單身的【驗收數量】輸入 502，【計價數量】輸入 500',
+          '在【進貨單建立作業』單身的【驗收數量】及【計價數量】皆輸入 502',
+          '以上皆是',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '54',
+        question:
+          '進貨之貨品經過驗收後，若有驗收不合格、驗退者，則檢驗狀態顯示下列何者？',
+        options: ['待驗', '合格', '不良', '加嚴抽檢'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '55',
+        question: '輸入退貨單時，欲選取先前的進貨資料，是使用下列哪個功能鍵？',
+        options: ['F2', 'F4', 'F6', 'F8'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '56',
+        question:
+          '有關採購系統退貨單上類型之「退貨」與「折讓」說明，下列描述何者有誤？',
+        options: [
+          '兩者皆會影響庫存增減',
+          '退貨會影響庫存增減',
+          '折讓不影響庫存增減',
+          '有將貨品退給供應商者應選「退貨」',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '57',
+        question: '下列何者單據不屬於「統計資料更新作業」的統計範圍？',
+        options: ['進退貨單', '結帳單', '應付憑單', '託外進退貨單'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '58',
+        question:
+          '品號變更資料建立時，若欲修改該品號之換算單位相關資料，需透過哪一功能鈕進行修改？',
+        options: ['', '', '', ''],
+        optionImages: [
+          'erp-a011-58-a.png',
+          'erp-a011-58-b.png',
+          'erp-a011-58-c.png',
+          'erp-a011-58-d.png',
+        ],
+        images: ['erp-a011-58.png'],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '59',
+        question:
+          '下列哪一種單據對庫存的影響，正常情況下會同時有可能是增也可能是減？',
+        options: ['盤盈損單', '借出單', '其他出庫單', '成本開帳單'],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '60',
+        question:
+          '『客戶反應商品-數位相機的鏡頭問題，於是研發部工程師由倉庫領取一台進行研究測試，以便釐清產品問題。』以上狀況，在系統中該如何記錄？',
+        options: [
+          '新增一張銷貨單(出貨)',
+          '新增一張庫存異動單(領用)',
+          '新增一張暫入單(借貨)',
+          '新增一張轉撥單',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '61',
+        question:
+          '『資材部將 12 組三腳架由製造二廠移轉至製造一廠的成品倉，以便後天出貨用』若上述情況該如何在 ERP 系統裡呈現？',
+        options: [
+          '以『暫出單』記錄',
+          '以『轉撥單』記錄',
+          '以『銷貨單』記錄',
+          '以『進貨單』記錄',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '62',
+        question: '有關轉撥單的描述，下列敘述何者錯誤？',
+        options: [
+          '一進一出，不影響總體庫存量',
+          '一進一出，不影響總體庫存金額',
+          '存貨倉及非存貨倉不可以互相轉撥',
+          '轉撥單只管轉出不管轉入',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '63',
+        question:
+          '向廠商借入的 A 貨品 100 個，已轉進貨數量 80 個，還有 20 個尚未歸還，下列敘述何者正確？',
+        options: [
+          '暫入單中的【歸還量】及【轉進銷量】都等於【0】',
+          '暫入單的【結案碼】呈現【已結案】的狀態',
+          '暫入單的【轉進銷數量】等於【80】',
+          '暫入單的【歸還數量】等於【80】',
+        ],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '64',
+        question:
+          '庫存管理系統中哪一張報表，可以看到品號一段期間內各個日期的進出明細？',
+        options: [
+          '進耗存統計表',
+          '庫存明細帳',
+          '庫存撿料表',
+          '庫存呆滯料明細表',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '65',
+        question: '可利用下列哪張報表查出庫存金額或數量的【異常資料】？',
+        options: [
+          '庫存異動統計表',
+          '庫存明細表',
+          '盤點盈虧明細表',
+          '庫存明細帳',
+        ],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '66',
+        question: '下列何者不為『進耗存統計表』結算異動別？',
+        options: ['銷貨', '訂購', '轉撥', '調整'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '67',
+        question: '關於『批號管理』的說明，下列敘述何者正確？',
+        options: [
+          'Ｙ：料件入/出庫時須輸入批號進行管理，若批號庫存量不足，仍可出庫',
+          'Ｗ：料件須批號管理，但不控管入出庫時一定要輸入批號',
+          'Ｔ：料件須批號管理，且批號庫存量不足時不准出庫',
+          '以上皆是',
+        ],
+        correctIndex: 3,
+      },
+      {
+        type: 'single_choice',
+        id: '68',
+        question:
+          '如果計劃在『6/30』進行期中盤點，那麼在『6/20』產生盤點資料時，要輸入那一天當作盤點日期？',
+        options: ['6/20', '6/25', '6/30', '7/1'],
+        correctIndex: 2,
+      },
+      {
+        type: 'single_choice',
+        id: '69',
+        question:
+          '在『實盤資料補入作業』中，不同儲位輸入時，要輸入何種符號加以分隔？',
+        options: ['句號(。)', '分號(；)', '頓號(、)', '逗號(，)'],
+        correctIndex: 1,
+      },
+      {
+        type: 'single_choice',
+        id: '70',
+        question:
+          '『盤點資料建立作業』中，單身的帳面數量要執行下列何種作業後才會出現？',
+        options: [
+          '盤點資料建立作業─彙總',
+          '抽盤品號產生作業',
+          '盤點資料更新作業',
+          '實盤資料補入作業',
+        ],
+        correctIndex: 0,
+      },
+      {
+        type: 'single_choice',
+        id: '71',
+        question: '有關盤點程序，下列何者會調整庫存數量？',
+        options: [
+          '抽盤品號產生',
+          '現場實地盤點',
+          '盤盈損單確認',
+          '實盤資料補入',
+        ],
+        correctIndex: 2,
       },
     ],
   },
