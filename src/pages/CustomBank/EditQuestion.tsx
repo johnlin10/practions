@@ -7,6 +7,7 @@ import { useSlideNavigate } from '@/hooks/useSlideNavigate'
 import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import type { CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
+import { listCategories } from '@/utils/categories'
 import OfflineNote from './OfflineNote'
 import { QuestionFields, QuestionTypeSwitch } from './QuestionFields'
 import {
@@ -59,8 +60,9 @@ function QuestionEditor({
   const [error, setError] = useState<FormError>()
   const [saved, setSaved] = useState('')
   const [saving, setSaving] = useState(false)
-  const offline =
-    useBankSync(useCustomBanks().get(bank.id)).status === 'offline'
+  // 分類取自最新的題庫：剛儲存的分類，下一題就能選
+  const live = useCustomBanks().get(bank.id)
+  const offline = useBankSync(live).status === 'offline'
   const questionRef = useRef<HTMLTextAreaElement>(null)
 
   // 只換題型不算輸入內容
@@ -136,6 +138,7 @@ function QuestionEditor({
         <div className="custom-bank-section">
           <QuestionFields
             form={form}
+            categories={listCategories((live ?? bank).questions)}
             error={error}
             questionRef={questionRef}
             onChange={update}

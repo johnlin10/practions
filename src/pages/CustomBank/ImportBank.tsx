@@ -10,6 +10,7 @@ import { useSwipeToClose } from '@/hooks/useSwipeToClose'
 import { CUSTOM_BANK_LIMITS, type CustomBank } from '@/schemas/custom-bank'
 import type { Question } from '@/types/questions'
 import { saveFile } from '@/utils/backup'
+import { listCategories } from '@/utils/categories'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import Field from './Field'
 import FixRowModal from './FixRowModal'
@@ -51,6 +52,8 @@ const MAX_FILE_SIZE = 10 * 1024 * 1024
 // 可匯入的題目先顯示幾題
 const COLLAPSED_COUNT = 3
 
+const CATEGORY_COLUMN = `選填，最多 ${CUSTOM_BANK_LIMITS.category} 字。整欄省略時，更新的內容會保留原本的分類。`
+
 const COLUMNS: Record<CustomBank['kind'], [string, string][]> = {
   questions: [
     ['題型', '單選、多選或是非。留空時依選項與答案判斷。'],
@@ -60,11 +63,13 @@ const COLUMNS: Record<CustomBank['kind'], [string, string][]> = {
       `單選與多選至少填 ${CUSTOM_BANK_LIMITS.minOptions} 個，是非題留空。`,
     ],
     ['正確答案', '單選填 B，多選填 ABD，是非填 O 或 X。'],
+    ['分類', CATEGORY_COLUMN],
     ['題目ID', '匯出時自動填入，用來更新原本的題目。新題目留空。'],
   ],
   vocabulary: [
     ['英文', '必填，單字或片語。'],
     ['中文', '必填。'],
+    ['分類', CATEGORY_COLUMN],
     ['題目ID', '匯出時自動填入，用來更新原本的單字。新單字留空。'],
   ],
 }
@@ -350,8 +355,8 @@ function Importer({ bank }: { bank: CustomBank }): React.ReactElement {
                     <strong>欄位說明</strong>
                     <span className="custom-bank-meta">
                       {isVocabulary
-                        ? '英文、中文'
-                        : '題型、題目、選項A 至 選項F、正確答案'}
+                        ? '英文、中文、分類'
+                        : '題型、題目、選項A 至 選項F、正確答案、分類'}
                     </span>
                   </span>
                   <span
@@ -403,6 +408,7 @@ function Importer({ bank }: { bank: CustomBank }): React.ReactElement {
           key={fix.key}
           open={fix.open}
           row={fix.row}
+          categories={listCategories(bank.questions)}
           onClose={() => setFix((prev) => ({ ...prev, open: false }))}
           onApply={(next) => replaceRow(fix.row!, next)}
           onSkip={() => replaceRow(fix.row!)}

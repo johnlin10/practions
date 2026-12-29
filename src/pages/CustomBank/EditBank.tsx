@@ -22,6 +22,7 @@ import {
 } from '@/schemas/custom-bank'
 import type { VocabularyQuestion } from '@/types/questions'
 import { saveFile } from '@/utils/backup'
+import { listCategories } from '@/utils/categories'
 import { showAlert, showConfirm } from '@/utils/dialog'
 import ConflictModal from './ConflictModal'
 import InfoModal from './InfoModal'
@@ -447,6 +448,7 @@ function EditBank(): React.ReactElement {
           bankId={bankId}
           open={wordModal.open}
           word={wordModal.word}
+          categories={listCategories(bank.questions)}
           onClose={() => setWordModal((prev) => ({ ...prev, open: false }))}
         />
       )}

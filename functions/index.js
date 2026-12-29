@@ -32,6 +32,7 @@ const ADMIN_UID = 'TyiEnka3nzYShreb93mlfWBmGUG2'
 const MAX_SHARED = 20
 const MAX_QUESTIONS = 2000
 const MAX_CHARS = 1000
+const MAX_CATEGORY = 20
 const ID = /^cb_[a-z0-9]{12}$/
 
 const CALL = {
@@ -57,6 +58,11 @@ function isValidQuestion(q, kind) {
   if (!q || typeof q !== 'object') return false
   if (typeof q.id !== 'string' || !/^[1-9]\d{0,8}$/.test(q.id)) return false
   if ((q.type === 'vocabulary') !== (kind === 'vocabulary')) return false
+  if (
+    q.category !== undefined &&
+    (typeof q.category !== 'string' || q.category.length > MAX_CATEGORY)
+  )
+    return false
   if (q.type === 'vocabulary')
     return (
       isText(q.english) &&

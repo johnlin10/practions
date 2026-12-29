@@ -15,6 +15,7 @@ export const CUSTOM_BANK_LIMITS = {
   questions: 2000,
   // 一題的題目與所有選項（單字為英文與中文）合計字數
   questionChars: 1000,
+  category: 20,
   minOptions: 2,
   maxOptions: 6,
   // 單字題庫至少要有幾個不同的單字，才湊得出選項
@@ -55,6 +56,17 @@ const options = z
   )
   .refine((list) => new Set(list).size === list.length, '選項內容不能重複')
 
+// 沒有另外存分類清單：題庫有哪些分類由題目決定（見 utils/categories.ts）
+const category = z
+  .string()
+  .trim()
+  .max(
+    CUSTOM_BANK_LIMITS.category,
+    `分類不能超過 ${CUSTOM_BANK_LIMITS.category} 字`,
+  )
+  .transform((value) => value || undefined)
+  .optional()
+
 const optionIndex = z.number().int().min(0)
 
 /** 一題的字數：題目與所有選項合計。 */
@@ -76,6 +88,7 @@ export const customQuestionSchema = z
     z.object({
       type: z.literal('single_choice'),
       id: questionId,
+      category,
       question: text('請輸入題目'),
       options,
       correctIndex: optionIndex,
@@ -83,6 +96,7 @@ export const customQuestionSchema = z
     z.object({
       type: z.literal('multiple_choice'),
       id: questionId,
+      category,
       question: text('請輸入題目'),
       options,
       correctIndexes: z
@@ -94,12 +108,14 @@ export const customQuestionSchema = z
     z.object({
       type: z.literal('true_false'),
       id: questionId,
+      category,
       question: text('請輸入題目'),
       correctAnswer: z.boolean(),
     }),
     z.object({
       type: z.literal('vocabulary'),
       id: questionId,
+      category,
       english: text('請輸入英文'),
       chinese: text('請輸入中文'),
     }),

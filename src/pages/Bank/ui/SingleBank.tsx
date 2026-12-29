@@ -4,6 +4,8 @@ import '../Bank.scss'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import QuestionReportButton from '@/components/QuestionReportButton/QuestionReportButton'
 import Modal from '@/components/Modal/Modal'
+import Switch from '@/components/Switch/Switch'
+import CategoryFilter from './CategoryFilter'
 import SubjectSwitcher from '@/components/SubjectSwitcher/SubjectSwitcher'
 import MasteryBar, {
   MasteryModes,
@@ -35,6 +37,7 @@ import {
   CHOICE_VIEW_OPTIONS,
 } from '../utils/bankHelpers'
 import { shuffle } from '@/utils/pick-questions'
+import { categoryOf, groupByCategory, listCategories } from '@/utils/categories'
 
 // types
 import {
@@ -128,12 +131,17 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   )
   // 題型篩選（混合題型的題庫才有，null 為全部）
   const [typeFilter, setTypeFilter] = useState<QuestionTypeId | null>(null)
+  // 不顯示的分類（題目有設定分類的題庫才能選），預設全部顯示
+  const [hiddenCategories, setHiddenCategories] = useState<ReadonlySet<string>>(
+    new Set(),
+  )
   // 是否鎖定
   const [isLocked, setIsLocked] = useState<boolean>(false)
   // 當前時間
   const [currentTime, setCurrentTime] = useState<Date>(new Date())
   // 單字題庫的檢視方式（遮住、排序、分組），記在設定裡
-  const { bankMask, bankSort, bankGroup, bankOptions } = useSettingsStore()
+  const { bankMask, bankSort, bankGroup, bankOptions, bankByCategory } =
+    useSettingsStore()
   const [viewOpen, setViewOpen] = useState(false)
   // 隨機排序的順序：打開題庫時洗一次，再選一次「隨機」會重洗
   const [shuffledWords, setShuffledWords] = useState(() =>
@@ -335,7 +343,8 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   }
 
   const isMatch = (question: Question): boolean =>
-    matchesSearch(question, searchTerm)
+    matchesSearch(question, searchTerm) &&
+    !hiddenCategories.has(categoryOf(question))
 
   //* 檢查鎖定狀態
   useEffect(() => {
@@ -407,9 +416,22 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
   // 單字題庫：緊湊列表，可以遮住、排序、分組
   const isVocabulary = subject.baseQuestionType === 'vocabulary'
   const vocabulary = vocabularyOf(subjectId)
-  const viewChanged = isVocabulary
-    ? bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
-    : bankOptions !== 'all'
+  // 題庫裡的分類與題數；沒有任何題目設定分類時不顯示相關選項
+  const hasCategories = listCategories(subject.questions).length > 0
+  const categories = hasCategories ? groupByCategory(subject.questions) : []
+  const byCategory = hasCategories && bankByCategory
+  const viewChanged =
+    byCategory ||
+    categories.some(({ title }) => hiddenCategories.has(title)) ||
+    (isVocabulary
+      ? bankMask !== 'none' || bankSort !== 'none' || bankGroup !== 'none'
+      : bankOptions !== 'all')
+  /** 開啟「依分類分開」時每個分類一個列表，否則全部放在一個沒有標題的列表。 */
+  const splitLists = <T extends Question>(
+    questions: T[],
+  ): { title: string; questions: T[] }[] =>
+    byCategory ? groupByCategory(questions) : [{ title: '', questions }]
+  const filtered = getFilteredQuestions()
 
   const isEnrolled = enrollment.enrolled.includes(subject.id)
   const isArchived = Boolean(enrollment.archivedAt[subject.id])
@@ -632,7 +654,9 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                 </div>
 
                 {/* 題目列表 */}
-                <div className="questions-list">
+                <div
+                  className={`questions-list${byCategory ? ' by-category' : ''}`}
+                >
                   {/* 來源署名：放在列表裡，跟著題目捲動 */}
                   {isCustom ? (
                     <div className="bank-source custom">
@@ -669,30 +693,47 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                       </div>
                     )
                   )}
-                  {isVocabulary ? (
-                    groupWords(
-                      sortWords(vocabulary, bankSort, shuffledWords),
-                      bankGroup,
-                    ).map(({ title, words }) => {
-                      // 搜尋時只留下有符合單字的組，組名不變
-                      const shown = words.filter(isMatch)
-                      if (!shown.length) return null
-                      return (
+                  {isVocabulary
+                    ? splitLists(sortWords(vocabulary, bankSort, shuffledWords))
+                        .flatMap((list) =>
+                          groupWords(list.questions, bankGroup).map(
+                            (group) => ({
+                              title: [list.title, group.title]
+                                .filter(Boolean)
+                                .join(' '),
+                              words: group.words,
+                            }),
+                          ),
+                        )
+                        .map(({ title, words }) => {
+                          // 搜尋時只留下有符合單字的組，組名不變
+                          const shown = words.filter(isMatch)
+                          if (!shown.length) return null
+                          return (
+                            <div
+                              key={title}
+                              className={`vocabulary-list${title ? ' has-title' : ''}`}
+                            >
+                              {title && <h5>{title}</h5>}
+                              {shown.map(renderVocabulary)}
+                            </div>
+                          )
+                        })
+                    : splitLists(filtered).map(({ title, questions }) => (
                         <div
                           key={title}
-                          className={`vocabulary-list${title ? ' has-title' : ''}`}
+                          className={`bank-questions${title ? ' has-title' : ''}`}
                         >
                           {title && <h5>{title}</h5>}
-                          {shown.map(renderVocabulary)}
+                          {questions.map((question) =>
+                            renderQuestionContent(question),
+                          )}
                         </div>
-                      )
-                    })
-                  ) : (
-                    <div className="bank-questions">
-                      {getFilteredQuestions().map((question) =>
-                        renderQuestionContent(question),
-                      )}
-                    </div>
+                      ))}
+                  {filtered.length === 0 && (
+                    <p className="bank-no-match">
+                      沒有符合條件的{isVocabulary ? '單字' : '題目'}。
+                    </p>
                   )}
                 </div>
               </>
@@ -705,8 +746,30 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
               title="檢視方式"
               actions={<button onClick={() => setViewOpen(false)}>完成</button>}
             >
-              {!isVocabulary ? (
-                <div className="bank-view">
+              <div className="bank-view">
+                {hasCategories && (
+                  <div>
+                    <h5>分類</h5>
+                    <CategoryFilter
+                      categories={categories.map(({ title, questions }) => ({
+                        name: title,
+                        count: questions.length,
+                      }))}
+                      hidden={hiddenCategories}
+                      onChange={setHiddenCategories}
+                    />
+                    <label className="bank-view-switch">
+                      <span>依分類分開顯示</span>
+                      <Switch
+                        checked={bankByCategory}
+                        onChange={(value) =>
+                          updateSettings({ bankByCategory: value })
+                        }
+                      />
+                    </label>
+                  </div>
+                )}
+                {!isVocabulary ? (
                   <div>
                     <h5>選項</h5>
                     <SegmentedControl
@@ -719,46 +782,50 @@ const SingleBank: React.FC<{ embeddedSubjectId?: string }> = ({
                       options={CHOICE_VIEW_OPTIONS}
                     />
                   </div>
-                </div>
-              ) : (
-                <div className="bank-view">
-                  <div>
-                    <h5>遮住</h5>
-                    <SegmentedControl
-                      size="lg"
-                      label="遮住"
-                      value={bankMask}
-                      onChange={(value) => updateSettings({ bankMask: value })}
-                      options={MASK_OPTIONS}
-                    />
-                  </div>
-                  <div>
-                    <h5>排序</h5>
-                    <SegmentedControl
-                      size="lg"
-                      label="排序"
-                      value={bankSort}
-                      onChange={(value) => {
-                        if (value === 'random') {
-                          setShuffledWords(shuffle(vocabulary))
+                ) : (
+                  <>
+                    <div>
+                      <h5>遮住</h5>
+                      <SegmentedControl
+                        size="lg"
+                        label="遮住"
+                        value={bankMask}
+                        onChange={(value) =>
+                          updateSettings({ bankMask: value })
                         }
-                        updateSettings({ bankSort: value })
-                      }}
-                      options={SORT_OPTIONS}
-                    />
-                  </div>
-                  <div>
-                    <h5>分組</h5>
-                    <SegmentedControl
-                      size="lg"
-                      label="分組"
-                      value={bankGroup}
-                      onChange={(value) => updateSettings({ bankGroup: value })}
-                      options={GROUP_OPTIONS}
-                    />
-                  </div>
-                </div>
-              )}
+                        options={MASK_OPTIONS}
+                      />
+                    </div>
+                    <div>
+                      <h5>排序</h5>
+                      <SegmentedControl
+                        size="lg"
+                        label="排序"
+                        value={bankSort}
+                        onChange={(value) => {
+                          if (value === 'random') {
+                            setShuffledWords(shuffle(vocabulary))
+                          }
+                          updateSettings({ bankSort: value })
+                        }}
+                        options={SORT_OPTIONS}
+                      />
+                    </div>
+                    <div>
+                      <h5>分組</h5>
+                      <SegmentedControl
+                        size="lg"
+                        label="分組"
+                        value={bankGroup}
+                        onChange={(value) =>
+                          updateSettings({ bankGroup: value })
+                        }
+                        options={GROUP_OPTIONS}
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
             </Modal>
           </>
         )}

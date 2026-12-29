@@ -99,6 +99,7 @@ export const appSettingsSchema = z.object({
   bankSort: z.enum(BANK_SORTS).catch(DEFAULT_SETTINGS.bankSort),
   bankGroup: z.enum(BANK_GROUPS).catch(DEFAULT_SETTINGS.bankGroup),
   bankOptions: z.enum(BANK_OPTIONS).catch(DEFAULT_SETTINGS.bankOptions),
+  bankByCategory: z.boolean().catch(DEFAULT_SETTINGS.bankByCategory),
   christmasSnow: z.boolean().catch(DEFAULT_SETTINGS.christmasSnow),
   snowAmount: z.enum(SNOW_AMOUNTS).catch(DEFAULT_SETTINGS.snowAmount),
   snowWind: z.enum(SNOW_WINDS).catch(DEFAULT_SETTINGS.snowWind),

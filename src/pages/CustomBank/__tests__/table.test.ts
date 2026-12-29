@@ -162,6 +162,26 @@ describe('匯出後重新匯入', () => {
     ])
   })
 
+  it('分類：匯出後保留，沒有分類欄位時不清掉，只改分類算更新', () => {
+    const tagged = questions.map((q) => ({ ...q, category: '概念' }))
+    const file = bankToCsv(bank(tagged))
+    const read = (text: string) => readRows(text, bank(tagged)).rows
+    expect(sortRows(read(file), tagged).same).toBe(3)
+    // 沒有分類欄位的舊檔案
+    expect(sortRows(read(csv.replace(',分類', ',')), tagged).same).toBe(3)
+    const { added, updated } = sortRows(
+      read(file.replace(/概念$/, '流程')),
+      tagged,
+    )
+    expect([added.length, updated.map((q) => q.category)]).toEqual([
+      0,
+      ['流程'],
+    ])
+    expect(read(file.replace(/概念$/, '字'.repeat(21)))[2].message).toBe(
+      '分類不能超過 20 字',
+    )
+  })
+
   it('其他題庫：題號相同也視為新題目', () => {
     const other: Question[] = [
       { type: 'true_false', id: '1', question: '別題', correctAnswer: true },

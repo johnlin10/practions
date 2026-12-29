@@ -1,6 +1,7 @@
 import React from 'react'
 import SegmentedControl from '@/components/SegmentedControl/SegmentedControl'
 import { CUSTOM_BANK_LIMITS } from '@/schemas/custom-bank'
+import CategoryField from './CategoryField'
 import Field from './Field'
 import {
   changeType,
@@ -43,6 +44,8 @@ export function QuestionTypeSwitch({
 
 interface QuestionFieldsProps {
   form: QuestionForm
+  // 題庫裡已經用過的分類
+  categories: string[]
   error?: FormError
   questionRef?: React.Ref<HTMLTextAreaElement>
   onChange: (form: QuestionForm) => void
@@ -50,10 +53,11 @@ interface QuestionFieldsProps {
 
 /**
  * [component] QuestionFields
- * 題目、選項與正確答案的欄位（編輯題目、匯入時修正共用）
+ * 題目、選項、正確答案與分類的欄位（編輯題目、匯入時修正共用）
  */
 export function QuestionFields({
   form,
+  categories,
   error,
   questionRef,
   onChange,
@@ -202,6 +206,13 @@ export function QuestionFields({
           )}
         </Field>
       )}
+
+      <CategoryField
+        value={form.category}
+        categories={categories}
+        error={error?.field === 'category' ? error.message : undefined}
+        onChange={(category) => update({ category })}
+      />
     </>
   )
 }

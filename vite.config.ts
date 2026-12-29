@@ -341,7 +341,7 @@ function readChangelog(): ChangelogEntry[] {
       title: match[2],
       // 移除 Co-Authored-By 等署名行
       body: body
-        .replace(/^(Co-Authored-By|🤖 Generated with).*$/gim, '')
+        .replace(/^(Co-Authored-By|Claude-Session|🤖 Generated with).*$/gim, '')
         .trim(),
     })
   }

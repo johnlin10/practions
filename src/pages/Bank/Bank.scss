@@ -437,11 +437,23 @@ span.lock-time {
 
       // 一般題庫：一個列表，題目之間用分隔線（同測驗紀錄）
       .bank-questions {
-        @include list-group.titled-list;
+        @include list-group.titled-list(list-group.$compact-title-space);
 
         &:empty {
           display: none;
         }
+      }
+
+      // 依分類分開時，列表之間拉開，快速捲動才看得出分界
+      &.by-category > .has-title + .has-title {
+        margin-top: 3rem;
+      }
+
+      .bank-no-match {
+        padding: 24px 9px;
+        font-size: 0.9rem;
+        text-align: center;
+        color: var(--text-muted-color);
       }
 
       // 單字題庫：緊湊列表（同設定頁的分組列表），每 20 字一組時框外左上方有組名
@@ -611,6 +623,107 @@ span.lock-time {
       > button:nth-child(2)
       > .material-symbols-rounded {
       scale: 1 -1;
+    }
+  }
+}
+
+.bank-view-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 12px;
+  font-size: 0.9rem;
+  color: var(--foreground-900);
+  cursor: pointer;
+}
+
+// 可複選的分類下拉選單：外觀同輸入框，展開時清單接在下方
+.category-filter {
+  overflow: hidden;
+  border: 2px solid var(--border-color);
+  border-radius: 12px;
+
+  > summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 10px 0 12px;
+    font-size: 0.95rem;
+    color: var(--foreground-900);
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    > span:first-child {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > .material-symbols-rounded {
+      color: var(--text-muted-color);
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &[open] > summary > .material-symbols-rounded {
+    transform: rotate(180deg);
+  }
+
+  > .category-filter-list {
+    // 最後露出半列，看得出下面還有分類
+    max-height: 242px;
+    overflow-y: auto;
+    border-top: 2px solid var(--divider-color);
+    border-radius: 0;
+
+    > label {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 4px 12px;
+      font-size: 0.9rem;
+      color: var(--foreground-900);
+      cursor: pointer;
+
+      &:not(:last-child) {
+        border-bottom: 2px solid var(--divider-color);
+      }
+
+      // 鍵盤操作時標示焦點在哪一列
+      &:has(:focus-visible) {
+        outline: 2px solid var(--primary-color);
+        outline-offset: -2px;
+      }
+
+      > .material-symbols-rounded {
+        font-size: 1.4rem;
+        color: var(--text-faint-color);
+      }
+
+      &.on > .material-symbols-rounded {
+        color: var(--primary-color);
+      }
+
+      > span:last-of-type {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+
+      > small {
+        font-variant-numeric: tabular-nums;
+        color: var(--text-muted-color);
+      }
     }
   }
 }

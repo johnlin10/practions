@@ -22,6 +22,12 @@ import {
 /** 整份內容無法匯入（找不到欄位、種類不符），訊息直接顯示給使用者。 */
 export class ImportError extends Error {}
 
+export interface WordForm {
+  english: string
+  chinese: string
+  category: string
+}
+
 export interface ImportRow {
   // 在試算表中的列號（含標題列）
   line: number
@@ -33,7 +39,7 @@ export interface ImportRow {
   message?: string
   // 讀到的內容，修正時從這裡開始
   form?: QuestionForm
-  word?: { english: string; chinese: string }
+  word?: WordForm
 }
 
 /* ------------------------------ 儲存格 ------------------------------ */
@@ -94,7 +100,14 @@ export function decodeText(buffer: ArrayBuffer): string {
 
 /* ------------------------------ 欄位 ------------------------------ */
 
-type Column = 'type' | 'question' | 'answer' | 'id' | 'english' | 'chinese'
+type Column =
+  | 'type'
+  | 'question'
+  | 'answer'
+  | 'id'
+  | 'english'
+  | 'chinese'
+  | 'category'
 
 const HEADERS: Record<Column, string[]> = {
   type: ['題型', '類型', '題目類型'],
@@ -103,12 +116,14 @@ const HEADERS: Record<Column, string[]> = {
   id: ['題目ID', 'ID'],
   english: ['英文', '英文單字', '單字'],
   chinese: ['中文', '中文意思', '意思', '翻譯'],
+  category: ['分類', '題目分類'],
 }
 
 const LETTERS = Array.from({ length: CUSTOM_BANK_LIMITS.maxOptions }, (_, i) =>
   optionLetter(i),
 )
 
+// 分類排在題目 ID 後面：沒有標題列的舊內容，各欄位置才不會改變
 const TEMPLATE_HEADERS: Record<CustomBankKind, string[]> = {
   questions: [
     '題型',
@@ -116,8 +131,9 @@ const TEMPLATE_HEADERS: Record<CustomBankKind, string[]> = {
     ...LETTERS.map((letter) => `選項${letter}`),
     '正確答案',
     '題目ID',
+    '分類',
   ],
-  vocabulary: ['英文', '中文', '題目ID'],
+  vocabulary: ['英文', '中文', '題目ID', '分類'],
 }
 
 // 範本裡的範例列，沒有刪除也不會匯入
@@ -175,7 +191,8 @@ function resolveColumns(
     }
     const width = Math.max(...rows.map((row) => row.length))
     const full = TEMPLATE_HEADERS.questions.length
-    if (width !== full && width !== full - 1)
+    // 題目 ID 與分類可以省略
+    if (width > full || width < full - 2)
       throw new ImportError(
         '找不到標題列。請連同「題目」、「選項A」、「正確答案」等標題一起匯入。',
       )
@@ -348,7 +365,7 @@ function readQuestion(
 
 /** 檢查單字的英文與中文。 */
 export function parseWord(
-  word: { english: string; chinese: string },
+  word: WordForm,
   id: string,
 ): { question: Question } | { message: string } {
   const result = customQuestionSchema.safeParse({
@@ -375,7 +392,7 @@ export function readRows(
   const first = table.findIndex((row) => row.some(Boolean))
   if (first < 0) throw new ImportError('沒有可以匯入的內容。')
   const columns = resolveColumns(table, first, bank.kind)
-  const existing = new Set(bank.questions.map((q) => q.id))
+  const existing = new Map(bank.questions.map((q) => [q.id, q]))
   // 題號 → 第一次出現的列號
   const used = new Map<string, number>()
   const rows: ImportRow[] = []
@@ -397,11 +414,21 @@ export function readRows(
     const id =
       exported?.[1] === bank.id && existing.has(exported[2]) ? exported[2] : ''
     const row: ImportRow = { line, id }
+    // 內容沒有分類欄位時保留原本的分類，不會因為更新題目而清掉
+    const category =
+      at.category === undefined
+        ? (existing.get(id)?.category ?? '')
+        : cell(at.category)
     if (bank.kind === 'vocabulary') {
-      row.word = { english: cell(at.english), chinese: cell(at.chinese) }
+      row.word = {
+        english: cell(at.english),
+        chinese: cell(at.chinese),
+        category,
+      }
       Object.assign(row, parseWord(row.word, id))
     } else {
       const { form, message } = readQuestion(cell, columns, exported !== null)
+      form.category = category
       row.form = form
       if (message) row.message = message
       else {
@@ -428,6 +455,10 @@ export function readRows(
 const contentKey = (question: Question): string =>
   JSON.stringify(customQuestionSchema.parse({ ...question, id: '1' }))
 
+/** 只有分類不同時仍是同一題，不會再新增一次。 */
+const withoutCategory = (question: Question): string =>
+  contentKey({ ...question, category: undefined })
+
 /**
  * 分出新增、更新與內容相同的題目。內容相同（包含沒有改過的題目，以及重複匯入同一份內容）不會再新增一次。
  */
@@ -436,7 +467,7 @@ export function sortRows(
   questions: readonly Question[],
 ): { added: Question[]; updated: Question[]; same: number } {
   const byId = new Map(questions.map((q) => [q.id, contentKey(q)]))
-  const contents = new Set(byId.values())
+  const contents = new Set(questions.map(withoutCategory))
   const added: Question[] = []
   const updated: Question[] = []
   let same = 0
@@ -446,9 +477,9 @@ export function sortRows(
     // 預覽後題目在其他分頁被刪除：改為新增
     const current = byId.get(question.id)
     if (current !== undefined && current !== key) updated.push(question)
-    else if (contents.has(key)) same++
+    else if (current === key || contents.has(withoutCategory(question))) same++
     else {
-      contents.add(key)
+      contents.add(withoutCategory(question))
       added.push({ ...question, id: '' })
     }
   }
@@ -493,14 +524,18 @@ function questionCells(question: Question): string[] {
 export const bankToCsv = (bank: CustomBank): string =>
   toCsv([
     TEMPLATE_HEADERS[bank.kind],
-    ...bank.questions.map((q) => [...questionCells(q), `${bank.id}-${q.id}`]),
+    ...bank.questions.map((q) => [
+      ...questionCells(q),
+      `${bank.id}-${q.id}`,
+      q.category ?? '',
+    ]),
   ])
 
 export const templateCsv = (kind: CustomBankKind): string =>
   toCsv([
-    TEMPLATE_HEADERS[kind].slice(0, -1),
+    TEMPLATE_HEADERS[kind].filter((name) => name !== '題目ID'),
     ...(kind === 'vocabulary'
-      ? [['invoice', `${EXAMPLE}發票`]]
+      ? [['invoice', `${EXAMPLE}發票`, '商業']]
       : (
           [
             {
@@ -524,5 +559,5 @@ export const templateCsv = (kind: CustomBankKind): string =>
               correctAnswer: true,
             },
           ] satisfies Question[]
-        ).map(questionCells)),
+        ).map((q) => [...questionCells(q), '電腦概論'])),
   ])

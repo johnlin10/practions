@@ -123,6 +123,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '1',
+        category: '基本資料',
         question: '編碼原則設定作業選擇編碼類別的第 1 項是？',
         options: ['客戶編碼', '品號編碼', '廠商編碼', '批號編碼'],
         correctIndex: 1,
@@ -130,6 +131,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '2',
+        category: '基本資料',
         question: '交易對象分類建立作業分類方式的第二項是？',
         options: ['通路', '型態', '國家', '地區'],
         correctIndex: 1,
@@ -137,6 +139,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '3',
+        category: '基本資料',
         question:
           '客戶資料中，總公司若有 3 個營運地點，則必須建立幾筆客戶基本資料？',
         options: ['1', '2', '3', '4'],
@@ -145,6 +148,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '4',
+        category: '基本資料',
         question: '客戶資料中，信用額度管制，以下何者為非？',
         options: [
           'Y.依公司參數管制',
@@ -157,6 +161,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '5',
+        category: '基本資料',
         question: '客戶資料中，一般信用額度控制範圍，下列哪一項不是？',
         options: ['應收帳款金額', '應收票據金額', '借入金額', '借出金額'],
         correctIndex: 2,
@@ -164,6 +169,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '6',
+        category: '基本資料',
         question:
           '客戶資料中，交易對象分類方式可將客戶分為六種，以下哪種不是？',
         options: ['國家別', '型態別', '金額別', '其他別'],
@@ -172,6 +178,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '7',
+        category: '基本資料',
         question:
           '客戶資料中，取價標準有下列三項，取價順序一般設定為？\na. 客戶計價\nb. 標準售價\nc. 零售價',
         options: ['abc', 'acb', 'bac', 'cba'],
@@ -180,6 +187,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '8',
+        category: '基本資料',
         question: '客戶計價之價格設定在哪裡可以設定？',
         options: ['訂單系統', '採購系統', '庫存系統', '以上皆非'],
         correctIndex: 0,
@@ -187,6 +195,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '9',
+        category: '快捷鍵與按鈕',
         question: '客戶資料中，快速輸入地址資料的快捷鍵是？',
         options: ['F1', 'F2', 'F3', 'F4'],
         correctIndex: 1,
@@ -194,6 +203,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '10',
+        category: '快捷鍵與按鈕',
         question: '客戶資料中，客戶地址代號維護的快捷鍵是？',
         options: ['F1', 'F2', 'F3', 'F4'],
         correctIndex: 2,
@@ -201,6 +211,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '11',
+        category: '基本資料',
         question: '客戶信用額度查核比率有幾項？',
         options: ['4', '5', '6', '7'],
         correctIndex: 1,
@@ -208,6 +219,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '12',
+        category: '基本資料',
         question: '供應廠商資料中，核准狀況選項以下哪項不是？',
         options: ['已核准', '尚待核准', '不准交易', '以上皆是'],
         correctIndex: 3,
@@ -215,6 +227,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '13',
+        category: '流程',
         question: '下列不是報價流程的目的？',
         options: [
           '透過報價可以保留',
@@ -227,6 +240,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '14',
+        category: '單據與作業',
         question: '報價單系統依照客戶基本資料的設定，不會自動帶出哪一個？',
         options: ['業務員', '交易幣別', '部門代號', '價格條件'],
         correctIndex: 2,
@@ -234,6 +248,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '15',
+        category: '操作介面',
         question: '報價單憑證中下列非在選擇列印狀態裡？',
         options: ['已列印', '等待中', '未列印', '全部'],
         correctIndex: 1,
@@ -241,6 +256,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '16',
+        category: '操作介面',
         question:
           '報價單憑證中選擇列印格式有哪些種？\na. 中文\nb. 日文\nc. 英文',
         options: ['a', 'ab', 'ac', 'abc'],
@@ -249,6 +265,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '17',
+        category: '操作介面',
         question: '下列何者不在報價單憑證中的進階選項？',
         options: ['預覽', '設計憑證', '設定印表機', '確定'],
         correctIndex: 3,
@@ -256,6 +273,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '18',
+        category: '快捷鍵與按鈕',
         question: '在工具列上新增鈕可以用哪一個功能鍵？',
         options: ['F2', 'F3', 'F4', 'F5'],
         correctIndex: 3,
@@ -263,6 +281,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '19',
+        category: '快捷鍵與按鈕',
         question:
           '報價單建立作業，在「報價單別」除了自行輸入單別代號外，還可以使用哪一功能鍵？',
         options: ['F1', 'F2', 'F3', 'F5'],
@@ -271,6 +290,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '20',
+        category: '快捷鍵與按鈕',
         question:
           '在報價單單身中，品號輸入可運用下列哪一功能鍵，來查詢品號資料？',
         options: ['F1', 'F2', 'F3', 'F5'],
@@ -279,6 +299,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '21',
+        category: '快捷鍵與按鈕',
         question:
           '在報價單單身中，品號輸入可運用下列哪一功能鍵，來查詢客戶計價資料？',
         options: ['F1', 'F2', 'F3', 'F5'],
@@ -287,6 +308,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '22',
+        category: '快捷鍵與按鈕',
         question:
           '在報價單單身中，品號輸入可運用 F4 功能鍵，開啟下列哪一項功能？',
         options: [
@@ -300,6 +322,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '23',
+        category: '單據與作業',
         question:
           '檢視產品交易單價及金額，系統會依照客戶資料所設定的何項功能，帶出單價？',
         options: ['取價順序', '初次交易', '最近交易', '折扣率'],
@@ -308,6 +331,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '24',
+        category: '流程',
         question: '未經客戶確認的報價單，不得轉為？',
         options: ['採購單', '正式客戶訂單', '訂單', '進貨單'],
         correctIndex: 1,
@@ -315,6 +339,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '25',
+        category: '操作介面',
         question:
           '憑證列印時，選擇確認狀態選項中包括下列哪幾個<單據核准狀態下>？\na. 已確認\nb. 未確認\nc. 作廢\nd. 全部',
         options: ['abc', 'ac', 'acd', 'abcd'],
@@ -323,6 +348,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '26',
+        category: '操作介面',
         question: '憑證列印時，選擇列印狀態是否可以將成本金額列印出來？',
         options: ['是', '否', '不一定'],
         correctIndex: 0,
@@ -331,6 +357,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '27',
+        category: '操作介面',
         question: '選擇確認狀態是否必須要和印列的單據狀態一致？',
         options: ['是', '否', '不一定'],
         correctIndex: 0,
@@ -339,6 +366,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '28',
+        category: '快捷鍵與按鈕',
         question: '請問要開啟「客戶訂單建立作業」需要按工具列上的哪個按紐？',
         options: ['新增', '建立', '刪除', '查詢'],
         correctIndex: 0,
@@ -346,6 +374,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '29',
+        category: '快捷鍵與按鈕',
         question:
           '在「訂單單別」欄位中輸入「配銷國內訂單（簡稱『配銷訂單內』）」的單別代號，按哪個鍵開窗選擇？',
         options: ['F1', 'F2', 'F3', 'F4'],
@@ -354,6 +383,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '30',
+        category: '快捷鍵與按鈕',
         question: '「訂單數量」的 F2 可供輔助查詢什麼？',
         options: ['各庫庫存量查詢', '可用量查詢', '廠商查詢', '價格查詢'],
         correctIndex: 0,
@@ -361,6 +391,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '31',
+        category: '快捷鍵與按鈕',
         question: '「訂單數量」的 F3 可供輔助查詢什麼？',
         options: ['各庫庫存量查詢', '可用量查詢', '廠商查詢', '價格查詢'],
         correctIndex: 1,
@@ -368,6 +399,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '32',
+        category: '單據與作業',
         question:
           '客戶訂單建立作業上的「已交數量」和什麼是由系統依據後處理交易的情形，將資訊回饋回來？',
         options: ['流程代號', '品號', '庫別', '結案碼'],
@@ -376,6 +408,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '33',
+        category: '單據與作業',
         question: '結案碼的哪個標示代表貨尚未全數交貨？',
         options: ['N', 'n', 'Y', 'y'],
         correctIndex: 0,
@@ -383,6 +416,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '34',
+        category: '單據與作業',
         question: '結案碼的哪個標示代表貨已全數交貨？',
         options: ['N', 'n', 'Y', 'y'],
         correctIndex: 2,
@@ -390,6 +424,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '35',
+        category: '單據與作業',
         question:
           '結案碼的哪個標示代表貨未全數交貨但剩餘未交貨的部份不會交貨了？',
         options: ['N', 'n', 'Y', 'y'],
@@ -398,6 +433,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '36',
+        category: '流程',
         question:
           '請問哪一個流程內涵為客戶前來詢議價，公司業務單位對客戶進行產品報價；建立客戶產品價格記錄？',
         options: ['報價', '訂單', '接單', '請購'],
@@ -406,6 +442,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '37',
+        category: '概念',
         question: 'WorkflowERP 系統的採購系統不包括下列哪項作業？',
         options: [
           '請購單建立作業',
@@ -418,6 +455,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '38',
+        category: '流程',
         question:
           '依照客戶下單品項或依照公司需要申請購買所需品項及數量作業為企業營運流程中的哪項流程？',
         options: ['報價', '接單', '請購', '採購'],
@@ -426,6 +464,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '39',
+        category: '流程',
         question:
           '依照客戶下單品項或依需求單位提出之請購對供應廠商進行採買作業為企業營運流程中的哪項流程？',
         options: ['報價', '接單', '請購', '採購'],
@@ -434,6 +473,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '40',
+        category: '流程',
         question: '客戶退貨作業為企業營運流程中的哪項流程？',
         options: ['進貨', '請購', '存貨管理', '銷退'],
         correctIndex: 3,
@@ -441,6 +481,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '41',
+        category: '流程',
         question: '出貨給客戶作業為企業營運流程中的哪項流程？',
         options: ['進貨', '出貨', '存貨管理', '銷退'],
         correctIndex: 1,
@@ -448,6 +489,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '42',
+        category: '流程',
         question: '貨品入庫後退貨給供應商作業為企業營運流程中的哪項流程？',
         options: ['進貨', '退貨', '出貨', '銷退'],
         correctIndex: 1,
@@ -455,6 +497,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '43',
+        category: '流程',
         question: '貨品入庫/出庫/結存管理作業為企業營運流程中的哪項流程？',
         options: ['進貨', '存貨管理', '出貨', '銷退'],
         correctIndex: 1,
@@ -462,6 +505,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '44',
+        category: '流程',
         question:
           '供應廠商送貨至公司倉庫，由庫房人員點收作業為企業營運流程中的哪項流程？',
         options: ['進貨', '退貨', '出貨', '銷退'],
@@ -470,6 +514,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '45',
+        category: '快捷鍵與按鈕',
         question:
           '在訂單單別欄位可按一下何鍵開窗，系統就會將資料帶入，不必重覆輸入資料？',
         options: ['F1', 'F2', 'F3', 'F4'],
@@ -478,6 +523,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '46',
+        category: '單據與作業',
         question: '訂單變更流程中，如要追加數量在單身中的何項利用 F2 開窗？',
         options: ['序號', '原序號', '品號', '訂單數量'],
         correctIndex: 1,
@@ -485,6 +531,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '47',
+        category: '單據與作業',
         question:
           '訂單變更流程中，如原先有數位相機-高手型，還要追加數位相機-大眾型，這項品項是原本訂單沒有的，可在單身中何處輸入？',
         options: ['序號', '原序號', '品號', '品名'],
@@ -493,6 +540,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '48',
+        category: '流程',
         question: '訂單變更流程目的下列何者錯誤？',
         options: [
           '是可記錄訂單變更的歷史記錄',
@@ -505,6 +553,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '49',
+        category: '概念',
         question: '訂單管理系統不包含下列何者？',
         options: ['訂單變更建立作業', '銷貨單', '銷退單', '品號變更管理'],
         correctIndex: 3,
@@ -512,6 +561,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '50',
+        category: '單據與作業',
         question:
           '變更版次系統，如果前一個版次的變更未完成確認，是否可進行下一個版次的變更？',
         options: ['可以', '不可以', '都可以', '隨便'],
@@ -520,6 +570,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '51',
+        category: '單據與作業',
         question:
           '變更版次為 0005 者，是以變更次為多少的內容為基礎所做的變更？',
         options: ['0001', '0002', '0003', '0004'],
@@ -528,6 +579,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '52',
+        category: '流程',
         question: '訂單變更流程的目的是什麼？',
         options: [
           '可記錄客戶下採購單',
@@ -540,6 +592,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '53',
+        category: '單據與作業',
         question: '下列敘述何者錯誤？',
         options: [
           '「變更版次」為「0002」者，是以「變更版次」為「0001」的內容為基礎所做的變更',
@@ -552,6 +605,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '54',
+        category: '快捷鍵與按鈕',
         question: '目前系統提供「F3」什麼功能？',
         options: ['開窗', '新增', '自動賦予最大序號', '歷史變更資料查詢'],
         correctIndex: 2,
@@ -559,6 +613,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '55',
+        category: '流程',
         question: '下列敘述何者正確？',
         options: [
           '客戶表示要追加商品數量，避免訂單錯亂，應該刪除舊的訂單，重新填寫',
@@ -571,6 +626,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '56',
+        category: '操作介面',
         question: '訂單變更流程是在那個作業中？',
         options: [
           '基本資料管理',
@@ -583,6 +639,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '57',
+        category: '單據與作業',
         question: '若要變更訂單，需在哪個作業中進行？',
         options: [
           '客戶訂單建立作業',
@@ -595,6 +652,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '58',
+        category: '概念',
         question: '下列何者不包括在訂單管理系統中？',
         options: [
           '銷貨單建立作業',
@@ -607,6 +665,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '59',
+        category: '單據與作業',
         question:
           '訂單變更流程中，客戶追加商品數量，在單身何處利用開窗選取該商品品項，選取後更改數量即可？',
         options: ['品名', '原序號', '品號', '序號'],
@@ -615,6 +674,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '60',
+        category: '基本資料',
         question: '以下訂單單身品號代號何者錯誤？',
         options: ['M：自製件', 'P：採購件', 'F：託外加工件', 'O: OPION 件'],
         correctIndex: 2,
@@ -622,6 +682,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '61',
+        category: '單據與作業',
         question: '下列何者不是「選擇廠商」的選擇？',
         options: ['品號之主供應商', '指定廠商', '訂單請採購廠商', '未指定廠商'],
         correctIndex: 3,
@@ -629,6 +690,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '62',
+        category: '操作介面',
         question: '下列何者是成功產生請購單的顯示？',
         options: [
           '無符合資料',
@@ -641,6 +703,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '63',
+        category: '單據與作業',
         question: '請購單並未正式轉為採購單向供應商採買，則結案碼？',
         options: ['Y', 'y', 'n', 'N'],
         correctIndex: 3,
@@ -648,6 +711,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '64',
+        category: '單據與作業',
         question: '下列哪個不是訂單轉請購單複製作業？',
         options: [
           '請購單建立作業',
@@ -660,6 +724,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '65',
+        category: '單據與作業',
         question: '請購單是由訂單複製而來，下列何者不是「訂單轉請購」的來源？',
         options: ['MRP', 'LRP', '在補貨建議表', 'BOT'],
         correctIndex: 3,
@@ -667,6 +732,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '66',
+        category: '單據與作業',
         question: '採購單和請購單的複製作業可以新增嗎？',
         options: [
           '皆可新增',
@@ -679,6 +745,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '67',
+        category: '單據與作業',
         question: '下列何者是選擇需求日計算方式？',
         options: [
           '依訂單預交日減 X 天',
@@ -691,6 +758,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '68',
+        category: '單據與作業',
         question:
           '訂單轉請購單複製作業系統會自動產生請購單據，我們只要到請購單作業進行「查詢」即可，不需要自行新增 KEY_IN 請購單',
         options: ['是', '否', '以上皆非'],
@@ -700,6 +768,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '69',
+        category: '單據與作業',
         question: '下列何者不是「選擇訂單選配品號屬性」？',
         options: ['M：自製件', 'P：採購件', 'S：託外加工件', 'F: FEATURE'],
         correctIndex: 3,
@@ -707,6 +776,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '70',
+        category: '單據與作業',
         question: '在訂單轉請購單複製作業下，輸入請購人員是否為必要項目？',
         options: ['一定要輸入', '都可', '一定不能輸入', '看情形輸入'],
         correctIndex: 0,
@@ -714,6 +784,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '71',
+        category: '單據與作業',
         question: '請購單是由哪個單據複製過來的？',
         options: ['訂購單', '採購單', '報價單', '請購單'],
         correctIndex: 0,
@@ -721,6 +792,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '72',
+        category: '基本資料',
         question: '「最低補量」是哪個作業下的設定值？',
         options: [
           '品號資料建立作業',
@@ -733,6 +805,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '73',
+        category: '報表',
         question: '請購單 200601001 代表什麼意思？',
         options: [
           '輸入者自己編號',
@@ -745,6 +818,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '74',
+        category: '基本資料',
         question: '「前置天數」是哪個作業下的設定值？',
         options: [
           '品號資料建立作業',
@@ -757,6 +831,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '75',
+        category: '流程',
         question:
           '訂單轉請購單的作業流程，請按照流程排列順序：\na. 訂單建立作業\nb. 請購單資料維護作業\nc. 請購單資料更新作業',
         options: ['abc', 'bca', 'acb', 'cab'],
@@ -765,6 +840,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '76',
+        category: '單據與作業',
         question:
           '需求日期的另一種推算方式是用請購單據日期+品號資料設定之前置天數及考慮工廠行事曆推算出預設值，可以再加修改',
         options: ['是', '否', '不一定'],
@@ -774,6 +850,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '77',
+        category: '單據與作業',
         question: '請購單更新作業的鎖定選項，下列何者為是？',
         options: ['已鎖定', '未鎖定', '全部', '以上都是'],
         correctIndex: 3,
@@ -781,6 +858,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '78',
+        category: '單據與作業',
         question: '請購單資料更新作業，有哪些通知方式？',
         options: ['顯示訊息', 'BBCALL', '以上皆是', '以上皆非'],
         correctIndex: 2,
@@ -788,6 +866,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '79',
+        category: '單據與作業',
         question: '下列何者是請購資料維護作業的課稅別的錯誤選項？',
         options: ['應稅內涵', '應稅外加', '免稅', '課 4/1 稅'],
         correctIndex: 3,
@@ -795,6 +874,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '80',
+        category: '流程',
         question:
           '王先生是公司的顧客，他在網路上購買商品，請問他屬於哪一個流程？',
         options: ['報價', '接單', '請購', '採購'],
@@ -803,6 +883,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '81',
+        category: '流程',
         question:
           '王先生是公司的顧客，他在網路上購買商品，以上流程哪一個不一定要做？',
         options: ['報價', '接單', '請購', '採購'],
@@ -811,6 +892,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '82',
+        category: '流程',
         question:
           '公司根據請購單位人員提出之請購需求，進行審核採購之程序，程序為下請排序：\na. 請購資料更新作業\nb. 請購資料維護作業\nc. 採購單建立作業',
         options: ['abc', 'acb', 'bac', 'cab'],
@@ -819,6 +901,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '83',
+        category: '單據與作業',
         question:
           '請問請購資料維護作業已查詢方式找出請購部門提出的請購品項資料，採購人員利用修改進行維護請問哪一項資料不可以修改？',
         options: ['採購人員', '採購單位', '課稅別', '請購單位'],
@@ -827,6 +910,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '84',
+        category: '單據與作業',
         question: '結案碼如果採購單位決定不要此品號採購人員可以按工具列上的？',
         options: ['N', 'Y', 'y', 'n'],
         correctIndex: 2,
@@ -834,6 +918,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '85',
+        category: '快捷鍵與按鈕',
         question:
           '當資料變更確認後，可以在原採購單查看變更的資料，請問要案在工具列上哪裡功能？',
         options: ['歷史變更資料查詢', '儲存', '確認', '新增'],
@@ -842,6 +927,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '86',
+        category: '單據與作業',
         question:
           '請問請購資料更新作業中鎖定選項有哪些選項？\na. 全部\nb. 未鎖定\nc. 已鎖定\nd. 解除鎖定',
         options: ['abcd', 'ac', 'ab', 'abc'],
@@ -850,6 +936,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '87',
+        category: '單據與作業',
         question:
           '請購資料維護作業裡鎖定碼以打勾，表示該筆要採購幾已審核過，請問跟請購單可以做何設定？',
         options: ['可以修改', '可以取消', '可以確認', '不可修改'],
@@ -858,6 +945,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '88',
+        category: '概念',
         question: '以下何者作業，不包括在採購流程的內容？',
         options: [
           '請購資料維護作業',
@@ -870,6 +958,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '89',
+        category: '流程',
         question:
           '公司針對請購單位人員提出之請購需求，請問進行審核採購之程序一般為何？\na. 請購資料更新作業\nb. 系統產生「採購單建立作業」\nc. 請購資料維護作業',
         options: ['acb', 'abc', 'cab', 'bac'],
@@ -878,6 +967,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '90',
+        category: '單據與作業',
         question: '有關「結案碼」，下列何者是正確的？',
         options: ['M：未結案', 'Y：自動結案', 'y：完全結案', 'N：指定結案'],
         correctIndex: 1,
@@ -885,6 +975,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '91',
+        category: '單據與作業',
         question: '下列何者資料沒有在採購單上？',
         options: ['供應廠商', '交易幣別', '列印格式', '交易利益'],
         correctIndex: 3,
@@ -892,6 +983,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '92',
+        category: '單據與作業',
         question: '何者號碼會顯示在「參考單別-單號-序號」上？',
         options: ['請購單號碼', '訂單號碼', '採購單號碼', '進貨單號碼'],
         correctIndex: 1,
@@ -899,6 +991,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '93',
+        category: '單據與作業',
         question:
           '如果請購單資料很多，部份要採購，部分尚不要採購，可以利用什麼？',
         options: ['結案碼', '鎖定碼', '採構碼', '以上皆不可'],
@@ -907,6 +1000,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '94',
+        category: '單據與作業',
         question: '何謂「鎖定碼」？',
         options: [
           '已審核，可修改',
@@ -919,6 +1013,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '95',
+        category: '快捷鍵與按鈕',
         question:
           '在「採購單別」欄位可按一下____鈕開窗，選擇要變更的供應廠商？',
         options: ['F1', 'F2', 'F3', 'F4'],
@@ -927,6 +1022,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '96',
+        category: '單據與作業',
         question: '記錄採購單變更的歷史紀錄的是？',
         options: [
           '採購單變更單',
@@ -939,6 +1035,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '97',
+        category: '操作介面',
         question: '採購變更單建立作業，開啟方式為？',
         options: [
           '採購管理系統→採購變更單建立作業',
@@ -951,6 +1048,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '98',
+        category: '單據與作業',
         question:
           '選擇要變更的採購單按下「確定」之後，使用者還是要重覆輸入資料？',
         options: ['不必重覆輸入', '需要輸入', '不可輸入', '皆可'],
@@ -959,6 +1057,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '99',
+        category: '單據與作業',
         question: '變更版次「0002」，變更依據為？',
         options: ['0001', '0003', '0002', '0004'],
         correctIndex: 0,
@@ -966,6 +1065,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '100',
+        category: '單據與作業',
         question:
           '變更版次「0001」，未完成確認動作之前，是否可做下一個版次的變更？',
         options: ['否', '皆可', '是', '隨便'],
@@ -974,6 +1074,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '101',
+        category: '單據與作業',
         question:
           '「變更版次」系統是否會自動顯示此為第幾版之變更，每變更一次，前面就是加 1？',
         options: ['否', '是', '皆可', '隨便'],
@@ -982,6 +1083,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '102',
+        category: '單據與作業',
         question:
           '成功科技公司向廠商名望公司更改交貨時間，請廠商由原先的 2008/1/14 改為 2008/1/12 交貨，打單人員需至什麼地方將日期更改為 2008/1/12？',
         options: ['單據日', '交貨日', '採購日期', '預交日'],
@@ -990,6 +1092,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '103',
+        category: '基本資料',
         question: '請問採購單別裡的選項是從哪裡建立的？',
         options: [
           '採購管理系統→單據性質建立作業',
@@ -1002,6 +1105,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '104',
+        category: '快捷鍵與按鈕',
         question: '在「採購單別」欄位可按什麼鍵查詢採購單別？',
         options: ['F1', 'F2', 'F3', 'F6'],
         correctIndex: 1,
@@ -1009,6 +1113,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '105',
+        category: '操作介面',
         question: '想變更採購單該在哪個作業？',
         options: ['基本資料管理', '日常異動處理', '清單與明細表', '批次作業'],
         correctIndex: 1,
@@ -1016,6 +1121,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '106',
+        category: '快捷鍵與按鈕',
         question: '在採購變更單單身「原序號」處，利用什麼鍵可查詢序號品號？',
         options: ['F1', 'F2', 'F3', 'F6'],
         correctIndex: 1,
@@ -1023,6 +1129,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '107',
+        category: '單據與作業',
         question: '「變更版次」如何產生？',
         options: ['自行輸入編號', '自動產生', '以上皆是', '以上皆非'],
         correctIndex: 1,
@@ -1030,6 +1137,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '108',
+        category: '流程',
         question:
           '採購變更流程？\na. 存檔\nb. 新增\nc. 輸入採購單別\nd. 輸入品項\ne. 確認',
         options: ['bacde', 'bcdea', 'abcde', 'bcdae'],
@@ -1038,6 +1146,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '109',
+        category: '流程',
         question: '下列關於採購變更流程，何者正確？',
         options: [
           '「採購變更單」在「批次作業」裡',
@@ -1050,6 +1159,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '110',
+        category: '概念',
         question: '關於庫存管理的「目的」，下列敘述何者錯誤？',
         options: [
           '庫存就是公司的資產，應該確實掌握存貨數量及金額',
@@ -1062,6 +1172,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '111',
+        category: '概念',
         question: '以下那一功能不是庫存系統的範圍？',
         options: [
           '兩倉庫間的轉撥',
@@ -1074,6 +1185,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '112',
+        category: '概念',
         question: '以下那一功能不是庫存系統的範圍？',
         options: [
           '定期存貨盤點',
@@ -1086,6 +1198,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '113',
+        category: '基本資料',
         question:
           '「品號資料建立作業」有關「品號屬性」這個欄位的意義何者有誤？',
         options: [
@@ -1099,6 +1212,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '114',
+        category: '基本資料',
         question:
           '「品號資料建立作業」中「補貨政策」的規劃，有關 R：依補貨點的描述，以下何者為非？',
         options: [
@@ -1112,6 +1226,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '115',
+        category: '基本資料',
         question:
           '開始建立「品號資料建立」時，有關品號編號的資料以下描述何者為非？',
         options: [
@@ -1125,6 +1240,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '116',
+        category: '基本資料',
         question: '為何要建立「品號資料建立作業」，以下描述何者為非？',
         options: [
           '有品號資料才能做領料、採購、銷貨單資料',
@@ -1137,6 +1253,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '117',
+        category: '基本資料',
         question: '「品號資料建立作業」，未提供以下何種資訊？',
         options: [
           '總庫存數量',
@@ -1149,6 +1266,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '118',
+        category: '單據與作業',
         question: '有關庫存異動單據輸入時，以下描述何者為非？',
         options: [
           '如果有訂單管理系統，銷貨單應該在訂單管理系統打單',
@@ -1161,6 +1279,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '119',
+        category: '單據與作業',
         question: '下列單據對庫存數量的影響，以下描述何者為非？',
         options: [
           '銷貨單會讓庫存減少',
@@ -1173,6 +1292,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '120',
+        category: '單據與作業',
         question: '以下各種單據對庫存數量的影響，以下描述何者為非？',
         options: [
           '客戶訂單會讓庫存減少',
@@ -1185,6 +1305,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '121',
+        category: '單據與作業',
         question:
           '下列哪一種單據對庫存的影響，正常情況下會同時有可能是增也可能是減？',
         options: ['盤盈損單', '借出單', '其他出庫單', '成本開帳單'],
@@ -1193,6 +1314,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '122',
+        category: '流程',
         question:
           '下列交易活動的正確程序為何？\na. 庫存異動單據建立\nb. 列印憑證\nc. 倉庫發料\nd. 單據確認',
         options: ['abcd', 'bcad', 'adbc', 'bdca'],
@@ -1201,6 +1323,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '123',
+        category: '流程',
         question:
           '交易流程管理中，單據如果未經核准的，應該要作廢，不要刪除單據的主要原因為何？',
         options: [
@@ -1214,6 +1337,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '124',
+        category: '單據與作業',
         question:
           '輸入「庫存異動單據建立作業」時，以下哪一個資料可以暫時不用先建立？',
         options: ['品號資料', '庫別資料', '單據性質設定', '採購廠商資料'],
@@ -1222,6 +1346,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '125',
+        category: '單據與作業',
         question:
           '輸入「庫存異動單據建立作業」時，「單據編號」為「9308001」，下列描述何者為非？',
         options: [
@@ -1235,6 +1360,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '126',
+        category: '快捷鍵與按鈕',
         question:
           '在「庫存異動單據建立作業」輸入一張「其他出庫單」時，單身的庫存數量可以查看現有庫存，請問要按何種功能鍵？',
         options: ['F1', 'F2', 'F3', 'F4'],
@@ -1243,6 +1369,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '127',
+        category: '單據與作業',
         question:
           '在「庫存異動單據建立作業」，查詢一張已經存在的「其他出庫單」，單據上有一個「核」字，其意義為何？',
         options: [
@@ -1256,6 +1383,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '128',
+        category: '單據與作業',
         question:
           '庫存異動單據中若有一者為「其他領用單」，如果將來要查詢是哪個單位領用的，則輸入時哪一個欄位一定要輸入？',
         options: ['部門', '廠別', '生產線', '單別'],
@@ -1264,6 +1392,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '129',
+        category: '快捷鍵與按鈕',
         question:
           '「庫存異動單據建立作業」工具列上的查詢鈕，有關單價資料查詢，下列敘述何者為是？',
         options: [
@@ -1277,6 +1406,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '130',
+        category: '單據與作業',
         question:
           '企業有購買訂單管理系統，訂單的銷貨單不需在庫存管理系統打單的主要原因為何？',
         options: [
@@ -1290,6 +1420,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '131',
+        category: '報表',
         question:
           '庫存管理系統中哪一張報表，可以看到品號一段期間內各個日期的進出明細？',
         options: [
@@ -1303,6 +1434,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '132',
+        category: '單據與作業',
         question: '有關轉撥單的描述，下列何者為非？',
         options: [
           '一進一出，不影響總體庫存量',
@@ -1315,6 +1447,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '133',
+        category: '快捷鍵與按鈕',
         question:
           '有關「轉撥單據建立」，單身品號有一個 F3 功能「整套組件展開」描述何者為非？',
         options: [
@@ -1328,6 +1461,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '134',
+        category: '單據與作業',
         question: '下列何者為輸入「借入單」時，單頭的「異動對象」？',
         options: ['客戶', '廠商', '人員', '以上皆是'],
         correctIndex: 3,
@@ -1335,6 +1469,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '135',
+        category: '單據與作業',
         question:
           '向廠商借入的 A 貨品 100 個，已轉進貨數量 80 個，還有 20 個尚未歸還，下列敘述何者正確？',
         options: [
@@ -1348,6 +1483,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '136',
+        category: '單據與作業',
         question:
           '可依「借出單」中的哪個欄位來判斷，借出的商品是否已歸還，不必再追踨？',
         options: ['歸還量', '預計歸還日', '結案碼', '轉進銷量'],
@@ -1356,6 +1492,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '137',
+        category: '單據與作業',
         question: '「抽盤品號產生作業」的描述，何者為非？',
         options: [
           '當品號料件非常多時，可以指定相同品號類別的料件來盤點',
@@ -1368,6 +1505,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '138',
+        category: '單據與作業',
         question:
           '如果計劃在「6/30」進行期中盤點，那麼在「6/20」產生盤點資料時，要輸入那一天當作盤點日期？',
         options: ['6/30', '6/20', '6/25', '7/1'],
@@ -1376,6 +1514,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '139',
+        category: '單據與作業',
         question:
           '在「實盤資料補入作業」中，不同儲位輸入時，要輸入何種符號加以分隔？',
         options: ['句號（。）', '分號（;）', '頓號（、）', '逗號（，）'],
@@ -1384,6 +1523,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '140',
+        category: '單據與作業',
         question:
           '「盤點資料建立作業」中，單身的帳面數量要執行下列何種作業後才會出現？',
         options: [
@@ -1397,6 +1537,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '141',
+        category: '報表',
         question: '下列何張報表，可用來檢視「盤盈虧狀況」？',
         options: ['盤點清單', '庫存明細表', '盤點盈虧明細表', '庫存異動統計表'],
         correctIndex: 2,
@@ -1404,6 +1545,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '142',
+        category: '單據與作業',
         question: '關於「盤盈損單」的資料，下列敘述何者錯誤？',
         options: [
           '如果是盤盈，盤盈損單的數量為正值',
@@ -1416,6 +1558,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '143',
+        category: '報表',
         question:
           '如果想查看某一段期間內庫存有進出異動的品號異動明細狀況，列印下列哪張報表最適合？',
         options: [
@@ -1429,6 +1572,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '144',
+        category: '報表',
         question: '可利用下列哪張報表查出庫存金額或數量的「異常資料」？',
         options: [
           '庫存異動統計表',
@@ -1441,6 +1585,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '145',
+        category: '報表',
         question: '最適合與「進耗存統計表」互相勾稽的報表，是下列哪張報表？',
         options: [
           '庫存異動統計表',
@@ -1453,6 +1598,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '146',
+        category: '概念',
         question: '下列何者不在庫存系統的範圍？',
         options: ['轉撥', '借出', '借入', '領料'],
         correctIndex: 3,
@@ -1460,6 +1606,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '147',
+        category: '單據與作業',
         question:
           '公司將存貨滑鼠 10,000PCS 從新竹成品倉庫轉移至桃園成品倉庫，以下敘述何者正確？',
         options: [
@@ -1473,6 +1620,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '148',
+        category: '單據與作業',
         question: '以下敘述何者正確？',
         options: [
           '輸入銷貨單時，品號出庫的庫別隨便指定一個即可，都是會扣庫存的',
@@ -1485,6 +1633,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '149',
+        category: '單據與作業',
         question: '以下敘述何者正確？',
         options: [
           '客戶來借商品是在訂單系統輸入借出資料',
@@ -1497,6 +1646,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '150',
+        category: '基本資料',
         question:
           '公司的包裝塑膠套是每次購買 500PCS，當存量少於 100PCS 時就請購，請問它的補貨政策較適合設為何者？',
         options: ['M：依 MRP 需求', 'L：依 LRP 需求', 'N：不需', 'R：依補貨點'],
@@ -1505,6 +1655,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '151',
+        category: '單據與作業',
         question:
           '如果公司的研發人員自倉庫領取材料進行解體分析測試，應輸入何種單據予以記錄？',
         options: ['庫存異動單', '銷貨單', '領料單', '借入單'],
@@ -1513,6 +1664,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '152',
+        category: '單據與作業',
         question:
           '輸入庫存異動單時，如果公司必須將各部門領取的料件，依部門別歸屬費用，下列哪一個欄位就應該要輸入不能空白？',
         options: ['件數', '部門代號', '備註', '運輸方式'],
@@ -1521,6 +1673,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '153',
+        category: '快捷鍵與按鈕',
         question:
           '輸入庫存異動單時，想查看目前料件尚有多少庫存數量，可在哪一個欄位按 [F2] 查詢？',
         options: ['庫別', '單位', '數量', '品號'],
@@ -1529,6 +1682,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '154',
+        category: '單據與作業',
         question:
           '某家公司有五股倉庫（存貨倉）、內湖倉庫（存貨倉）、桃園倉庫（存貨倉）、待銷毀品倉（非存貨倉），以下有關調撥敘述何者錯誤？',
         options: [
@@ -1542,6 +1696,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '155',
+        category: '單據與作業',
         question: '有關借出單的欄位，下列何者不是由後續作業的資訊所回饋？',
         options: ['預計歸還日', '轉進銷量', '歸還量', '結案碼'],
         correctIndex: 0,
@@ -1549,6 +1704,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '156',
+        category: '單據與作業',
         question: '借出單上的結案碼如果呈現為 Y，下列敘述何者有誤？',
         options: [
           '輸入借出歸還單後的訊息回饋',
@@ -1561,6 +1717,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '157',
+        category: '單據與作業',
         question: '有關轉撥、借出的敘述，下列何者不正確？',
         options: [
           '轉撥單完成後，公司的總庫存數量不增不減',
@@ -1573,6 +1730,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '158',
+        category: '流程',
         question:
           '有關盤點程序，下列何者先後步驟順序正確？\na. 抽盤品號產生\nb. 現場實地盤點\nc. 列印盤點卡\nd. 產生盤盈損單\ne. 實盤資料補入',
         options: ['abcde', 'abced', 'bacde', 'acbed'],
@@ -1581,6 +1739,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '159',
+        category: '單據與作業',
         question:
           '抽盤品號產生作業的底稿排序方式，有下列何者？\na. 依品號\nb. 依庫別\nc. 依數量',
         options: ['abc', 'bc', 'ab', 'ac'],
@@ -1589,6 +1748,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '160',
+        category: '流程',
         question:
           '假若本次盤點之範圍為成品倉貨品，首先在哪一支作業進行盤點範圍的選取，產生盤點底稿？',
         options: [
@@ -1602,6 +1762,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '161',
+        category: '流程',
         question:
           '盤點底稿盤點數量輸入或檢視無誤後，要進行什麼動作，之後帳面數量便會出現？',
         options: ['彙總', '存檔', '鎖定', '判定'],
@@ -1610,6 +1771,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '162',
+        category: '單據與作業',
         question:
           '下列單據何者具有「複製前置單據」功能？\na. 銷貨單\nb. 採購單\nc. 進貨單\nd. 借出/入歸還單\ne. 轉撥單',
         options: ['acd', 'bcde', 'abcd', 'abcde'],
@@ -1618,6 +1780,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '163',
+        category: '概念',
         question: '以下何者不是訂單管理系統的效益？',
         options: [
           '掌握客戶基本資料管理',
@@ -1630,6 +1793,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '164',
+        category: '概念',
         question: '以下何者不是訂單管理系統的範圍？',
         options: [
           '報價單管理',
@@ -1642,6 +1806,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '165',
+        category: '基本資料',
         question:
           '客戶訂單若是以美金計價，請問有關匯率的計算，是以幣別匯率建立作業中的哪個匯率為預設值？',
         options: ['銀行買進匯率', '銀行賣出匯率', '平均匯率', '報關賣出匯率'],
@@ -1650,6 +1815,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '166',
+        category: '基本資料',
         question:
           '有關「客戶基本資料建立作業」，如果分公司的應收帳款要歸屬總公司，請問哪一個設定項目要勾選？',
         options: ['母公司請款', '總公司請款', '子公司請款', '歸戶請款'],
@@ -1658,6 +1824,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '167',
+        category: '流程',
         question:
           '有關接單出貨的流程順序，下列何者正確？\na. 報價\nb. 客戶訂單\nc. 銷貨單\nd. 折讓單\ne. 收款單\nf. 結帳單',
         options: ['abcdef', 'abdef', 'abcdfe', 'abefcd'],
@@ -1666,6 +1833,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '168',
+        category: '單據與作業',
         question: '有關「報價單建立作業」，以下描述何者為非？',
         options: [
           '報價單必須要確認，還要客戶確認，才能轉為客戶訂單',
@@ -1678,6 +1846,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '169',
+        category: '單據與作業',
         question:
           '有關「訂單建立作業」的「已交數量」可由哪些數量來更新？\na. 銷貨數量\nb. 銷退數量\nc. 贈品量\nd. 報廢量\ne. 維修量',
         options: ['abe', 'ab', 'abc', 'abcde'],
@@ -1686,6 +1855,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '170',
+        category: '單據與作業',
         question:
           '有關「客戶訂單建立作業」，單頭功能鍵的「複製前置單據」可複製何種單據？',
         options: ['商品預測資料', '客戶確認單', '請購單', '報價單'],
@@ -1694,6 +1864,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '171',
+        category: '單據與作業',
         question: '有關「客戶訂單建立作業」單身的「結案碼」，以下何者不是？',
         options: ['未結案', '自動結案', '指定結案', '未開工'],
         correctIndex: 3,
@@ -1701,6 +1872,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '172',
+        category: '單據與作業',
         question:
           '如果針對已經確認的訂單，想要保留客戶變更的軌跡，應該如何處理最適當？',
         options: [
@@ -1714,6 +1886,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '173',
+        category: '單據與作業',
         question: '「銷貨單建立作業」的複製前置單據功能，何者不是複製來源？',
         options: ['訂單', '借出單', '借入單', '報價單'],
         correctIndex: 2,
@@ -1721,6 +1894,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '174',
+        category: '單據與作業',
         question: '「銷退單建立作業」，下列描述何者為是？',
         options: [
           '如果是核對訂單，原來訂單為已結案，銷退後會更新為未結案',
@@ -1733,6 +1907,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '175',
+        category: '單據與作業',
         question: '有關訂單管理系統，下列敘述何者正確？',
         options: [
           '銷退單「確認」後，庫存量會減少',
@@ -1745,6 +1920,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '176',
+        category: '單據與作業',
         question: '有關訂單管理系統，下列敘述何者錯誤？',
         options: [
           '報價單單身中的「生效日」與「失效日」，其意義表示這張報價單的有效期間，如果過了這段期間要交易，原則上需要再報價',
@@ -1757,6 +1933,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '177',
+        category: '單據與作業',
         question: '訂單如果已經交貨完成，結案碼是呈現什麼狀態？',
         options: ['y：指定結案', 'N：未結案', 'Y：自動結案', 'n：未出貨'],
         correctIndex: 2,
@@ -1764,6 +1941,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '178',
+        category: '基本資料',
         question:
           '要對「銷貨單建立作業」中的「銷貨單價」進行下限管制時，要在哪項作業先設定單價管制？',
         options: [
@@ -1777,6 +1955,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '179',
+        category: '單據與作業',
         question:
           '關於報價單、訂單、銷貨單與庫存量變化的關係，下列敘述何者錯誤？',
         options: [
@@ -1790,6 +1969,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '180',
+        category: '單據與作業',
         question:
           '如果在銷退單單身輸入「銷貨單號」之後，「銷退數量」不可大於下列何種數量？',
         options: [
@@ -1803,6 +1983,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '181',
+        category: '單據與作業',
         question:
           '如果銷貨單在「複製前置單據」，要以「訂單」為複製及勾稽對象，請問銷貨單的單據性質要如何設定？',
         options: ['更新核價', '核對訂單', '核對報價', '直接結帳'],
@@ -1811,6 +1992,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '182',
+        category: '報表',
         question: '「商品預計出貨明細表」是依何種角度查詢訂單資料？',
         options: ['訂單', '品號', '客戶', '業務員'],
         correctIndex: 1,
@@ -1818,6 +2000,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '183',
+        category: '報表',
         question:
           '可用來查詢客戶一段期間內，銷貨明細資料狀況的報表，是下列哪張報表？',
         options: [
@@ -1831,6 +2014,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '184',
+        category: '報表',
         question: '可用來查詢貨品所有往來交易明細資料的報表，是下列哪張報表？',
         options: [
           '訂單預計出貨明細表',
@@ -1843,6 +2027,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '185',
+        category: '單據與作業',
         question: '以下敘述何者正確？',
         options: [
           '報價單確認會讓庫存數減少',
@@ -1855,6 +2040,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '186',
+        category: '單據與作業',
         question: '以下何者會讓應收帳款增加？',
         options: ['客戶訂單', '銷退折讓', '銷貨單', '銷退單'],
         correctIndex: 2,
@@ -1862,6 +2048,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '187',
+        category: '單據與作業',
         question: '報價單的資料內容中下列何者一定不得空白？',
         options: ['生效日', '失效日', '贈品量', '客戶品號'],
         correctIndex: 0,
@@ -1869,6 +2056,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '188',
+        category: '單據與作業',
         question:
           '如果輸入報價單時系統有自動帶出一個單價，請問該單價是如何而來？',
         options: [
@@ -1882,6 +2070,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '189',
+        category: '單據與作業',
         question:
           '輸入客戶訂單時，欲利用複製前置單據功能複製報價單，可是卻找不到報價單資料，可能的原因是？',
         options: [
@@ -1895,6 +2084,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '190',
+        category: '單據與作業',
         question:
           '客戶是 93 年 2 月 27 日下訂單，公司訂單採日編+流水 3 碼，請問系統自動產生的訂單號碼最有可能為下列何者？',
         options: ['9327002', '930000002', '200402001', '930227002'],
@@ -1903,6 +2093,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '191',
+        category: '單據與作業',
         question:
           '客戶訂單產生的方式有下列何者？\na. 完全手動輸入\nb. 複製前置單據\nc. 銷貨單產生訂單作業',
         options: ['a', 'ab', 'abc', 'c'],
@@ -1911,6 +2102,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '192',
+        category: '單據與作業',
         question: '在客戶訂單輸入客戶代號後，下列敘述何者正確？',
         options: [
           '會自動帶出客戶主要交易幣別，帶出的幣別不可更改',
@@ -1923,6 +2115,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '193',
+        category: '快捷鍵與按鈕',
         question:
           '客戶訂單的送貨地址可用哪一個功能鍵來輔助選取客戶的其他地址？',
         options: ['F1', 'F2', 'F4', 'F6'],
@@ -1931,6 +2124,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '194',
+        category: '單據與作業',
         question: '下列有關結案碼的敘述何者正確？',
         options: [
           '預交日 94/03/31，系統日 94/04/01，結案碼會變 Y：自動結案',
@@ -1943,6 +2137,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '195',
+        category: '單據與作業',
         question:
           '有一筆客戶訂單，訂單數量 100 已交數量 90，呈現未結案狀態，而該筆訂單已確定不再出貨，請問該如何處理為佳？',
         options: [
@@ -1956,6 +2151,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '196',
+        category: '單據與作業',
         question:
           '客戶訂單指定結案動作，可以如何執行？\na. 在客戶訂單作業單身選取「指定結案」選項\nb. 透過「訂單指定結案作業」來執行\nc. 透過「訂單變更單建立作業」來指定結案',
         options: ['ab', 'ac', 'bc', 'abc'],
@@ -1964,6 +2160,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '197',
+        category: '流程',
         question:
           '客戶訂單經過公司權責人員審核後，要在鼎新系統做何動作，訂單方完成生效？',
         options: ['修改', '存檔', '確認', '取消確認'],
@@ -1972,6 +2169,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '198',
+        category: '單據與作業',
         question: '有關客戶訂單變更敘述何者不正確？',
         options: [
           '如果 0001 版的變更未確認，不能進行 0002 版的變更',
@@ -1984,6 +2182,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '199',
+        category: '單據與作業',
         question:
           '客戶原本下訂單要購買滑鼠和鍵盤，後來要再加買隨身碟，如果公司要留下訂單變動的記錄，請問下列何種方式較佳？',
         options: [
@@ -1997,6 +2196,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '200',
+        category: '單據與作業',
         question:
           '原本訂單有購買滑鼠和鍵盤兩項產品，後來要再加買隨身碟，變更作業輸入時，請問下列敘述何者正確？',
         options: [
@@ -2010,6 +2210,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '201',
+        category: '單據與作業',
         question: '若公司銷貨時便開立發票，可將開出發票資訊輸入在哪支作業？',
         options: ['銷項發票維護作業', '發票號碼建立作業', '客戶訂單', '銷貨單'],
         correctIndex: 3,
@@ -2017,6 +2218,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '202',
+        category: '概念',
         question: '「採購管理系統」的五大重要課題，下列何者描述為非？',
         options: ['廠商管理', '跟催作業', '進貨作業', '應付帳款作業'],
         correctIndex: 3,
@@ -2024,6 +2226,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '203',
+        category: '基本資料',
         question:
           '「廠商基本資料建立作業」中的「最近交易」欄位，由下列哪種單據所更新？',
         options: ['採購單', '進貨單', '採購變更單', '應付憑單'],
@@ -2032,6 +2235,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '204',
+        category: '單據與作業',
         question:
           '關於「請購單建立作業」中「來源別」的項目，下列描述何者為非？',
         options: ['MRP/LRP', '自行輸入', '再補貨建議表', 'BOM 自動請購'],
@@ -2040,6 +2244,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '205',
+        category: '單據與作業',
         question:
           '關於「請購單建立作業」中「需求日期」的計算，下列描述何者為是？',
         options: [
@@ -2053,6 +2258,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '206',
+        category: '單據與作業',
         question:
           '就職務的分工而言，輸入「請購單」的人，以下哪個欄位可以不用輸入？',
         options: ['需求日期', '供應商', '庫別', '品號'],
@@ -2061,6 +2267,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '207',
+        category: '單據與作業',
         question: '下列哪張單據是「因應公司內部管理需求」而產生的？',
         options: ['請購單', '採購單', '進貨單', '退貨單'],
         correctIndex: 0,
@@ -2068,6 +2275,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '208',
+        category: '單據與作業',
         question: '有關「請購資料維護作業」中的「供應廠商」描述何者為非？',
         options: [
           '應該由負責人員維護好之後再進行產生採購單的動作',
@@ -2080,6 +2288,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '209',
+        category: '單據與作業',
         question: '有關「請購資料維護作業」的描述，下列何者為非？',
         options: [
           '鎖定碼可應用於表示該筆請購資料，採購人員已做過資料檢查無誤，等待發放採購單',
@@ -2092,6 +2301,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '210',
+        category: '單據與作業',
         question: '關於「輸入採購單的方式」，下列敘述何者為非？',
         options: [
           '自行輸入採購單',
@@ -2104,6 +2314,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '211',
+        category: '單據與作業',
         question:
           '關於「採購單建立作業」中「已交數量」會被哪些單據確認後所更新？',
         options: [
@@ -2117,6 +2328,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '212',
+        category: '單據與作業',
         question: '關於「採購單建立作業」中的「結案碼」有哪些狀態？',
         options: ['Y：自動結案', 'N：未結案', 'y：指定結案', '以上皆是'],
         correctIndex: 3,
@@ -2124,6 +2336,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '213',
+        category: '單據與作業',
         question:
           '若執行訂單轉採購單複製作業產生採購單，則「採購單建立作業」中的「參考單別+參考單號」，會顯示什麼單據的號碼？',
         options: ['請購單', '製令單', '採購變更單', '訂單'],
@@ -2132,6 +2345,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '214',
+        category: '報表',
         question: '「廠商預計進貨表」是依何種角度查詢預計進貨資料？',
         options: ['品號', '廠商', '客戶', '採購單的預計交貨日'],
         correctIndex: 1,
@@ -2139,6 +2353,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '215',
+        category: '報表',
         question: '「製令預計進貨表」是依何種角度查詢預計進貨資料？',
         options: ['製令', '品號', '廠商', '客戶'],
         correctIndex: 0,
@@ -2146,6 +2361,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '216',
+        category: '報表',
         question: '「採購預計進貨表」是依何種角度查詢預計進貨資料？',
         options: ['採購單的預計交貨日', '製令', '廠商', '品號'],
         correctIndex: 0,
@@ -2153,6 +2369,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '217',
+        category: '基本資料',
         question:
           '採購詢價流程時，「請購資料維護作業」中的「供應廠商」，系統是預設下列哪項作業的資料？',
         options: [
@@ -2166,6 +2383,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '218',
+        category: '單據與作業',
         question: '在「請購資料維護作業」中，以下哪個欄位不可修改？',
         options: ['交貨日期', '採購單位', '採購數量', '需求日期'],
         correctIndex: 3,
@@ -2173,6 +2391,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '219',
+        category: '單據與作業',
         question:
           '關於「請購資料維護作業」的「指定結案」功能，下列敘述何者正確？',
         options: [
@@ -2186,6 +2405,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '220',
+        category: '單據與作業',
         question:
           '請問以下哪個項目中，不能做為「請購單更新作業」中的條件選項？',
         options: ['部門', '採購人員', '廠別', '庫別'],
@@ -2194,6 +2414,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '221',
+        category: '單據與作業',
         question: '當採購單變更時，想要留下變更的記錄，請問要輸入哪個作業？',
         options: [
           '採購單建立作業',
@@ -2206,6 +2427,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '222',
+        category: '單據與作業',
         question: '請問輸入退貨單時，可由哪種單據選擇要退貨的資料？',
         options: ['借出單', '進貨單', '請購單', '借入單'],
         correctIndex: 1,
@@ -2213,6 +2435,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '223',
+        category: '單據與作業',
         question:
           '輸入進貨單時，當採購單的「預交日」小於進貨單的「進貨日」時，下列哪個欄位會顯示打勾？',
         options: ['不良碼', '逾期碼', '驗退碼', '結帳碼'],
@@ -2221,6 +2444,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '224',
+        category: '單據與作業',
         question: '輸入進貨單時，有四個與數量有關的欄位，以下敘述何者為錯誤？',
         options: [
           '進貨數量：廠商交貨數量',
@@ -2233,6 +2457,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '225',
+        category: '單據與作業',
         question:
           '「進貨單建立作業」中的「複製前置單據」功能，可複製的是什麼單據？',
         options: [
@@ -2246,6 +2471,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '226',
+        category: '流程',
         question: '關於「三段式收料作業」，下列敘述何者正確？',
         options: [
           '1.採購、2.驗收、3.貨款輸入',
@@ -2258,6 +2484,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '227',
+        category: '計算',
         question:
           '當進貨單「確認」時，系統將進貨單的金額加到「庫存成本」的計算公式？',
         options: [
@@ -2271,6 +2498,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '228',
+        category: '報表',
         question: '可用來「查詢所有已請購之明細資料」的報表，是下列哪張報表？',
         options: [
           '請購變更單明細表',
@@ -2283,6 +2511,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '229',
+        category: '報表',
         question: '「請購單明細表」可依照下列哪個欄位資料排序？',
         options: ['需求日期', '採購日期', '請購日期', '請購資料發放日期'],
         correctIndex: 2,
@@ -2290,6 +2519,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '230',
+        category: '報表',
         question: '請問下列哪張報表，可查詢「已結帳」的進貨資料？',
         options: [
           '廠商進貨統計表',
@@ -2302,6 +2532,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '231',
+        category: '報表',
         question:
           '可用來「查詢一段期間內廠商的進貨明細資料，以供廠商帳款對帳使用」的報表，是下列哪張報表？',
         options: [
@@ -2315,6 +2546,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '232',
+        category: '流程',
         question:
           '下列採購付款流程順序何者較為合理？\na. 採購\nb. 請購\nc. 進貨\nd. 進貨驗收\ne. 付款單\nf. 應付憑單',
         options: ['abcdef', 'bacdfe', 'abcdfe', 'badcef'],
@@ -2323,6 +2555,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '233',
+        category: '單據與作業',
         question:
           '以下何者會影響庫存數量的增減？\na. 請購單\nb. 採購單\nc. 進貨單\nd. 退貨單',
         options: ['ab', 'cd', 'bc', 'ad'],
@@ -2331,6 +2564,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '234',
+        category: '單據與作業',
         question: '下列請購單的資料內容何者不是由後續作業所回饋的訊息？',
         options: ['需求日期', '鎖定碼', '採購單號', '結案碼'],
         correctIndex: 0,
@@ -2338,6 +2572,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '235',
+        category: '流程',
         question:
           '下列請採購程序何者正確？\na. 請購單\nb. 請購資料維護\nc. 請購資料更新',
         options: ['bac', 'cab', 'abc', 'bca'],
@@ -2346,6 +2581,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '236',
+        category: '單據與作業',
         question: '有關請購資料指定結案，以下敘述何者正確？',
         options: [
           '請購資料沒有指定結案功能',
@@ -2358,6 +2594,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '237',
+        category: '單據與作業',
         question:
           '需求單位請購五項料件，採購人員目前只欲採購其中兩項，下列作法何者比較恰當？',
         options: [
@@ -2371,6 +2608,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '238',
+        category: '單據與作業',
         question:
           '採購單產生的方式有哪些？\na. 手動新增\nb. 訂單轉採購單複製\nc. 請購資料更新\nd. 進貨單產生採購單',
         options: ['ad', 'abc', 'abcd', 'abd'],
@@ -2379,6 +2617,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '239',
+        category: '單據與作業',
         question:
           '採購單若是由「訂單轉採購單複製作業」產生而來，單身的參考單號會顯示何者？',
         options: ['請購單號', '進貨單號', '製令號碼', '訂單號碼'],
@@ -2387,6 +2626,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '240',
+        category: '單據與作業',
         question:
           '原本向廠商採購隨身碟 100PCS，預計 3/15 進貨，已發出採購單，後來向廠商更改預計交貨日期，之後又再更改採購數量，如果公司要能查看得到每一次變更的記錄，請問下列何種方式較佳？',
         options: [
@@ -2400,6 +2640,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '241',
+        category: '單據與作業',
         question: '有關採購的變更，下列敘述何者錯誤？',
         options: [
           '採購變更作業會記錄版次，及每一版變更的內容',
@@ -2412,6 +2653,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '242',
+        category: '單據與作業',
         question: '進貨單上的逾期碼是因為何種因素，系統會自行顯示「V」？',
         options: [
           '未全數交貨，造成延遲',
@@ -2424,6 +2666,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '243',
+        category: '單據與作業',
         question:
           '進貨之貨品經過驗收後，若全數驗收通過，則檢驗狀態顯示下列何者？',
         options: ['待驗', '合格', '不良', '正常抽檢'],
@@ -2432,6 +2675,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '244',
+        category: '單據與作業',
         question:
           '進貨之貨品經過驗收後，若有驗收不合格、驗退者，則檢驗狀態顯示下列何者？',
         options: ['待驗', '合格', '不良', '加嚴抽檢'],
@@ -2440,6 +2684,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '245',
+        category: '快捷鍵與按鈕',
         question:
           '採購系統退貨單單身品號欄位的輸入，若想運用功能鍵來輔助查詢先前有哪幾筆進貨資料，可利用何者功能鍵？',
         options: ['F2', 'F3', 'F4', 'F5'],
@@ -2448,6 +2693,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '246',
+        category: '單據與作業',
         question:
           '有關採購系統退貨單上類型之「退貨」與「折讓」，下列敘述何者不正確？',
         options: [
@@ -2461,6 +2707,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '247',
+        category: '報表',
         question:
           '若想檢視下個星期一到星期五有哪些預計進貨，跑哪一支報表是最適合的？',
         options: [
@@ -2474,6 +2721,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '248',
+        category: '操作介面',
         question:
           '如果我們要查詢單據單身某一筆品項的資料，會使用哪種查詢方式？',
         options: [
@@ -2487,6 +2735,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '249',
+        category: '基本資料',
         question: '要建立進銷貨時的交易幣別，應該先設計哪一支基本資料？',
         options: [
           '進銷存參數',
@@ -2499,6 +2748,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '250',
+        category: '系統架構',
         question: '下列哪種作業不會出現在派班中心？',
         options: ['統計報表', '批次作業', '單據建立作業', '文字檔報表'],
         correctIndex: 2,
@@ -2506,6 +2756,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '251',
+        category: '單據與作業',
         question: '下列哪種單據確認後會讓庫存總數不增不減？',
         options: ['銷貨單', '進貨單', '領料單', '借入單'],
         correctIndex: 3,
@@ -2513,6 +2764,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '252',
+        category: '單據與作業',
         question: '下列哪種單據確認會讓庫存增加？',
         options: ['銷貨單', '領料單', '銷退單', '退貨單'],
         correctIndex: 2,
@@ -2520,6 +2772,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '253',
+        category: '基本資料',
         question: '關於品號屬性描述下列何者有誤？',
         options: [
           'Y 件主要作用是簡化產品結構',
@@ -2532,6 +2785,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '254',
+        category: '單據與作業',
         question: '若研發人員從倉庫領用料件，輸入單據時何者有誤？',
         options: [
           '用「庫存異動單」建立此次的領用',
@@ -2544,6 +2798,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '255',
+        category: '單據與作業',
         question: '關於庫存轉撥單敘述下列何者有誤？',
         options: [
           '可以跨廠轉撥',
@@ -2556,6 +2811,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '256',
+        category: '單據與作業',
         question: '有關盤點程序，下列何者會調整庫存數量？',
         options: [
           '抽盤品號產生',
@@ -2568,6 +2824,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '257',
+        category: '單據與作業',
         question: '公司採周期盤點（如：每季盤點），可以使用哪種篩選方式？',
         options: ['庫別', '廠別', '批號', '循環盤點碼'],
         correctIndex: 3,
@@ -2575,6 +2832,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '258',
+        category: '單據與作業',
         question: '實盤資料補入作業何者正確？',
         options: [
           '確認後就會調整庫存量',
@@ -2587,6 +2845,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '259',
+        category: '單據與作業',
         question: '用來產生盤點調整單據的作業為何？',
         options: [
           '盤點資料更新',
@@ -2599,6 +2858,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '260',
+        category: '單據與作業',
         question: '對於盤盈虧描述何者正確？',
         options: [
           '盤盈是盤點數量小於帳面數量',
@@ -2611,6 +2871,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '261',
+        category: '報表',
         question: '查詢某一個特定時點的品號庫存數量及庫存金額可以用哪種報表？',
         options: ['庫存明細帳', '庫存明細表', '進耗存統計表', '庫存異動統計表'],
         correctIndex: 1,
@@ -2618,6 +2879,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '262',
+        category: '流程',
         question: '下列何者是訂單變更單的作業目的？',
         options: [
           '記錄歷史變更紀錄',
@@ -2630,6 +2892,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '263',
+        category: '單據與作業',
         question: '關於訂單變更單下列敘述錯誤？',
         options: [
           '可以執行訂單指定結案動作',
@@ -2642,6 +2905,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '264',
+        category: '基本資料',
         question: '客戶信用額度管制不包括下列哪一項？',
         options: ['報價金額', '訂單金額', '銷貨金額', '應收帳款金額'],
         correctIndex: 0,
@@ -2649,6 +2913,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '265',
+        category: '單據與作業',
         question: '對於報價單建立下列何者有誤？',
         options: [
           '輸入客戶代號會依設定自動帶出交易幣別',
@@ -2661,6 +2926,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '266',
+        category: '單據與作業',
         question:
           '公司依照規定出貨給客戶，在系統中要輸入那個作業記載出貨內容？',
         options: ['客戶訂單', '報價單', '銷貨單', '銷退單'],
@@ -2669,6 +2935,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '267',
+        category: '報表',
         question: '下列何者不是系統提供的預計出貨報表？',
         options: [
           '訂單預計出貨明細表',
@@ -2681,6 +2948,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '268',
+        category: '單據與作業',
         question: '進貨驗收作業的檢驗狀態，不包含下列何者？',
         options: ['合格', '不良', '特採', '驗退'],
         correctIndex: 3,
@@ -2688,6 +2956,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '269',
+        category: '快捷鍵與按鈕',
         question: '輸入退貨單時，欲選取先前的進貨資料，是使用下列哪個功能鍵？',
         options: ['F2', 'F4', 'F6', 'F8'],
         correctIndex: 1,
@@ -2695,6 +2964,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '270',
+        category: '單據與作業',
         question: '下列何種單據會增加應付帳款？',
         options: ['採購單', '進貨單', '銷貨單', '退貨單'],
         correctIndex: 1,
@@ -2702,6 +2972,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '271',
+        category: '單據與作業',
         question: '下列對應付帳款影響之敘述，何者正確？',
         options: [
           '退貨單不影響應付帳款增減',
@@ -2714,6 +2985,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '272',
+        category: '報表',
         question: '欲查詢尚未結案的採購單，可利用下列哪支報表？',
         options: [
           '廠商預計進貨表',
@@ -2726,6 +2998,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '273',
+        category: '流程',
         question:
           '採購人員針對請購人員提出之請購需求所進行的採購審核程序，下列何者正確？\na. 採購單\nb. 請購資料更新\nc. 請購資料維護\nd. 請購單',
         options: ['abcd', 'cbda', 'dcba', 'dbca'],
@@ -2734,6 +3007,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '274',
+        category: '單據與作業',
         question:
           '舉例：甲公司 331-9405001 採購單所採購的原料 A 變更過 3 次，請問可在下列何處查看「所有歷史變更」內容？',
         options: [
@@ -2747,6 +3021,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '275',
+        category: '單據與作業',
         question: '進貨單進貨品項尚未進行驗收動作前的狀態是下列何者？',
         options: ['免檢', '合格', '品管中', '待驗'],
         correctIndex: 3,
@@ -2754,6 +3029,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '276',
+        category: '單據與作業',
         question: '待驗狀態的進貨單，以下何者正確？',
         options: ['不能確認', '不能修改', '不能列印', '不能作廢'],
         correctIndex: 0,
@@ -2761,6 +3037,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '277',
+        category: '單據與作業',
         question: '退貨單（單身）品項退貨的類型，下列何種正確？',
         options: ['不良', '折讓', '溢交', '超交'],
         correctIndex: 1,
@@ -2768,6 +3045,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '278',
+        category: '報表',
         question:
           '資材小李想要檢視品項 A 下星期一至星期五有哪幾筆會進貨，請問小李利用哪支報表來查閱較佳？',
         options: [
@@ -2781,6 +3059,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '279',
+        category: '單據與作業',
         question:
           '銷貨單建立作業複製前置單據之複製來源，不包含以下那一個單據？',
         options: ['訂單', '報價單', '合約訂單', '借出單'],
@@ -2789,6 +3068,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '280',
+        category: '報表',
         question:
           '客戶 ABC 分析表選擇排名依據有哪些？\na. 銷貨金額\nb. 銷退金額\nc. 折讓金額\nd. 銷貨淨額\ne. 銷貨毛利\nf. 毛利率',
         options: ['abc', 'abcd', 'abcde', 'abcdef'],
@@ -2797,6 +3077,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '281',
+        category: '報表',
         question:
           '廠商 ABC 分析表會依同類型廠商的哪些項目進行排名？\na. 進貨金額\nb. 交貨時間\nc. 品質狀況',
         options: ['abc', 'ab', 'bc', 'ac'],
@@ -2805,6 +3086,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '282',
+        category: '報表',
         question:
           '廠商進貨統計表可分析廠商的哪些項目？\na. 交貨評等\nb. 交貨時間\nc. 品質評等\nd. ABC 等級\ne. 不良率\nf. 進貨淨額',
         options: ['abc', 'acd', 'acdef', 'cdef'],
@@ -2813,6 +3095,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '283',
+        category: '報表',
         question: '有關庫存管理相關統計表，下列何者有誤？',
         options: [
           '庫存明細表可做為庫存品項數量或金額異常檢核表',
@@ -2825,6 +3108,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '284',
+        category: '快捷鍵與按鈕',
         question: '在變更資料後可以按下哪一個按鈕查看歷史變更資料？',
         options: ['', '', '', ''],
         optionImages: [
@@ -2838,6 +3122,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '285',
+        category: '快捷鍵與按鈕',
         question: '輸入完畢的資料選擇哪個圖案存檔？',
         options: ['', '', '', ''],
         optionImages: [
@@ -2851,6 +3136,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '286',
+        category: '快捷鍵與按鈕',
         question: '選擇哪個圖案可以出現「核」字？',
         options: ['', '', '', ''],
         optionImages: [
@@ -2864,6 +3150,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '287',
+        category: '快捷鍵與按鈕',
         question:
           '開啟「採購變更單建立作業」，按工具列上哪個圖可以新增一筆資料？',
         options: ['', '', '', ''],
@@ -2878,6 +3165,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '288',
+        category: '快捷鍵與按鈕',
         question: '選擇哪個圖案可以查詢變更資料？',
         options: ['', '', '', ''],
         optionImages: [
@@ -2891,6 +3179,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '289',
+        category: '單據與作業',
         question:
           '下圖是請購單資料維護作業，何者是採購人員可以修改功能進行維護？',
         options: ['畫面左半部', '畫面右半部', '兩者皆可修改', '兩者皆不可修改'],
@@ -2900,6 +3189,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '290',
+        category: '基本資料',
         question:
           '品號屬性：是用來定義製造件或託工件及一般採購件的屬性。以下何者說明不正確？',
         options: [
@@ -2914,6 +3204,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '291',
+        category: '基本資料',
         question:
           '檢驗方式：設定此品號是否需要經過品檢及品檢的等級。有以下那些方式？',
         options: ['免檢', '抽檢', '全檢', '以上皆是'],
@@ -2923,6 +3214,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '292',
+        category: '快捷鍵與按鈕',
         question:
           '若客戶的出貨運送地址有兩個以上的常用地址，請問除了在「送貨地址」按快速鍵 F3 還可以在工具列上按那一個按鈕？',
         options: ['鈕', '鈕', '鈕', '鈕'],
@@ -2937,6 +3229,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '293',
+        category: '基本資料',
         question:
           '取價順序用於指定報價單及無前置單據之訂單/銷貨單/銷退單之預設單價的擷取順序，請問是在那一隻作業設定？',
         options: [
@@ -2951,6 +3244,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '294',
+        category: '計算',
         question:
           '若企業給某客戶甲信用額度為 100 萬，可超出率：10%，其信用額度情況如下：請問客戶甲目前可以使用的信用額度為多少？',
         options: ['14', '24', '30', '0'],
@@ -2960,6 +3254,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '295',
+        category: '計算',
         question:
           '續上題，客戶甲在今天要求再訂購商品 50 萬，請問依據下列的信用額度查核設定，系統如何因應？',
         options: [
@@ -2974,6 +3269,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '296',
+        category: '單據與作業',
         question:
           '單別為 C210 的報價單，其單據性質編碼方式如下圖，請問若是在 2012/5/23 打一張報價單，其報價單號將呈現？',
         options: [
@@ -2988,6 +3284,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '297',
+        category: '快捷鍵與按鈕',
         question:
           '若想使用品號變更建立作業，變更原有品號的單身庫別資料，如：庫別、安全存量及補貨單...等。可以使用那一個功能鈕？',
         options: ['鈕', '鈕', '鈕', '鈕'],
@@ -3003,6 +3300,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '298',
+        category: '快捷鍵與按鈕',
         question: '如圖，請問此功能的用意在於？',
         options: [
           '客戶訂單複製上一流程的合約訂單或報價單',
@@ -3016,6 +3314,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '299',
+        category: '快捷鍵與按鈕',
         question:
           '請購資料維護作業目的在於檢視及維護請購的內容。請問功能鈕上的這個圖示表示？',
         options: [
@@ -3030,6 +3329,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '300',
+        category: '基本資料',
         question:
           '在「訂單轉請購單複製作業」時，需求日計算方式依「前置天數推算」，其中的前置天數該在下列哪一個基本資料設定？',
         options: [
@@ -3044,6 +3344,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '301',
+        category: '單據與作業',
         question:
           '合約訂單建立作業單身，其中「已受訂量」、「已訂金額」及「結案碼」欄位是由下列哪一種單據累計更新回寫？',
         options: ['銷退單', '銷貨單', '客戶訂單', '報價單'],
@@ -3053,6 +3354,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '302',
+        category: '快捷鍵與按鈕',
         question:
           '某些單據在單身「品號」輸入時，有功能鍵 F3「整套組件展開」可依產品結構表（BOM）下展用料和數量，以提升資料輸入的效率，請問有那些單據有此功能鍵？',
         options: ['庫存異動單據', '轉撥單', '借出/入單', '以上皆可'],
@@ -3062,6 +3364,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '303',
+        category: '單據與作業',
         question: '借出/入單作業，以下描述何者為非？',
         options: [
           '「預計歸還日」：註明預計將借出品還回之日期，作為日後跟摧之依據。',
@@ -3075,6 +3378,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '304',
+        category: '快捷鍵與按鈕',
         question:
           'A 盤點資料建立作業，確認盤點數量資料無誤後，按那一個功能鈕，（單頭會顯示「核」字表示資料輸入完成，同時）會在單身顯示出「帳面數量」？',
         options: ['鈕', '鈕', '鈕', '鈕'],
@@ -3089,6 +3393,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '305',
+        category: '報表',
         question:
           '在執行「廠商交貨/品質評等作業」後，以下哪一作業無法表示出評等結果？',
         options: [
@@ -3103,6 +3408,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '306',
+        category: '概念',
         question: 'ERP 系統發展的演進歷程有五個階段，以下何者不是？',
         options: ['MRP', 'ERPII', 'RTE', 'MIC'],
         correctIndex: 3,
@@ -3110,6 +3416,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '307',
+        category: '概念',
         question: '企業無法落實的執行 MRP 生產計劃，哪個原因是錯的？',
         options: [
           '用量結構（BON）不及時或不正確',
@@ -3122,6 +3429,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '308',
+        category: '概念',
         question:
           '企業資源規劃系統是一個線上交易處理系統，哪像不是 ERP 的特性？',
         options: ['即時性', '整合性', '資訊封閉', '流程合理化'],
@@ -3130,6 +3438,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '309',
+        category: '概念',
         question:
           '美國營運管理協會 APICS 對 ERP 下了明確定義，他跟傳統 MRPII 有哪些不同點，何者不是？',
         options: ['點對點架構', '關聯式資料庫', '第四代語言', '主從架構'],
@@ -3138,6 +3447,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '310',
+        category: '概念',
         question: 'ERPII 擴大企業資源的規劃與應用的範圍，範圍不包括哪一項？',
         options: ['SCM', 'CRM', 'CAD', 'PDA'],
         correctIndex: 3,
@@ -3145,6 +3455,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '311',
+        category: '概念',
         question:
           'BSC 平衡計分卡式一種引導企業的策略重點及方向，四個構面中哪一個不正確？',
         options: ['經驗累積', '財務', '顧客', '內部流程'],
@@ -3153,6 +3464,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '312',
+        category: '概念',
         question: '資料倉儲是一個非常大的資料庫，應該具有什麼樣的資料？',
         options: ['整合性', '詳細和彙總性的資料', '以上皆是', '以上皆非'],
         correctIndex: 2,
@@ -3160,6 +3472,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '313',
+        category: '概念',
         question: 'ERPII-2000 中，包含哪些項目？',
         options: ['KM', 'EC', 'MES', '以上皆是'],
         correctIndex: 3,
@@ -3167,6 +3480,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '314',
+        category: '概念',
         question: 'MRP 物料需求計畫，是以什麼為基本要件，哪個錯誤？',
         options: [
           '生產產品的用料清單',
@@ -3179,6 +3493,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '315',
+        category: '概念',
         question: 'MRP 的理論架構有兩個非常重要的關鍵，何者是正確的？',
         options: ['前置時間', 'BON', '以上皆是', '以上皆非'],
         correctIndex: 0,
@@ -3186,6 +3501,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '316',
+        category: '概念',
         question:
           'ERP 共分成五個階段，請依照順序排列：\na. ERP\nb. MRPII\nc. ERPII\nd. MRP\ne. RTE',
         options: ['dabce', 'dbace', 'caebd', 'cbdae'],
@@ -3194,6 +3510,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '317',
+        category: '概念',
         question: '何謂 RTE，何者正確？',
         options: [
           'Real Time Enterprise',
@@ -3206,6 +3523,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '318',
+        category: '概念',
         question: '下列何者不是 Extended ERP 裡所包含的系統？',
         options: ['SCM', 'KM', 'EC', 'CDD'],
         correctIndex: 3,
@@ -3213,6 +3531,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '319',
+        category: '概念',
         question: '下列關於第一階段的敘述何者錯誤？',
         options: [
           '以製造生產為基礎本高、產品複雜、大量生產',
@@ -3225,6 +3544,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '320',
+        category: '概念',
         question: '何謂 BOM，何者正確？',
         options: [
           'Bill of Material',
@@ -3237,6 +3557,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '321',
+        category: '概念',
         question: '何謂 ERP，何者正確？',
         options: [
           'Enterprise Resource Planning',
@@ -3249,6 +3570,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '322',
+        category: '概念',
         question: '第一階段企業以什麼為基礎？',
         options: ['製造生產', '產品簡單', '大量生產', '成本低廉'],
         correctIndex: 0,
@@ -3256,6 +3578,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '323',
+        category: '概念',
         question: 'MRPII 是在哪一個年代所發展的？',
         options: ['1970', '2000', '1990', '1980'],
         correctIndex: 3,
@@ -3263,6 +3586,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '324',
+        category: '概念',
         question: '下列何者正確？',
         options: ['MRP-1980', 'MRPII-1990', 'ERPII-2000', 'ERP-1995'],
         correctIndex: 2,
@@ -3270,6 +3594,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '325',
+        category: '概念',
         question:
           '九大循環包含以下哪些？\na. 銷售收款循環\nb. 採購付款循環\nc. 投資循環\nd. 生產循環\ne. 薪工循環\nf. 固定資產循環',
         options: ['abdf', 'acdef', 'adef', 'abcdef'],
@@ -3278,6 +3603,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '326',
+        category: '概念',
         question:
           'ERP 系統常見的控制模式的七種類型之一的授權控制，哪項是不包含在授權控制裡面的？',
         options: ['新增', '修改', '輸入', '輸出'],
@@ -3286,6 +3612,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '327',
+        category: '系統架構',
         question:
           'ERP 與 MES 系統整合架構圖中，MES 系統的工單下線與 ERP 系統的那兩項相連結？\na. 訂單\nb. 製令工單\nc. 生產入庫單\nd. 領料單',
         options: ['bc', 'ac', 'cd', 'ab'],
@@ -3294,6 +3621,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '328',
+        category: '概念',
         question:
           'ERP 系統常見的控制模式，事前有效杜絕風險或控制風險發生的途徑是七種類型裡的其中那一種？',
         options: ['程序管制', '參數設定', '資料控管', '事後差異分析'],
@@ -3302,6 +3630,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '329',
+        category: '概念',
         question:
           'ERP 系統常見的控制模式的七種類型之一的事後差異分析，哪項是不包含在事後差異分析裡面的？',
         options: ['統計報表', '異常檢視報表', '財務報表', '趨勢分析'],
@@ -3310,6 +3639,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '330',
+        category: '概念',
         question:
           '在上市上櫃企業中所提到的「九大交易循環」，這九大循環以下何者為非？',
         options: ['銷售收款循環', '研發循環', '部門循環', '電子資料處理循環'],
@@ -3318,6 +3648,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '331',
+        category: '概念',
         question:
           '在設計或規劃管理制度時，會將依些重要關鍵因子放入制度中，這些因子能有效降低企業營運風險，這就是我們泛稱的',
         options: ['內部控制制度', '外部控制制度', '資訊控制制度', '表單控制'],
@@ -3326,6 +3657,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '332',
+        category: '概念',
         question: '以下何者不是 ERP 系統常見的控制模式？',
         options: ['授權控制', '程序管制', '参數設定', '以上皆是'],
         correctIndex: 3,
@@ -3333,6 +3665,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '333',
+        category: '概念',
         question: '事前有效杜絕風險或控制風險發生的途徑是哪一種控制模式？',
         options: ['授權控制', '程序管制', '参數設定', '資料控管'],
         correctIndex: 2,
@@ -3340,6 +3673,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '334',
+        category: '帳號與權限',
         question:
           '「供應商資料建立作業」是登錄供應商基本資料的地方，當資訊化後，美一個作業的新增、修改權限，該由誰來管理？',
         options: ['倉儲人員', '採購人員', '業務人員', '銷售人員'],
@@ -3348,6 +3682,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '335',
+        category: '概念',
         question: '關於参數設定何者為非？',
         options: [
           '参數設訂作業是資訊廠商為了更有彈性的設計 ERP 系統',
@@ -3360,6 +3695,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '336',
+        category: '流程',
         question:
           '企業在進行收料時，確保收料貨品時間、品項、數量都是正確的，通常會要求供應商在送貨單上標示原始的',
         options: ['採購單號', '單據名稱', '簽核代號', '單據性別'],
@@ -3368,6 +3704,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '337',
+        category: '單據與作業',
         question:
           '在 ERP 導入後，我們可以在哪裡輸入採購單的編號，這樣可以輕易找到採購的商品資料',
         options: [
@@ -3381,6 +3718,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '338',
+        category: '操作介面',
         question:
           '為了防止「品號基本資料」的「庫存數量」及「庫存金額」被誤改，該欄位只是 DISPLAY ONLY，表示',
         options: [
@@ -3394,6 +3732,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '339',
+        category: '概念',
         question:
           '如果倉庫在到貨點收時，電腦就能提供訊息告訴收料者，這筆貨品屬於缺料中的品號，則有助倉庫人員儘速處理該貨品的收料及驗收，是以下哪個模式？',
         options: [
@@ -3407,6 +3746,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '340',
+        category: '概念',
         question: '企業營運五大職能的 e 化思維方向，何者為非？',
         options: ['研發', '人力資源', '部門循環', '行銷'],
         correctIndex: 2,
@@ -3414,6 +3754,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '341',
+        category: '概念',
         question: '以下哪一點是 ERP 系統常用的？',
         options: [
           '應付帳款不會重複處理，避免重複付款',
@@ -3426,6 +3767,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '342',
+        category: '流程',
         question: '從銷售收款循環的架構圖看企業營運的複雜度，哪一項是錯誤的？',
         options: ['銷售預測與計畫', '採購人員', '業務人員管理', '售後服務'],
         correctIndex: 1,
@@ -3433,6 +3775,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '343',
+        category: '流程',
         question: '關於銷售收款循環中的應收帳款，何者為非？',
         options: [
           '帳款處理程序',
@@ -3445,6 +3788,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '344',
+        category: '概念',
         question: '在廠商/生產線資料與管理的方面，是屬於五大職能的哪一個？',
         options: ['生產/採購/資材', '人力資源', '研發', '行銷'],
         correctIndex: 0,
@@ -3452,6 +3796,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '345',
+        category: '流程',
         question: '銷售收款循環的相關程序，哪一個不包含在內？',
         options: ['客戶資格審查', '程序管制', '訂單處理', '差異分析'],
         correctIndex: 1,
@@ -3459,6 +3804,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '346',
+        category: '概念',
         question: 'workflow 模組敘述，以下何者錯誤？',
         options: [
           '物料需求系統屬於第三階段',
@@ -3471,6 +3817,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '347',
+        category: '概念',
         question:
           '請按照 workflow 模組順序排列：\na. 基礎模組\nb. 整合性模組\nc. 管理決策分析系統',
         options: ['cba', 'acb', 'abc', 'bac'],
@@ -3479,6 +3826,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '348',
+        category: '概念',
         question: 'ERP 模組與企業功能組織功能，下列何者屬於研發？',
         options: ['BOM', '出口作業', '製令/託外', '資料傳輸'],
         correctIndex: 0,
@@ -3486,6 +3834,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '349',
+        category: '概念',
         question: 'ERP 模組與企業功能組織功能，何者不屬於資材/採購？',
         options: ['庫存系統', '採購系統', '保稅系統', 'MRP 系統'],
         correctIndex: 3,
@@ -3493,6 +3842,7 @@ const rawSubjects: Subjects = {
       {
         type: 'true_false',
         id: '350',
+        category: '流程',
         question:
           '一般企業報價單是給客戶看的內容包含商品品項、規格、單價、交運方式、交運日期....這些資訊都跟訂單受訂出貨有關，有些不適合直接當成內部資訊來傳遞，故業務單位就會把對外的報價單轉換成內部的「客戶訂單」。',
         correctAnswer: true,
@@ -3500,12 +3850,14 @@ const rawSubjects: Subjects = {
       {
         type: 'true_false',
         id: '351',
+        category: '概念',
         question: '企業營運程序有人力資源、研發、行銷、財務、生產/採購/資材。',
         correctAnswer: true,
       },
       {
         type: 'single_choice',
         id: '352',
+        category: '概念',
         question: '各部門所負責的資料以下何者錯誤？',
         options: [
           '資材人員負責庫存、商品資料',
@@ -3518,6 +3870,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '353',
+        category: '概念',
         question:
           'workflow 模組之敘述，以下何者錯誤？\na. 第一階段從第 1 到第 20 模組\nb. 第二階段第 21 和第 22 模組\nc. 人事薪資管理系統屬於基礎模組',
         options: ['bc', 'ab', 'a', 'b'],
@@ -3526,6 +3879,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '354',
+        category: '概念',
         question:
           '以下中英文對照，何者錯誤？\na. 產品結構管理系統 BOM（bill of material management system）\nb. 物料需求計劃系統 MRP（Material Requirements Planning System）\nc. 產品序號管理系統 PSM（Product Serial Number Management System）\nd. 存貨決策支援系統 EII（Inventory Executive Information system）\ne. 訂單管理系統 COP（Customer Order Processing）\nf. 製程管理系統 SFC（Shop Floor Control Management System）',
         options: ['a', 'af', 'bc', '無錯誤'],
@@ -3534,6 +3888,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '355',
+        category: '概念',
         question:
           '何者是管理決策分析系統之子系統？\na. BOM\nb. MRP\nc. PSM\nd. EII\ne. COP\nf. SFC',
         options: ['cdf', 'af', '全', '無'],
@@ -3542,6 +3897,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '356',
+        category: '報表',
         question: '訂單逾期未出貨明細表：可協助降低客戶？',
         options: ['付款率', '遲交率', '訂貨率', '驗貨率'],
         correctIndex: 1,
@@ -3549,6 +3905,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '357',
+        category: '導入與效益',
         question: '下列何者不是營業管理的衡量指標？',
         options: [
           '應收帳款天數',
@@ -3561,6 +3918,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '358',
+        category: '導入與效益',
         question: '下列何者是財務衡量指標？',
         options: ['品質成本', '資金週轉率', '無效工時比率', '異常品質成本'],
         correctIndex: 1,
@@ -3568,6 +3926,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '359',
+        category: '報表',
         question: '可降低採購成本或品質成本的報表是？',
         options: [
           '廠商進貨異常表',
@@ -3580,6 +3939,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '360',
+        category: '概念',
         question: '物料需求計劃糸統和成本計算管理糸統是第幾階段才有？',
         options: ['第一階段', '第二階段', '第三階段', '第四階段'],
         correctIndex: 1,
@@ -3587,6 +3947,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '361',
+        category: '報表',
         question: '可協助有效的客戶價值管理的是何者分析？',
         options: [
           '產品 ABC 分析',
@@ -3599,6 +3960,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '362',
+        category: '概念',
         question: '這些模組企業在導入時會分階段來導入請問第二階段為？',
         options: ['基礎模組', '整合性模組', '管理決策分析糸統', '以上皆非'],
         correctIndex: 1,
@@ -3606,6 +3968,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '363',
+        category: '報表',
         question: '廠商進貨異常表可降低？',
         options: ['品質成本', '儲存成本', '存貨成本', '採購成本'],
         correctIndex: 2,
@@ -3613,6 +3976,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '364',
+        category: '概念',
         question: '目前最熱門的研發管理系統為何？',
         options: ['EDI', 'PDA', 'PDM', 'BPR'],
         correctIndex: 2,
@@ -3620,6 +3984,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '365',
+        category: '導入與效益',
         question: '下列企業導入 ERP 應有的正確觀念，何者是對的？',
         options: [
           '採購前置時間不穩定',
@@ -3632,6 +3997,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '366',
+        category: '概念',
         question: '何謂 PDM，以下何者正確？',
         options: [
           'Produce Data Management',
@@ -3644,6 +4010,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '367',
+        category: '概念',
         question: '利用 IT 技術快速處理大量資料的功能，下列何者是錯的？',
         options: [
           '透過 ERP 系統來處理大量的採購單及生產製令',
@@ -3656,6 +4023,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '368',
+        category: '概念',
         question:
           '利用 e 化來改善作業流程，中心廠商與協力廠商的採購單透過什麼來加速訂單處理時效？',
         options: ['PDA', 'EDI', 'mail', 'EIS'],
@@ -3664,6 +4032,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '369',
+        category: '導入與效益',
         question: 'ERP 導入效益的衡量指標中 e 化的深度有那些？',
         options: ['應用 MRP 系統', 'MPS 系統', 'SCM', '以上皆是'],
         correctIndex: 3,
@@ -3671,6 +4040,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '370',
+        category: '導入與效益',
         question:
           '透過資訊的整合提供各種管理及查核報表中，來協助主管管理的報表有那些？',
         options: [
@@ -3684,6 +4054,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '371',
+        category: '導入與效益',
         question: 'ERP 導入方法論-五大階段，何者為非？',
         options: [
           '導入階段',
@@ -3696,6 +4067,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '372',
+        category: '導入與效益',
         question:
           '導入 ERP 系統失敗的原因：\na. 電腦化時程失控\nb. 部門溝通不良\nc. 作業流程設計不良\nd. 資訊人力及能力的不足',
         options: ['abc', 'abd', 'bcd', '以上皆是'],
@@ -3704,6 +4076,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '373',
+        category: '導入與效益',
         question:
           'ERP 的效益顯現，可分成：\na. 資料分享\nb. 程序及風險控管\nc. 即時有效經營分析\nd. 經營效率提升',
         options: ['abc', 'abd', 'bcd', '以上皆是'],
@@ -3712,6 +4085,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '374',
+        category: '導入與效益',
         question: '專案計劃階段有兩個重點，下列何者不是？',
         options: [
           '專案進度擬定',
@@ -3724,6 +4098,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '375',
+        category: '基本資料',
         question:
           '資料的電腦編號是為了：\na. 識別\nb. 防止資料的重複\nc. 提升資料在登錄時效',
         options: ['ab', 'ac', 'bc', '以上皆是'],
@@ -3732,6 +4107,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '376',
+        category: '基本資料',
         question: '在基礎資料規劃中，有二項非常重要，下列何者不是？',
         options: ['編號原則', '基本資料蒐集', 'BOM 分階原則', '以上皆是'],
         correctIndex: 1,
@@ -3739,6 +4115,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '377',
+        category: '基本資料',
         question: '簡單的編號原則，下列何者不是？',
         options: [
           '編號原則唯一性',
@@ -3751,6 +4128,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '378',
+        category: '導入與效益',
         question: '在建立 ERP 系統前，需要？',
         options: ['有計畫的分析', '規劃資料', '以上皆是', '以上皆非'],
         correctIndex: 2,
@@ -3758,6 +4136,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '379',
+        category: '基本資料',
         question:
           '下列哪個編號原則是為了節省閱讀、增加資料處理效率、降低出錯機率？',
         options: ['編號長度適中', '編號唯一性', '編號防錯功能', '編號擴充性'],
@@ -3766,6 +4145,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '380',
+        category: '導入與效益',
         question: 'ERP 的效益顯現可以簡單分成四類，下列敘述何者錯誤？',
         options: [
           '即時有效的經營分析',
@@ -3778,6 +4158,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '381',
+        category: '導入與效益',
         question:
           'ERP 導入的時序將專案階段切割成五大階段，請將下列選項依順排列？\na. 作業流程擬定階段\nb. 效益評估及結案階段\nc. 教育訓練階段\nd. 正式上線階段\ne. 專案計畫階段',
         options: ['eacdb', 'ecadb', 'aedcb', 'ceadb'],
@@ -3786,6 +4167,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '382',
+        category: '基本資料',
         question: '下列編號原則何者錯誤？',
         options: [
           '盡量避免採用有意義編號',
@@ -3798,6 +4180,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '383',
+        category: '基本資料',
         question:
           '在編號原則中只要編號長度超過幾碼就應該考慮在編號後加上檢查號碼？',
         options: ['4', '6', '8', '10'],
@@ -3806,6 +4189,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '384',
+        category: '導入與效益',
         question: '下列 ERP 導入失敗的原因何者正確？',
         options: [
           '經營者或高階主管的決心及支持度不佳',
@@ -3818,6 +4202,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '385',
+        category: '導入與效益',
         question:
           'ERP 專案五大階段中的專案計畫階段進度規劃表要很詳細的紀錄以下何者錯誤？',
         options: ['期末帳目資料', '作業流程', '基本資料蒐集', '期初開帳資料'],
@@ -3826,6 +4211,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '386',
+        category: '導入與效益',
         question:
           'ERP 專案五大階段中的教育訓練階段，基礎規劃資料中哪兩項最重要？\na. 物料編號\nb. 品號資料\nc. BOM 分階原則\nd. 客戶資料',
         options: ['bc', 'ad', 'ac', 'cd'],
@@ -3834,6 +4220,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '387',
+        category: '基本資料',
         question: 'ERP 系統資料為何需要編號？',
         options: [
           '是一種識別',
@@ -3846,6 +4233,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '388',
+        category: '導入與效益',
         question: '依過去導入 ERP 的經驗，第一階段大約要多少時間完成？',
         options: [
           '一年到一年半',
@@ -3858,6 +4246,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '389',
+        category: '導入與效益',
         question:
           '企業推動 ERP 通常會與 ERP 的系統廠商共同成立階段性任務組織，下列哪一個不是？',
         options: [
@@ -3871,6 +4260,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '390',
+        category: '基本資料',
         question: '有關 BOM 的分階原則，下列何者有錯？',
         options: [
           '有計畫庫存者或需要進行存貨者需段階',
@@ -3883,6 +4273,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '391',
+        category: '基本資料',
         question: 'BOM 分階小技巧不包含下列哪一項？',
         options: [
           '找生管單位',
@@ -3895,6 +4286,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '392',
+        category: '導入與效益',
         question: '有關企業 E 化執行小組的工作下列哪一個不是？',
         options: [
           '負責 ERP 系統與職能有關的資料收集',
@@ -3907,6 +4299,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '393',
+        category: '導入與效益',
         question: '有關 ERP 系統廠商專案負責人的工作下列哪一項不是？',
         options: [
           '負責 ERP 導入專案的規劃',
@@ -3919,6 +4312,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '394',
+        category: '導入與效益',
         question:
           'ERP 系統專案負責哪些工作？\na. 線上服務\nb. 教育訓練\nc. 系統工程\nd. 個案修改',
         options: ['abc', 'bc', 'bcd', 'abcd'],
@@ -3927,6 +4321,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '395',
+        category: '基本資料',
         question:
           'BOM 的階次從成品到採購件由上而下數數，從零開始。所以這是一個「＿＿階」的 BOM 結構？',
         options: ['4', '3', '2', '1'],
@@ -3935,6 +4330,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '396',
+        category: '基本資料',
         question:
           'BOM 分階規劃時除了要遵循基本的分階原則外，還有些小技巧可以協助，下列何者錯誤？',
         options: [
@@ -3948,6 +4344,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '397',
+        category: '導入與效益',
         question:
           '企業導入 ERP 系統的時程，會因為上線的模組不同而時間長短不一，一般約在半年到幾年間？',
         options: ['1', '2', '3', '4'],
@@ -3956,6 +4353,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '398',
+        category: '導入與效益',
         question: 'MIS 的組織定位，下列何者為非？',
         options: ['管理', '生管', '財務', '資訊'],
         correctIndex: 3,
@@ -3963,6 +4361,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '399',
+        category: '導入與效益',
         question: 'E 化規劃小組成員，不包括下列何者？',
         options: ['研發主管', '倉庫主管', '財務主管', '生管主管'],
         correctIndex: 1,
@@ -3970,6 +4369,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '400',
+        category: '導入與效益',
         question: 'E 化規劃小組組織的主要權責，下列何者錯誤？',
         options: [
           '為企業 ERP 導入上線成功而負責',
@@ -3982,6 +4382,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '401',
+        category: '導入與效益',
         question: 'ERP 系統專案負責，不包括何者？',
         options: ['線上服務', '教育訓練', '資訊管理', '系統工程'],
         correctIndex: 2,
@@ -3989,6 +4390,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '402',
+        category: '系統架構',
         question: 'Workflow ERP 3-Tier 系統架構，下例何者不是它的區分？',
         options: [
           '前端使用界面',
@@ -4001,6 +4403,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '403',
+        category: '系統架構',
         question:
           'Client 端程式集中儲存及放置，何者不是企業邏輯集中於 Middle Tier？',
         options: [
@@ -4014,6 +4417,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '404',
+        category: '系統架構',
         question: '何者為是 Client 端的定義？',
         options: [
           '可存放 ERP 運算程式的主機',
@@ -4026,6 +4430,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '405',
+        category: '系統架構',
         question: 'EPR 的系統環境架構中，有哪幾層架構？',
         options: [
           'Client',
@@ -4039,6 +4444,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '406',
+        category: '系統架構',
         question: 'PC 的工作站端不包括哪一項？',
         options: ['Tape Driver', 'CPU', 'RAM', 'HDD'],
         correctIndex: 0,
@@ -4046,6 +4452,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '407',
+        category: '系統架構',
         question: 'BDE 放在哪兩者之間？',
         options: [
           'Client 與 Application Server',
@@ -4058,6 +4465,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '408',
+        category: '系統架構',
         question: '下列何者不是 Client 的作業系統？',
         options: [
           'Microsoft Windows 98',
@@ -4070,6 +4478,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '409',
+        category: '系統架構',
         question: '下列為 Workflow ERP 使用 Terminal Services 優點？',
         options: [
           '可降低工作站要求配備',
@@ -4083,6 +4492,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '410',
+        category: '系統架構',
         question: '下列何者為多 Server 的架構？',
         options: ['單一主機', '3-tier', '遠端連線', '廣域網路'],
         correctIndex: 1,
@@ -4090,6 +4500,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '411',
+        category: '系統架構',
         question: '下列何者不是 Workflow ERP 使用 Terminal Services 的優點？',
         options: [
           '工作站不需要維護 Workflow ERP 程式',
@@ -4102,6 +4513,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '412',
+        category: '系統架構',
         question: '下列有關 Workflow ERP 系統架構敘述，何者錯誤？',
         options: [
           'Client 端是做資料儲存、搜尋和計算',
@@ -4114,6 +4526,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '413',
+        category: '系統架構',
         question: '下列不是必須使用 Terminal Services 的狀況？',
         options: [
           '工作站沒有硬碟',
@@ -4126,6 +4539,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '414',
+        category: '系統架構',
         question: 'Workflow ERP 3-Tier 系統架構在邏輯上是一個什麼的架構？',
         options: ['多層式架構', '主層式架構', '二層式架構', '三層式架構'],
         correctIndex: 3,
@@ -4133,6 +4547,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '415',
+        category: '系統架構',
         question:
           'ERP 系統環境架構為兩層或三層性架構的應用軟體，其三層性架構是多二層性架構什麼的應用軟體？',
         options: [
@@ -4146,6 +4561,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '416',
+        category: '系統架構',
         question:
           'Client 端的哪一個目錄，包含中英文訊息檔、架構圖、循環檔、多語言物件、主畫面 source 檔、LeaderWorkCenter 日誌記錄等等？',
         options: ['C_data', 'C_dsbin', 'S_data', 'S_modi'],
@@ -4154,6 +4570,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '417',
+        category: '系統架構',
         question:
           '非同步處理的架構中，如報表分頁欲傳送至哪個地方，以供查閱或列印？',
         options: ['Client 端', 'Server 端', '報表區', 'Report'],
@@ -4162,6 +4579,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '418',
+        category: '系統架構',
         question:
           '批次或確認作業如果有指定產生檔案，則依據「ConductorS.ini」的設定產生在指定目錄位置下為什麼檔案格式？',
         options: ['Html 檔', 'Word 檔', 'Excel 檔', 'Txt 檔'],
@@ -4170,6 +4588,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '419',
+        category: '系統架構',
         question: '工作站以幾層的架構向 Server 端取得報表結果？',
         options: ['第一層', '第二層', '第三層', '第四層'],
         correctIndex: 2,
@@ -4177,6 +4596,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '420',
+        category: '系統架構',
         question: '「災難復原計畫」不包含哪一項？',
         options: [
           '備援的主機',
@@ -4189,6 +4609,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '421',
+        category: '系統架構',
         question:
           '何者會定時的掃描是否有報表或批次必須執行，若該主機有未完成工作，則會開始產生運算報表及批次作業？',
         options: ['Client 端', '報表區', 'Socket', 'Dispatcher'],
@@ -4197,6 +4618,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '422',
+        category: '系統架構',
         question: '如企業走兩層架構，則會在 Client 端會有幾組以上的目錄？',
         options: ['一組', '兩組', '三組', '四組'],
         correctIndex: 1,
@@ -4204,6 +4626,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '423',
+        category: '系統架構',
         question: '在 Workflow 的目錄何者是存放程式的區塊？',
         options: ['_modi', '_pkg', '_dsbin', '_data'],
         correctIndex: 1,
@@ -4211,6 +4634,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '424',
+        category: '系統架構',
         question: '在 Workflow 的目錄何者是存放公用元件的區塊？',
         options: ['_modi', '_pkg', '_dsbin', '_data'],
         correctIndex: 2,
@@ -4218,6 +4642,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '425',
+        category: '系統架構',
         question: '在 Workflow 的目錄何者是存放個案區的區塊？',
         options: ['_modi', '_pkg', '_dsbin', '_data'],
         correctIndex: 0,
@@ -4225,6 +4650,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '426',
+        category: '系統架構',
         question: '對於 Client 端的目錄架構，以下敘述何者正確？',
         options: [
           'C_data 為 Client 端的公用元件區',
@@ -4237,6 +4663,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '427',
+        category: '系統架構',
         question: '對於 Server 端的目錄架構，以下敘述何者為非？',
         options: [
           'Conductor 有四個子目錄，分別是 S_data、S_dsbin、S_modi、S_pkg',
@@ -4249,6 +4676,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '428',
+        category: '帳號與權限',
         question: '對於 Workflow ERP 系統的使用者跟安全控管以下何者正確？',
         options: [
           'Super-User 的使用者代號為「SU」',
@@ -4261,6 +4689,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '429',
+        category: '系統架構',
         question: '災難復原計畫不包含以下何者？',
         options: [
           '備援的主機',
@@ -4273,6 +4702,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '430',
+        category: '系統架構',
         question:
           '產生報表或者執行批次作業時，由 Client 端將選項條件送訊息到哪裡提出需求？',
         options: [
@@ -4286,6 +4716,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '431',
+        category: '系統架構',
         question:
           '產生報表或者執行批次作業時，其需求會儲存於哪裡而回應一個工作代號？',
         options: [
@@ -4299,6 +4730,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '432',
+        category: '系統架構',
         question:
           '產生報表或者執行批次作業時，工作之後所產生的報表會將結果存放於何處？',
         options: ['Report', 'LeaderTemp', 'Report 與 LeaderTemp', 'Conductor'],
@@ -4307,6 +4739,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '433',
+        category: '系統架構',
         question: '對於報表批次工作台的敘述何者為非？',
         options: [
           '派班中心即使在工作中也能執行其他工作',
@@ -4319,6 +4752,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '434',
+        category: '帳號與權限',
         question: '對於登入 Workflow ERP 的相關敘述，以下何者正確？',
         options: [
           '帳號大小寫沒有差，例如 TOM 跟 tom 是一樣的',
@@ -4331,6 +4765,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '435',
+        category: '帳號與權限',
         question: '關於 Workflow ERP 的授權使用人數控管的敘述，以下何者正確',
         options: [
           'Workflow ERP 的授權採 Client 人數控管',
@@ -4343,6 +4778,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '436',
+        category: '快捷鍵與按鈕',
         question:
           'Workflow ERP 系統在操作中，可查詢作業程式代碼、版本和城市日期的按鈕為何？',
         options: ['Shift + Tab', 'Ctrl + Alt + V', 'Ctrl + D', 'Ctrl + End'],
@@ -4351,6 +4787,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '437',
+        category: '操作介面',
         question: '流程圖中對應之圖示啟動程式的按鈕顏色下列何者正確？',
         options: [
           '粉紅色→可操作',
@@ -4363,6 +4800,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '438',
+        category: '操作介面',
         question:
           '欄位是必要欄位，存檔前需輸入資料，否則不予存檔；存檔後可修改。其代表顏色為何？',
         options: ['綠色', '藍色', '黃色', '白色'],
@@ -4371,6 +4809,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '439',
+        category: '操作介面',
         question: '若是要記住某張採購單的單別單號可以用哪種方法查搜索？',
         options: ['快速查詢', '搜索查詢', '個別查詢', '進階查詢'],
         correctIndex: 3,
@@ -4378,6 +4817,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '440',
+        category: '帳號與權限',
         question: 'Workflow ERP 一開始登入時的預設帳號為何？',
         options: ['root', 'use', 'ERP', 'DS'],
         correctIndex: 3,
@@ -4385,6 +4825,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '441',
+        category: '帳號與權限',
         question: 'Workflow ERP 一開始登入時的預設密碼為何？',
         options: ['123', '不需輸入', '與帳號相同', '自行設定'],
         correctIndex: 1,
@@ -4392,6 +4833,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '442',
+        category: '操作介面',
         question: '在查詢字串中%機%的用意為？',
         options: [
           '只要含有機字的都可查詢',
@@ -4404,6 +4846,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '443',
+        category: '操作介面',
         question: '「刪除」可分為哪兩種？',
         options: [
           '整張單據刪除、單身單筆資料刪除',
@@ -4416,6 +4859,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '444',
+        category: '快捷鍵與按鈕',
         question: 'Workflow ERP 的功能鍵下列何者正確？',
         options: [
           'F12：快速儲存',
@@ -4428,6 +4872,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '445',
+        category: '操作介面',
         question:
           '若單據資料輸入完畢後，因故需廢除此單據資料，在未確認的狀態下應該如何處理？',
         options: ['刪除', '取消', '按 ESC', '作廢'],
@@ -4436,6 +4881,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '446',
+        category: '帳號與權限',
         question: 'Workflow ERP 系統預設的最高權帳號和密碼為？',
         options: [
           'DC，無密碼',
@@ -4448,6 +4894,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '447',
+        category: '操作介面',
         question: '功能/工具列是屬於單據中的那一部份？',
         options: ['單頭', '單身', '單尾', '以上皆非'],
         correctIndex: 3,
@@ -4455,6 +4902,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '448',
+        category: '操作介面',
         question:
           '單據的欄位顏色代表的意義，何為非？\na. 藍色→鍵值（Key）欄位，一經存檔，無法修改欄位值。\nb. 黃色→必要欄位，存檔前須輸入資料，否則不予存檔；存檔後可修改。\nc. 白色→彈性讓使用者輸入資料，空白仍可存檔。',
         options: ['a', 'b', 'c', '以上皆非'],
@@ -4463,6 +4911,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '449',
+        category: '快捷鍵與按鈕',
         question: '請問當資料輸入完成後，「存檔」與「不存檔」的快捷鍵為？',
         options: ['F5, F12', 'F12, ESC', 'F4, Alt+ESC', 'F5+F12'],
         correctIndex: 1,
@@ -4470,6 +4919,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '450',
+        category: '快捷鍵與按鈕',
         question: '請問「查詢」畫面的快捷鍵爲？',
         options: ['F2', 'F3', 'F6', 'F12'],
         correctIndex: 2,
@@ -4477,6 +4927,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '451',
+        category: '操作介面',
         question:
           '查詢「字串」時，已知「電」是字串開頭，則該如何查詢較為快速？',
         options: ['like電', 'like %電', '<>電', '<>%電'],
@@ -4485,6 +4936,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '452',
+        category: '快捷鍵與按鈕',
         question: '請問下列何者為開啟部門資料查詢的查詢鈕？',
         options: ['', '', '', ''],
         optionImages: [
@@ -4498,6 +4950,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '453',
+        category: '快捷鍵與按鈕',
         question: '如何在單身插入一筆資料？',
         options: ['Ins', 'End', 'Home', 'Ctrl+Ins'],
         correctIndex: 0,
@@ -4505,6 +4958,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '454',
+        category: '快捷鍵與按鈕',
         question: '以下那個快捷鍵可以在單身修改時插入一筆資料？',
         options: ['Ins', 'End', 'Home', 'Pg'],
         correctIndex: 0,
@@ -4512,6 +4966,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '455',
+        category: '操作介面',
         question: '列印狀態可分為？',
         options: ['已列印', '未列印', '全部', '以上皆是'],
         correctIndex: 3,
@@ -4519,6 +4974,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '456',
+        category: '報表',
         question: '庫存管理系統內的報表列印，不會依據輸入的資料作什麼事？',
         options: ['判斷', '分析', '統計', '計算'],
         correctIndex: 3,
@@ -4526,6 +4982,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '457',
+        category: '報表',
         question: '庫存異動單據明細表開啟後，畫面有三個選項，哪個不是？',
         options: ['基本選項', '資料明細', '進階選項', '系統選項'],
         correctIndex: 1,
@@ -4533,6 +4990,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '458',
+        category: '報表',
         question: '佇列工作控制台中的(20050620000009)是什麼？',
         options: ['佇列單號', '品號', '工作代號', '工作日期'],
         correctIndex: 2,
@@ -4540,6 +4998,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '459',
+        category: '報表',
         question: '點選滑鼠左鍵不放，可以調整欄寬，會出現什麼顏色的線？',
         options: ['藍色', '黃色', '紅色', '黑色'],
         correctIndex: 2,
@@ -4547,6 +5006,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '460',
+        category: '報表',
         question:
           '將滑鼠移至欄位內，左鍵不放會出現什麼顏色的線，改變欄位順序？',
         options: ['藍色', '黃色', '紅色', '黑色'],
@@ -4555,6 +5015,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '461',
+        category: '報表',
         question: '將報表資料格式轉存成向量圖檔，請問是什麼格式？',
         options: ['*.WMA', '*.WMF', '*.WMB', '*.JPG'],
         correctIndex: 1,
@@ -4562,6 +5023,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '462',
+        category: '報表',
         question: '數值顯示格式，數字格式為小數點第幾位？',
         options: ['第一位', '第二位', '第三位', '第四位'],
         correctIndex: 2,
@@ -4569,6 +5031,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '463',
+        category: '報表',
         question: '要將相同的資料用簡潔的方式呈現要運用哪個選項？',
         options: ['處理縮排資料', '資料整齊選項', '資料列距', '其他設定'],
         correctIndex: 0,
@@ -4576,6 +5039,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '464',
+        category: '報表',
         question: '報表格式修改，請問哪個不是報表提供的轉出檔案類型？',
         options: ['EXCEL 檔案', 'WORD 檔案', '文字檔', 'Html 格式'],
         correctIndex: 1,
@@ -4583,6 +5047,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '465',
+        category: '基本資料',
         question: '以下何者不是 Workflow ERP 內建的系統資料？',
         options: [
           '系統資料建立作業',
@@ -4595,6 +5060,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '466',
+        category: '帳號與權限',
         question: '如果不希望訂單售價被修改應設定人員的權限為何？',
         options: ['查詢', '唯讀', '隱藏', '一般'],
         correctIndex: 1,
@@ -4602,6 +5068,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '467',
+        category: '帳號與權限',
         question: 'Workflow ERP 系統中各作業可以設定哪些權限？',
         options: [
           '新進同仁的授權',
@@ -4614,6 +5081,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '468',
+        category: '基本資料',
         question:
           '如果企業沒有安裝電子表單系統則作業有須要處理電子表單關聯建立作業及電子表單佇列工作建立作業嗎？',
         options: ['有', '無', '不一定', '沒有這功能'],
@@ -4622,6 +5090,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '469',
+        category: '基本資料',
         question: '管理維護系統中何者不是基本資料管理的作業？',
         options: [
           '登入者代號建立作業',
@@ -4634,6 +5103,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '470',
+        category: '基本資料',
         question: '多公司資料建立作業沒有下列哪個項目？',
         options: ['公司代號', '公司名稱', '可登入公司別', '資料庫名稱'],
         correctIndex: 2,
@@ -4641,6 +5111,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '471',
+        category: '帳號與權限',
         question: '哪邊可以設定 USER？',
         options: [
           '登入者代號建立作業',
@@ -4653,6 +5124,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '472',
+        category: '帳號與權限',
         question: '在設定權限時為方便起見，亦可以利用哪種方式建立資料比較快？',
         options: ['新增', '修改', '複製', '貼上'],
         correctIndex: 2,
@@ -4660,6 +5132,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '473',
+        category: '帳號與權限',
         question:
           '使用者權限建立作業若資料需要做權限管理，可以點選資料管制，然後挑選設定，何者沒在權限設定裡面？',
         options: ['基本權限', '群組權限', '他組權限', '個人權限'],
@@ -4668,6 +5141,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '474',
+        category: '基本資料',
         question: '以下基本管理系統之作業何者至少該設一筆資料？',
         options: [
           '廠別資料建立作業',
@@ -4680,6 +5154,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '475',
+        category: '基本資料',
         question: '基本參數設定作業之「稅額計算」方式何者有誤？',
         options: [
           '整張資料計算',
@@ -4692,6 +5167,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '476',
+        category: '基本資料',
         question: '進銷存參數設定作業之「成本計價」方式有幾種？',
         options: ['2', '3', '4', '5'],
         correctIndex: 0,
@@ -4699,6 +5175,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '477',
+        category: '基本資料',
         question: '進銷存參數設定作業之「商品分類」方式有幾種？',
         options: ['4', '5', '6', '7'],
         correctIndex: 0,
@@ -4706,6 +5183,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '478',
+        category: '基本資料',
         question: '以下何者為必要先行建檔之作業？',
         options: [
           '共用參數設定',
@@ -4718,6 +5196,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '479',
+        category: '基本資料',
         question: '以下何者為必要先行建檔之作業？',
         options: [
           '廠別資料建立作業',
@@ -4730,6 +5209,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '480',
+        category: '基本資料',
         question: '以下何者為必要先行建檔之作業？',
         options: [
           '註記/簽核資料建立作業',
@@ -4742,6 +5222,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '481',
+        category: '基本資料',
         question: '以下何者為非必要先行建檔之作業？',
         options: [
           '人事參數設定',
@@ -4754,6 +5235,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '482',
+        category: '基本資料',
         question: '下列何者庫別名稱可納入可用量計算？',
         options: ['不良品倉', '成品倉', '退貨倉', '報廢倉'],
         correctIndex: 1,
@@ -4761,6 +5243,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '483',
+        category: '基本資料',
         question: '報廢倉在庫別性質上是？',
         options: ['存貨倉', '非存貨倉', '看情況列入', '以上皆非'],
         correctIndex: 1,
@@ -4768,6 +5251,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '484',
+        category: '基本資料',
         question: '幣別匯率裡的價格取為通常用小數幾位當設定值？',
         options: ['一位', '兩位', '三位', '不限'],
         correctIndex: 1,
@@ -4775,6 +5259,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '485',
+        category: '基本資料',
         question: '編碼原則設定作業選擇編碼類別的第 1 項是？',
         options: ['客戶編碼', '品號編碼', '廠商編碼', '批號編碼'],
         correctIndex: 1,
@@ -4782,6 +5267,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '486',
+        category: '基本資料',
         question: '員工姓名建立作業不包含以下哪種建立？',
         options: ['員工編號', '地址', '部門別', '英文姓名'],
         correctIndex: 1,
@@ -4789,6 +5275,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '487',
+        category: '基本資料',
         question: '為了方便企業內部資料遞送審查簽核使用，在頁尾可追加一行？',
         options: ['註記欄', '簽核欄', '附加欄', '核准欄'],
         correctIndex: 1,
@@ -4796,6 +5283,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '488',
+        category: '基本資料',
         question: '交易對象分類建立作業，系統內建幾種分類方式？',
         options: ['6', '7', '8', '9'],
         correctIndex: 3,
@@ -4803,6 +5291,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '489',
+        category: '概念',
         question:
           '從 Workflow ERP 系統模組 V.S. 職務角色而言，下列何組的對應是不適當的？',
         options: [
@@ -4816,6 +5305,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '490',
+        category: '系統架構',
         question:
           '有關 Workflow ERP Client 的目錄中，何者是存放 Client 端的公用元件區？',
         options: ['C_data', 'S_data', 'C_dsbin', 'S_dsbin'],
@@ -4824,6 +5314,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '491',
+        category: '系統架構',
         question: '下列哪種作業不是由派班中心處理或產生？',
         options: ['統計報表', '批次作業', '單據建立作業', '文字檔報表'],
         correctIndex: 2,
@@ -4831,6 +5322,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '492',
+        category: '操作介面',
         question:
           '有關 Workflow ERP 作業清單（主畫面左邊的選單）的描述以下何者為非？',
         options: [
@@ -4844,6 +5336,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '493',
+        category: '操作介面',
         question:
           '若要查詢品名字串開頭是「電」字開頭的品項，那麼條件式該如何選擇為佳？',
         options: ['=', '<>', 'like', '<='],
@@ -4852,6 +5345,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '494',
+        category: '快捷鍵與按鈕',
         question: '若我們要查看作業的程式代號及版本時，應該使用何種功能鍵？',
         options: ['F5', 'F2', 'CTRL+ALT+V', 'CTRL+V'],
         correctIndex: 2,
@@ -4859,6 +5353,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '495',
+        category: '報表',
         question: '報表轉出檔案的類型下列何者不是？',
         options: ['WORD 檔', 'EXCEL 檔', '文字檔', 'HTML 格式檔'],
         correctIndex: 0,
@@ -4866,6 +5361,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '496',
+        category: '報表',
         question:
           '報表資料中，若相同客戶代號、客戶名稱的資料有多筆，只想顯示出一次客戶代號名稱，該如何處理報表格式？',
         options: [
@@ -4879,6 +5375,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '497',
+        category: '帳號與權限',
         question:
           '如果不希望倉庫收料人員看到進貨單價，那麼我們該如何設定人員的權限？',
         options: ['查詢', '售價-唯讀', '售價-隱藏', '售價-一般'],
@@ -4887,6 +5384,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '498',
+        category: '帳號與權限',
         question: '下面有關登入 Workflow ERP 的相關敘述，何者正確？',
         options: [
           '若沒有設定密碼，他人容易用該帳號直接登入，資料安全堪慮',
@@ -4899,6 +5397,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '499',
+        category: '基本資料',
         question: '有關下列基本資料管理系統中的作業敘述，何者不正確？',
         options: [
           '庫別資料建立作業至少要建立一筆資料',
@@ -4911,6 +5410,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '500',
+        category: '基本資料',
         question:
           '下列有關基本資料系統「編碼原則設定作業」的敘述，何者不正確？',
         options: [
@@ -4924,6 +5424,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '501',
+        category: '基本資料',
         question: '下列何者敘述錯誤？',
         options: [
           '鼎新 ERP 系統可以設定日期格式（西元\\民國）',
@@ -4936,6 +5437,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '502',
+        category: '帳號與權限',
         question: '系統預設之超級使用者帳號是？',
         options: ['ds', 'DS', 'DSC', 'dsc'],
         correctIndex: 1,
@@ -4943,6 +5445,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '503',
+        category: '操作介面',
         question: '查詢資料的操作方式下列何者錯誤？',
         options: ['一般選項', '已確認的單據無法查詢', '進階設定', '單身查詢'],
         correctIndex: 1,
@@ -4950,6 +5453,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '504',
+        category: '操作介面',
         question: '對於在查詢的條件關係中 AND 及 OR 的描述下列何者正確？',
         options: [
           'AND(且), OR(或)',
@@ -4962,6 +5466,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '505',
+        category: '操作介面',
         question:
           '如果我們要查詢單據單身某一筆品項的資料，會使用哪種查詢方式？',
         options: [
@@ -4975,6 +5480,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '506',
+        category: '報表',
         question: '當報表工作佇列的處理狀態是何種狀況才可以開啟報表？',
         options: ['處理中', '已完成', '等待中', '有問題'],
         correctIndex: 1,
@@ -4982,6 +5488,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '507',
+        category: '報表',
         question: '下列報表格式修改何者正確？',
         options: [
           '可調整欄位寬度',
@@ -4994,6 +5501,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '508',
+        category: '報表',
         question: '報表轉出檔案的類型下列何者不是？',
         options: ['EXCEL 檔', '文字檔', 'WORD 檔', 'HTML 格式'],
         correctIndex: 2,
@@ -5001,6 +5509,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '509',
+        category: '報表',
         question:
           'ERP 報表格式可以有類似於 EXCEL 的凍結窗格的功能，下列何者正確？',
         options: ['處理縮排', '對齊用十字線', '折行', '固定欄位'],
@@ -5009,6 +5518,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '510',
+        category: '報表',
         question: '報表預覽出現哪種表示的欄位才是「下展欄位」',
         options: [
           '欄位出現紅色字型',
@@ -5021,6 +5531,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '511',
+        category: '報表',
         question: '報表顯示的數值格式設定負號的方式有幾種？',
         options: ['3 種', '4 種', '5 種', '6 種'],
         correctIndex: 2,
@@ -5028,6 +5539,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '512',
+        category: '報表',
         question: '報表格式儲存種類是如何排序？',
         options: [
           '公司代號+使用者',
@@ -5040,6 +5552,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '513',
+        category: '報表',
         question: '關於報表畫面的縮放比例下列何者正確？',
         options: [
           '縮放比例的調整會影響列印的紙張大小',
@@ -5052,6 +5565,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '514',
+        category: '基本資料',
         question: '要建立進銷貨時的交易幣別，應該先設計哪一支基本資料？',
         options: [
           '進銷存參數',
@@ -5064,6 +5578,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '515',
+        category: '基本資料',
         question: '要建立公司員工的職能分類應該要設計在哪裡？',
         options: [
           '職務類別建立',
@@ -5076,6 +5591,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '516',
+        category: '系統架構',
         question: '下列哪種作業不會出現在派班中心？',
         options: ['統計報表', '批次作業', '單據建立作業', '文字檔報表'],
         correctIndex: 2,
@@ -5083,6 +5599,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '517',
+        category: '系統架構',
         question: '鼎新 ERP 系統產生的報表會存放在哪一區？',
         options: ['C_PKG', 'S_PKG', 'S_MODI', 'REPORT 區'],
         correctIndex: 3,
@@ -5090,6 +5607,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '518',
+        category: '概念',
         question:
           'MRP 物料需求計畫中所談的是供需平衡的用料計畫，下列何者是屬於需求的來源？',
         options: ['請購量', '客戶訂單', '可用庫存量', '製令的生產品'],
@@ -5098,6 +5616,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '519',
+        category: '概念',
         question: 'ERP 的全名為何？',
         options: [
           'Extend Requirement Plan',
@@ -5110,6 +5629,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '520',
+        category: '概念',
         question: 'MRPⅡ 的全名為何？',
         options: [
           'Extend MRP Plan',
@@ -5122,6 +5642,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '521',
+        category: '概念',
         question: '有關 MRP 計算產生的需求計畫，以下描述何者為非？',
         options: [
           '需求計畫的時間推算是以製造或採購的前置時間為依據',
@@ -5134,6 +5655,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '522',
+        category: '概念',
         question: '一般企業 MRP 系統無法上線的主要原因，下列何者為非？',
         options: [
           '生產排程不穩定',
@@ -5146,6 +5668,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '523',
+        category: '概念',
         question: '關於美國產業管理學會對 ERP 的定義，以下何者為非？',
         options: ['關連式資料庫', '第三代語言', '開放性系統平台', '主從架構'],
         correctIndex: 1,
@@ -5153,6 +5676,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '524',
+        category: '概念',
         question:
           '當 ERPⅡ 概念被提出時，同時提出三項的特徵，請問是哪三項？\na. 擴大 ERP 時代對資源定義的範圍\nb. 企業必須加速 BPR 變革管理\nc. 必須擴大運用網路及 IT 的技術\nd. 企業必須建置資訊安全管理',
         options: ['abc', 'abd', 'bcd', 'acd'],
@@ -5161,6 +5685,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '525',
+        category: '概念',
         question: 'ERPⅡ 中談到 ERP 的範圍應擴充的幾個領域，以下何者為非？',
         options: [
           'Collaborative Commerce',
@@ -5173,6 +5698,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '526',
+        category: '概念',
         question: 'ERPⅡ 的理念是由誰提出？',
         options: ['IBM', '微軟', 'Gartner Group Inc', '鼎新電腦'],
         correctIndex: 2,
@@ -5180,6 +5706,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '527',
+        category: '概念',
         question: '以下關於 ERP 和 ERPⅡ 的描述，何者為非？',
         options: [
           'ERP 的基礎架構是 MRPⅡ',
@@ -5192,6 +5719,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '528',
+        category: '導入與效益',
         question: '以下針對 ERP 導入與 BPR（企業流程再造）的關連描述何者正確？',
         options: [
           'ERP 導入跟企業流程有密切關係，所以有機會配合進行 BPR',
@@ -5204,6 +5732,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '529',
+        category: '導入與效益',
         question: '以下何者非 ERP 系統導入的效益？',
         options: [
           '企業流程 BPR 的最佳時機',
@@ -5216,6 +5745,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '530',
+        category: '導入與效益',
         question: '衡量企業 e 化程度的指標，以下何者為非？',
         options: [
           '流程 e 化的比率',
@@ -5228,6 +5758,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '531',
+        category: '概念',
         question: '以下哪一個 ERP 模組與倉庫部門的職能關連性較低？',
         options: ['庫存管理系統', '製令系統', '採購系統', '產品結構系統'],
         correctIndex: 3,
@@ -5235,6 +5766,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '532',
+        category: '概念',
         question: '以下哪一個 ERP 模組與採購部門的職能關連性低？',
         options: ['庫存管理系統', '進口系統', '採購系統', '出口系統'],
         correctIndex: 3,
@@ -5242,6 +5774,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '533',
+        category: '概念',
         question: '以下哪一個 ERP 模組與業務部門的職能關連性較低？',
         options: [
           '訂單系統',
@@ -5254,6 +5787,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '534',
+        category: '導入與效益',
         question:
           'ERP 推動時，MIS 資訊部門的組織定位應屬於哪一個層級比較適當？',
         options: [
@@ -5267,6 +5801,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '535',
+        category: '導入與效益',
         question:
           '企業推動 ERP 時，MIS 資訊單位階層若只屬於課層級（低階主管層級），我們擔心會面臨哪些問題？',
         options: [
@@ -5280,6 +5815,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '536',
+        category: '導入與效益',
         question:
           '若 ERP 推動時，假設專案組織分為-企業主/e 化規劃小組/e 化執行小組，有關企業主的權責描述何者為非？',
         options: [
@@ -5293,6 +5829,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '537',
+        category: '導入與效益',
         question:
           '若 ERP 推動時，假設專案組織分為-企業主/e 化規劃小組/e 化執行小組，有關 e 化規劃小組的權責描述何者為非？',
         options: [
@@ -5306,6 +5843,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '538',
+        category: '導入與效益',
         question:
           '若 ERP 推動時，假設專案組織分為-企業主/e 化規劃小組/e 化執行小組，有關 e 化執行小組的權責描述何者為非？',
         options: [
@@ -5319,6 +5857,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '539',
+        category: '系統架構',
         question:
           'WF-ERP 若有個案修改，個案程式放在 APP SEVER 端的哪一個目錄？',
         options: ['S_modi', 'S_pkg', 'S_data', 'S_log'],
@@ -5327,6 +5866,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '540',
+        category: '帳號與權限',
         question: 'WF-ERP 出貨時有一個超級使用者帳號及密碼，請問以下何者為是？',
         options: [
           '使用者：（空白）密碼：（空白）',
@@ -5339,6 +5879,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '541',
+        category: '系統架構',
         question: '有關 WF-ERP 安裝後的系統備份管理，以下描述何者為非？',
         options: [
           '資料備份在 WF-ERP 上線完成後才需開始備份',
@@ -5351,6 +5892,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '542',
+        category: '系統架構',
         question: '有關 WF-ERP 安裝後的系統備份管理，以下描述何者為非？',
         options: [
           '備份作業時，最好是自動備份及手動備份交互使用比較安全',
@@ -5363,6 +5905,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '543',
+        category: '系統架構',
         question: '有關資訊單位災難復原計畫的描述，何者為非？',
         options: [
           '不管資訊應用系統多寡與大小，企業均應就資訊系統的運作建置災難復原計畫',
@@ -5375,6 +5918,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '544',
+        category: '系統架構',
         question: '資料執行備份回存後，哪一項測試是不必要的？',
         options: [
           '產生一張報表測試是否能列印',
@@ -5387,6 +5931,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '545',
+        category: '系統架構',
         question: '有關資料備份的儲存媒體管理，以下描述何者為非？',
         options: [
           '儲存媒體是有使用壽命的，應有定期更換的機制',
@@ -5399,6 +5944,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '546',
+        category: '系統架構',
         question:
           '資料備份後，為安全起見應該進行備份完整性檢查，以下描述何者為非？',
         options: [
@@ -5412,6 +5958,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '547',
+        category: '系統架構',
         question:
           '有關 WF-ERP 架構安裝 Load Balance 負載平衡器的功能，以下描述何者為是？',
         options: [
@@ -5425,6 +5972,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '548',
+        category: '系統架構',
         question: 'ERP 架構中，建置 QOS 設備，其功能目的為何？',
         options: [
           '是一種儲存設備',
@@ -5437,6 +5985,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '549',
+        category: '系統架構',
         question: '以下何者為 Database 的儲存架構？',
         options: ['QOS', 'SAN', 'DAS', 'Load Balance'],
         correctIndex: 1,
@@ -5444,6 +5993,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '550',
+        category: '系統架構',
         question: '鼎新 ERP 系統屬於三層架構，所謂三層，以下何者為非？',
         options: [
           '前端使用者-Client 端',
@@ -5456,6 +6006,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '551',
+        category: '系統架構',
         question: '有關 ERP 系統的架構描述，以下描述何者為非？',
         options: [
           '若企業經費有限可以將 Database Server 及 Application Server 放在同一台主機',
@@ -5468,6 +6019,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '552',
+        category: '系統架構',
         question:
           '在 WF-ERP 系統的程式及資料處理架構中，Client 端及 Application Server 間是透過什麼程式做連結？',
         options: ['MIDAS 或 Socket', 'BDE', '工作佇列員', 'Database Server'],
@@ -5476,6 +6028,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '553',
+        category: '系統架構',
         question:
           '在 WF-ERP 系統的程式及資料處理架構中，Application Server 及 Database Server 間是透過什麼程式做連結？',
         options: ['MIDAS 或 Socket', 'DSCSYS', 'Report Server', 'BDE'],
@@ -5484,6 +6037,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '554',
+        category: '系統架構',
         question: '有關 ERP 系統環境架構的描述，以下何者為非？',
         options: [
           '若有 10 台 Client 端，要連結主機要透過網路 HUB 處理',
@@ -5496,6 +6050,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '555',
+        category: '系統架構',
         question:
           '有關 ERP 系統環境架構中，UPS 不斷電系統的建置，以下描述何者為非？',
         options: [
@@ -5509,6 +6064,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '556',
+        category: '系統架構',
         question:
           'ERP 系統環境外點的解決方案 Microsoft Terminal Services 之描述，以下何者為非？',
         options: [
@@ -5522,6 +6078,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '557',
+        category: '系統架構',
         question:
           'ERP 系統環境的解決方案 Microsoft Terminal Services 是針對工作端狀況有哪一情形的解決方案？',
         options: [
@@ -5535,6 +6092,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '558',
+        category: '系統架構',
         question: '有關 ERP 報表的處理描述何者為非？',
         options: [
           '報表處理屬於非同步處理',
@@ -5547,6 +6105,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '559',
+        category: '系統架構',
         question: '有關 ERP 報表的處理描述，以下何者為非？',
         options: [
           '報表由 Client 端將條件訊息送出到 Application Server 端由 BDE 工作回應一個工作代號',
@@ -5559,6 +6118,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '560',
+        category: '系統架構',
         question: '在企業資訊管理中有關災難復原計畫的內涵，以下何者為非？',
         options: [
           '完整的備援工作站',
@@ -5571,6 +6131,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '561',
+        category: '系統架構',
         question:
           '有關 WF-ERP 報表處理的描述何者為是？\na. 報表產生要派班中心 Dispatcher 啟動才能執行\nb. 派班中心可以不與 Database Server 同一個網域\nc. 報表產生速度很慢可以追加 Application Server 是最佳的方案\nd. 報表產生結果存在 ConductorS.ini 中',
         options: ['ab', 'a', 'abc', 'cd'],
@@ -5579,6 +6140,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '562',
+        category: '系統架構',
         question:
           '有關 WF-ERP 非同步處理架構以下描述何者為是？\na. 批次作業如有產生 LOG 檔需要透過 dscsys.ini 來設定產生位置\nb. 報表產生結果存放在 LeaderTemp 中\nc. 報表產生的存放報表目錄一定是 server 端，不能是 client 端\nd. 報表的工作代號是由 dispatcher 來回應的',
         options: ['abc', 'bc', 'bcd', 'b'],
@@ -5587,6 +6149,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '563',
+        category: '系統架構',
         question:
           '有關 WF-ERP 報表產生後若要指定產生 Html 報表，可指定目錄，必須透過什麼來設定？',
         options: ['ConductorS.ini', 'dscsys.ini', 'dispatcher', 'socket'],
@@ -5595,6 +6158,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '564',
+        category: '報表',
         question: '使用者在進行報表資料產生時，以下描述何者為非？',
         options: [
           '報表條件選取執行後，系統會給一個工作序號，要憑工作序號開啟報表',
@@ -5607,6 +6171,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '565',
+        category: '報表',
         question: '以下何者不是工作佇列的報表狀態？',
         options: ['等待中', '產生中', '已完成', '已鎖定'],
         correctIndex: 1,
@@ -5614,6 +6179,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '566',
+        category: '系統架構',
         question: '有關 WF-ERP 硬體環境建置的規劃，以下描述何者為非？',
         options: [
           '一個軟體授權只能有一個 DB-server',
@@ -5626,6 +6192,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '567',
+        category: '系統架構',
         question: '有關 WF-ERP 硬體環境建置的規劃，以下描述何者為非？',
         options: [
           '最好有一台 Database Server，一台 Application Server，這樣效能會比較好',
@@ -5638,6 +6205,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '568',
+        category: '操作介面',
         question: '下列哪個欄位不是平常會隱藏起來的管理欄位？',
         options: ['確認者', '建立日期', '建立者', '修改者'],
         correctIndex: 0,
@@ -5645,6 +6213,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '569',
+        category: '系統架構',
         question: '憑證自行設計完成後，如何分享予他人使用？',
         options: [
           '無法分享，只能自己設自己的',
@@ -5657,6 +6226,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '570',
+        category: '快捷鍵與按鈕',
         question: '使用者要如何查詢每支作業的程式代號？',
         options: [
           '一般使用者不能查到，只能透過 MIS 人員',
@@ -5669,6 +6239,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '571',
+        category: '操作介面',
         question: 'WF-ERP 的 BB Call 如何啟動？',
         options: [
           '想要使用的人員必須先配有一支 BB CALL',
@@ -5681,6 +6252,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '572',
+        category: '快捷鍵與按鈕',
         question: '當單身中的某一筆資料輸入錯誤時，要如何刪除？',
         options: [
           '將游標點到該筆按 CTRL+DEL，即可刪除',
@@ -5693,6 +6265,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '573',
+        category: '系統架構',
         question: 'DB 主機上的系統控制員，不包含哪些內容？',
         options: ['線上使用者', '線上派班中心', '拒絕往來戶', '離線者'],
         correctIndex: 3,
@@ -5700,6 +6273,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '574',
+        category: '帳號與權限',
         question: '權限設定中售價及成本權限有何分別？',
         options: [
           '售價的權限只有一般及唯讀',
@@ -5712,6 +6286,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '575',
+        category: '快捷鍵與按鈕',
         question: '請問在 WF-ERP 系統欄位要開窗應該按下列何種功能鍵？',
         options: ['F1', 'F2', 'F5', 'F8'],
         correctIndex: 1,
@@ -5719,6 +6294,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '576',
+        category: '快捷鍵與按鈕',
         question:
           '新增一筆資料輸入完成後，要記得存檔才能離開，請問以下何種按鍵是存檔？',
         options: ['紅色的打叉圖示', '綠色的打勾圖示', 'F1', 'F2'],
@@ -5727,6 +6303,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '577',
+        category: '快捷鍵與按鈕',
         question:
           '請問在輸入資料後，若發現資料輸錯了要離開放棄，請問要按何種按鍵？',
         options: ['紅色的打叉圖示', '綠色的打勾圖示', 'F1', 'F2'],
@@ -5735,6 +6312,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '578',
+        category: '快捷鍵與按鈕',
         question: '請問在本軟體輸入採購單時，可按哪一個功能鍵視同新增功能？',
         options: ['F1', 'F2', 'F3', 'F5'],
         correctIndex: 3,
@@ -5742,6 +6320,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '579',
+        category: '操作介面',
         question:
           '請問若欄位呈現藍綠色其意義為何（例如：採購單建立作業中的採購單單號）？',
         options: [
@@ -5755,6 +6334,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '580',
+        category: '操作介面',
         question:
           '請問若欄位呈現黃色其意義為何（例如：採購單建立作業中的供應廠商代碼）？',
         options: [
@@ -5768,6 +6348,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '581',
+        category: '操作介面',
         question:
           '請問若欄位呈現白色其意義為何（例如：採購單建立作業中的採購人員）？',
         options: [
@@ -5781,6 +6362,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '582',
+        category: '快捷鍵與按鈕',
         question:
           '假設開窗查詢出來的資料有好多頁，請問要查最後一筆資料時，要按何種按鍵？',
         options: ['CTRL+END', 'CTRL+↓', 'Pg Dn', 'Pg Up'],
@@ -5789,6 +6371,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '583',
+        category: '快捷鍵與按鈕',
         question: '請問要將開窗的查詢資料帶入目的欄位，請問要按何種按鍵？',
         options: ['ENTER', 'SPACE', 'TAB', 'F5'],
         correctIndex: 0,
@@ -5796,6 +6379,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '584',
+        category: '快捷鍵與按鈕',
         question: 'WF-ERP 提供每支程式的版號，請問要按何種按鍵？',
         options: ['F1', 'CTRL+V', 'CTRL+ALT+V', 'F5'],
         correctIndex: 2,
@@ -5803,6 +6387,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '585',
+        category: '快捷鍵與按鈕',
         question: '以下關於建立作業裡「刪除」功能的說明，何者有誤？',
         options: [
           '可分為「整張單據刪除」及「單身單筆資料刪除」兩種方式。',
@@ -5815,6 +6400,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '586',
+        category: '報表',
         question: '若要查看由系統產生好的報表，要開啟哪一支作業查看？',
         options: [
           '派班中心',
@@ -5827,6 +6413,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '587',
+        category: '操作介面',
         question:
           '若要查詢某一個「備註」性質的欄位，為「南」字開頭，最適合選擇的「條件式」為何？',
         options: ['＝', '＞＝', '＜＝', 'Like'],
@@ -5835,6 +6422,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '588',
+        category: '帳號與權限',
         question:
           '使用者在使用手冊裡，查看得到系統有某建立作業、畫面說明，但是在系統中卻無法執行該作業，原因可能是？',
         options: [
@@ -5848,6 +6436,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '589',
+        category: '報表',
         question: '在列印報表時以下何者為非？',
         options: [
           '產生的報表要使用者主動去開啟',
@@ -5860,6 +6449,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '590',
+        category: '報表',
         question:
           '請問報表條件送出後，出現一串數字如：20030226000005，這代表什麼？',
         options: [
@@ -5873,6 +6463,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '591',
+        category: '報表',
         question: '請問報表開啟後，以下描述何者為非？',
         options: [
           '可在佇列工作控制台內，查詢到輸入的條件',
@@ -5885,6 +6476,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '592',
+        category: '操作介面',
         question:
           '有關 WF-ERP 作業清單（主畫面左邊的選單）的描述以下何者為非？',
         options: [
@@ -5898,6 +6490,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '593',
+        category: '基本資料',
         question:
           '在進行銷貨單/領料單或會計憑證列印時，若想要修改憑證頁尾的送簽流程內容，請問要在哪裡改？',
         options: [
@@ -5911,6 +6504,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '594',
+        category: '帳號與權限',
         question: '有關 WF-ERP 系統的登錄畫面，以下哪一個資料未顯示',
         options: ['密碼', '使用者', '公司別', '權限群組'],
         correctIndex: 3,
@@ -5918,6 +6512,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '595',
+        category: '帳號與權限',
         question: '有關 WF-ERP 使用者，登錄密碼管理的描述何者為非',
         options: [
           '密碼最長只能設定到十碼的長度',
@@ -5930,6 +6525,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '596',
+        category: '帳號與權限',
         question: '有關 WF-ERP 使用者，登錄密碼管理的描述何者為是？',
         options: [
           '密碼可試三次，都錯誤了，系統自動關閉',
@@ -5942,6 +6538,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '597',
+        category: '報表',
         question:
           '使用者開啟佇列工作台時，有關報表查詢部份那一項欄位資料不提供？',
         options: ['處理方式', '預計完成時間', '處理狀態', '工作代號'],
@@ -5950,6 +6547,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '598',
+        category: '帳號與權限',
         question: '有關產生報表時使用者開啟報表的權限控制以下描述何者為非？',
         options: [
           '可以只設定查詢權限',
@@ -5962,6 +6560,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '599',
+        category: '報表',
         question:
           '如果在報表產生中，使用者的報表很急必須要優先產生，以下描述何者為是？',
         options: [
@@ -5975,6 +6574,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '600',
+        category: '報表',
         question: '針對報表開啟後，欄位調整的方式，以下描述何者為正確的？',
         options: [
           '只要能開啟報表，每個人都可以自行調整並存成個人格式',
@@ -5987,6 +6587,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '601',
+        category: '報表',
         question: '報表開啟後，會出現的狀況何者為非？',
         options: [
           '調整報表欄寬大小時，會出現紅色的線條',
@@ -5999,6 +6600,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '602',
+        category: '報表',
         question: '在佇列工作控制台中，佇列的排序方式何者為非？',
         options: [
           '依工作代號排序',
@@ -6011,6 +6613,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '603',
+        category: '操作介面',
         question:
           '當需要查詢異動單據時，點選查詢功能鈕後，在查詢條件的頁籤可下的條件有哪些？',
         options: ['單頭欄位', '單身欄位', '都可以', '都不可以'],
@@ -6019,6 +6622,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '604',
+        category: '操作介面',
         question:
           '在 WF ERP GP 系統中，資料欄位呈現孔雀綠色，那麼其顏色意義為何',
         options: [
@@ -6032,6 +6636,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '605',
+        category: '操作介面',
         question:
           '有關 Workflow ERP GP 作業清單（主畫面左邊的選單）的描述以下何者為非？',
         options: [
@@ -6045,6 +6650,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '606',
+        category: '操作介面',
         question:
           '請問若欄位呈現孔雀綠色其意義為何（例如：採購單建立作業中的採購單單號）？',
         options: [
@@ -6058,6 +6664,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '607',
+        category: '操作介面',
         question:
           '若要查詢品名字串開頭是「電」字開頭的品項，那麼條件式該如何選擇為佳？',
         options: ['%like%', '%like', 'like%', '<='],
@@ -6066,6 +6673,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '608',
+        category: '快捷鍵與按鈕',
         question: '若我們要查看作業的程式代號及版本時，應該使用何種功能鍵？',
         options: ['F5', 'F2', 'CTRL+ALT+V', 'CTRL+V'],
         correctIndex: 2,
@@ -6073,6 +6681,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '609',
+        category: '報表',
         question:
           '請問報表條件送出後，出現一串數字如：20101226000005，這代表什麼？',
         options: [
@@ -6086,6 +6695,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '610',
+        category: '報表',
         question: '調整報表欄位寬度時，系統會出現何種顏色的直線表示？',
         options: ['綠色', '藍色', '黃色', '紅色'],
         correctIndex: 3,
@@ -6093,6 +6703,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '611',
+        category: '報表',
         question: '調整報表欄位的排列位置時，系統會出現何種顏色的直線表示？',
         options: ['紅色', '綠色', '藍色', '黃色'],
         correctIndex: 2,
@@ -6100,6 +6711,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '612',
+        category: '報表',
         question:
           '報表資料中，若相同客戶代號、客戶名稱的資料有多筆，只想顯示出一次客戶代號名稱，該如何處理報表格式？',
         options: [
@@ -6113,6 +6725,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '613',
+        category: '概念',
         question:
           'MRP 物料需求計畫中所談的是供需平衡的用料計畫，下列何者是屬於需求的來源？',
         options: ['請購量', '客戶訂單', '可用庫存量', '製令的生產品'],
@@ -6121,6 +6734,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '614',
+        category: '概念',
         question: 'MRP 的全名為何？',
         options: [
           'Material Requirement Planning',
@@ -6133,6 +6747,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '615',
+        category: '概念',
         question: '有關 MRP 計算產生的需求計畫，以下描述何者為非？',
         options: [
           '需求計畫的時間推算是以製造或採購的前置時間為依據',
@@ -6145,6 +6760,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '616',
+        category: '概念',
         question:
           '當 ERPII 概念被提出時，同時提出三項的特徵，請問是哪三項？\na. 擴大 ERP 時代對資源定義的範圍\nb. 企業必須加速 BPR 變革管理\nc. 必須擴大運用網路及 IT 的技術\nd. 企業必須建置資訊安全管理',
         options: ['abc', 'abd', 'bcd', 'acd'],
@@ -6153,6 +6769,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '617',
+        category: '概念',
         question: 'ERPII 的理念是由誰提出？',
         options: ['IBM', '微軟', 'Gartner Group Inc', '鼎新電腦'],
         correctIndex: 2,
@@ -6160,6 +6777,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '618',
+        category: '概念',
         question: '以下關於 ERP 和 ERPII 的描述，何者為非？',
         options: [
           'ERP 的基礎架構是 MRPII',
@@ -6172,6 +6790,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '619',
+        category: '導入與效益',
         question: '以下針對 ERP 導入與 BPR（企業流程再造）的關連描述何者正確？',
         options: [
           'ERP 導入跟企業流程有密切關係，所以有機會配合進行 BPR',
@@ -6184,6 +6803,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '620',
+        category: '導入與效益',
         question: '衡量企業 e 化程度的指標，以下何者為非？',
         options: [
           '流程 e 化的比率',
@@ -6196,6 +6816,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '621',
+        category: '導入與效益',
         question:
           '可藉 ERP 系統導入，來衡量資材管理效能的可用指標，以下何者為非？',
         options: [
@@ -6209,6 +6830,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '622',
+        category: '導入與效益',
         question:
           '可藉 ERP 系統導入，來衡量財務管理效能的可用指標，以下何者為非？',
         options: [
@@ -6222,6 +6844,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '623',
+        category: '概念',
         question: '以下哪一個 ERP 模組與財務會計部門的職能關連性較低？',
         options: [
           '會計總帳系統',
@@ -6234,6 +6857,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '624',
+        category: '概念',
         question: 'WF-ERP 產品模組中哪一個模組應該屬第二階段上線較佳？',
         options: [
           '成本計算管理系統',
@@ -6246,6 +6870,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '625',
+        category: '概念',
         question: '以下哪一模組非屬高階管理資訊系統？',
         options: [
           '存貨決策支援系統',
@@ -6258,6 +6883,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '626',
+        category: '快捷鍵與按鈕',
         question: '使用者要如何查詢每支作業的程式代號？',
         options: [
           '一般使用者不能查到，只能透過 MIS 人員',
@@ -6270,6 +6896,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '627',
+        category: '快捷鍵與按鈕',
         question: '請問在 WF-ERP 系統欄位要開窗應該按下列何種功能鍵？',
         options: ['F1', 'F2', 'F5', 'F8'],
         correctIndex: 1,
@@ -6277,6 +6904,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '628',
+        category: '操作介面',
         question: '鍵值（KEY）欄位在作業畫面是何種顏色？',
         options: ['白色', '黃色', '紅色', '孔雀綠色'],
         correctIndex: 3,
@@ -6284,6 +6912,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '629',
+        category: '快捷鍵與按鈕',
         question: '如果要取消存檔可以使用哪種功能鍵？',
         options: ['DELETE', 'ESC', 'F12', 'F5'],
         correctIndex: 1,
@@ -6291,6 +6920,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '630',
+        category: '報表',
         question: '報表的負值的顯示有幾種？',
         options: ['3', '4', '5', '6'],
         correctIndex: 2,
@@ -6298,6 +6928,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '631',
+        category: '帳號與權限',
         question: '權限設定中售價及成本權限有何分別？',
         options: [
           '售價的權限只有一般及唯讀',
@@ -6310,6 +6941,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '632',
+        category: '報表',
         question: '有關報表格式以下何者正確？',
         options: [
           '儲存的格式為「公司名稱+使用者代號」',
@@ -6322,6 +6954,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '633',
+        category: '報表',
         question: '有關報表功能中的格式儲存、選擇、刪除之敘述，何者錯誤？',
         options: [
           '報表格式可存成個人格式',
@@ -6334,6 +6967,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '634',
+        category: '帳號與權限',
         question: '有關 Workflow ERP 帳號與權限之敘述，何者正確？',
         options: [
           '公司別）查詢客戶資料，表示在 B 資料區',
@@ -6346,6 +6980,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '635',
+        category: '快捷鍵與按鈕',
         question:
           '要看剛才執行「訂單銷貨狀況表」報表內容要按工具列上哪一個小圖案，才能進入報表區？',
         options: [
@@ -6359,6 +6994,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '636',
+        category: '報表',
         question:
           '產生並開啟報表之步驟有以下幾項，其順序何者正確？\na. 點選要產生的報表作業\nb. 開啟報表工作佇列控制台\nc. 條件選項設定\nd. 開啟已完成報表',
         options: ['abcd', 'acbd', 'acdb', 'bcda'],
@@ -6367,6 +7003,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '637',
+        category: '報表',
         question: '報表上藍色且底下加橫線的欄位為以下何種資料？',
         options: ['可下展資料的欄位', '主標題資料', '次標題資料', '頁碼資料'],
         correctIndex: 0,
@@ -6374,6 +7011,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '638',
+        category: '基本資料',
         question: '以下何者非為電腦的編號原則？',
         options: [
           '編號應反應分類',
@@ -6386,6 +7024,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '639',
+        category: '概念',
         question: '有關 ERP 系統的控制模式，以下何者正確？',
         options: [
           '授權控制是指資料 Input/資料切割/資料增修、刪除/Output/資料庫管理',
@@ -6398,6 +7037,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '640',
+        category: '概念',
         question: '以下何者不是利用 IT 技術、網路環境、硬體及技術的控管？',
         options: [
           '擔心公司研發機密外洩，將研發單位的資訊系統架構成為一個封閉的網絡',
@@ -6410,6 +7050,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '641',
+        category: '概念',
         question:
           'MRP 物料需求計畫從每日及全體料件的角度來檢視供需平衡，下列何者是屬於需求的來源？',
         options: [
@@ -6423,6 +7064,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '642',
+        category: '概念',
         question:
           '當客戶要買台汽車時，如果有些配備要讓客戶自行挑選時，就可以透過訂單選擇增訂，這樣的情況會造成 MRP 計畫執行時的何種困擾？',
         options: [
@@ -6436,6 +7078,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '643',
+        category: '概念',
         question:
           '企業可以從已接訂單的記錄進行分析，例如：美東訂單增加 10%，東歐訂單增加 15%，東南亞訂單減少 5%，透過這些及時資訊快速的調整行銷活動，以因應市場經營，創造更多的營收及獲利的資訊系統使用階段為下列何者？',
         options: ['MRPII 階段', 'ERP 階段', 'ERPII 階段', 'RTE 階段'],
@@ -6444,6 +7087,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '644',
+        category: '概念',
         question:
           '將企業分散各地所有相關資訊，包含內部 ERP、SCM、CRM 及外部資訊等，系統性的彙總，透由 ETL （Extract， Transfer， Load）的工具或程序，有效萃取、轉化成有用資訊，作為企業判斷、決策與行動基礎，適時修正現有策略與流程以提升企業競爭優勢"的系統為下列何者？',
         options: ['MES 系統', 'BI 系統', 'SCM 系統', 'CRM 系統'],
@@ -6452,6 +7096,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '645',
+        category: '概念',
         question:
           '以採購單跟進貨單之程序控制而言，就必預先於單據性質設定作業中，限定進貨單一定要「核對採購」，然後在「進貨單建立作業」中，單身再加入進行程序控制的功能這樣的控制模式為以下何種？',
         options: ['授權控制', '參數設定', '程序管制', '資料控管'],
@@ -6460,6 +7105,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '646',
+        category: '概念',
         question:
           '列印「廠商進貨異常表」及「採購價格異常表」為 ERP 系統的哪一種控制模式？',
         options: ['資料調節控制', '事後差異分析', '程序管制', '資料控管'],
@@ -6468,6 +7114,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '647',
+        category: '導入與效益',
         question: '下列何者不是 ERP 系統導入不能成功的主要原因之一？',
         options: [
           '經營者或高階主管之決心及支持度不佳',
@@ -6480,6 +7127,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '648',
+        category: '導入與效益',
         question: '在 ERP 導入的哪一階段，要開始收集基本資料，如客戶資料？',
         options: [
           '專案計畫階段',
@@ -6492,6 +7140,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '649',
+        category: '帳號與權限',
         question: '關於輸出及轉出檔案權限，以下敘述何者錯誤？',
         options: [
           '兩者權限可分開設定',
@@ -6504,6 +7153,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '650',
+        category: '流程',
         question:
           '以下作業流程順序何者正確？\na. 客戶訂單\nb. 報價單\nc. 銷貨單\nd. 收款單\ne. 結帳單',
         options: ['abcde', 'bacde', 'baced', 'abced'],
@@ -6512,6 +7162,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '651',
+        category: '單據與作業',
         question: '以下單據何者無信用額度管制？',
         options: ['報價單', '客戶訂單', '借出單', '銷貨單'],
         correctIndex: 0,
@@ -6519,6 +7170,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '652',
+        category: '計算',
         question:
           '若 4/1 良品有 100、不良品 50，4/3 銷貨 30，4/5 出貨 120，4/8 銷貨 100，4/10 成品入庫 100，請問以下庫存量何者正確？',
         options: ['4/2-70', '4/3-50', '4/7-150', '4/10-50'],
@@ -6527,6 +7179,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '653',
+        category: '單據與作業',
         question:
           '成功公司業務開發一新客戶（潛在客戶），應使用下列何種單據建立？',
         options: [
@@ -6540,6 +7193,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '654',
+        category: '計算',
         question: '淨計畫量公式何者正確？',
         options: [
           '每日需求量小計-每日供給量小計+當日可用庫存',
@@ -6552,6 +7206,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '655',
+        category: '操作介面',
         question: '銷貨單建立作業中的孔雀綠色欄位，下列敘述何者為是？',
         options: [
           '儲存後不能修改',
@@ -6564,6 +7219,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '656',
+        category: '單據與作業',
         question: '核對採購單用於控管的對象？',
         options: ['進/退貨單', '銷/退貨單', '進/銷貨單', '領料/入庫單'],
         correctIndex: 0,
@@ -6571,6 +7227,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '657',
+        category: '導入與效益',
         question:
           '公司 2014 年 7 月準備上線 ERP 系統，請問上線後現行年月為何？',
         options: [
@@ -6584,6 +7241,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '658',
+        category: '導入與效益',
         question:
           '鼎新發展顧問輔導的標準 ERP 導入五大階段，以下排序何者正確？\na. 教育訓練階段\nb. 專案計畫階段\nc. 正式上線階段\nd. 作業流程擬定階段\ne. 效益評估及結案階段',
         options: ['bacde', 'badce', 'abdce', 'abcde'],
@@ -6592,6 +7250,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '659',
+        category: '計算',
         question: '有關 MRP 邏輯中，何者公式正確？淨計畫量=',
         options: [
           '每日需求量小計-每日供給量小計-當日可用庫存量',
@@ -6604,6 +7263,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '660',
+        category: '導入與效益',
         question:
           '企業推動 ERP 時，MIS 資訊單位階層若只屬於課層級（低階主管層級），我們會擔心面臨哪些問題？',
         options: [
@@ -6617,6 +7277,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '661',
+        category: '報表',
         question: '報表開啟後，會出現的狀況何者為非？',
         options: [
           '調整報表欄寬大小時會出現紅色線條',
@@ -6629,6 +7290,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '662',
+        category: '導入與效益',
         question: '有關企業評量 ERP 常用的 10 大指標，何者為非？',
         options: [
           '損益結算時效',
@@ -6641,6 +7303,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '663',
+        category: '概念',
         question:
           'ERPII 中談到以 ERP 系統為核心再發展延伸的幾個整合資訊系統，以下何者為非？',
         options: [
@@ -6654,6 +7317,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '664',
+        category: '帳號與權限',
         question: '系統預設之超級使用者帳號是？',
         options: ['ds', 'DS', 'DSC', 'dsc'],
         correctIndex: 1,
@@ -6661,6 +7325,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '665',
+        category: '操作介面',
         question: '「鍵值（KEY）」的欄位在 WF ERP 系統的作業畫面是哪種顏色？',
         options: ['白色', '黃色', '紅色', '孔雀綠色'],
         correctIndex: 3,
@@ -6668,6 +7333,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '666',
+        category: '導入與效益',
         question: '以下何者非 ERP 系統導入效益？',
         options: [
           '企業流程 BPR 的最佳時機',
@@ -6680,6 +7346,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '667',
+        category: '報表',
         question:
           'WF ERP 系統報表格式可以有類似 EXCEL 的凍結窗格功能，下列何者正確？',
         options: ['處理縮排', '對齊用十字線', '折行', '固定欄位'],
@@ -6688,6 +7355,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '668',
+        category: '導入與效益',
         question:
           '若 ERP 推動時，假設專案組織分為企業主/E 化規劃小組/E 化執行小組，而有關 E 化規劃小組權責的描述，以下何者為非？',
         options: [
@@ -6701,6 +7369,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '669',
+        category: '系統架構',
         question: '有關資訊單位災難復原計畫的描述，何者為非？',
         options: [
           '不管資訊應用系統多寡與大小，企業均應就資訊系統的運作建置災難復原計畫',
@@ -6713,6 +7382,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '670',
+        category: '概念',
         question: '以下何者不是 WF ERP 的資訊控制模式「參數控制」之作業目的？',
         options: [
           '保留系統彈性',
@@ -6725,6 +7395,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '671',
+        category: '導入與效益',
         question: '鼎新顧問輔導之 ERP 導入「教育訓練」階段，下列說明何者有誤？',
         options: [
           '為避免影響企業運作，ERP 培訓一般員工即可，無須涉及主管職',
@@ -6737,6 +7408,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '672',
+        category: '導入與效益',
         question: '衡量企業 e 化程度的指標，下列何者為非？',
         options: [
           '流程 e 化的比率',
@@ -6749,6 +7421,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '673',
+        category: '計算',
         question:
           'H 為一個採購件，4/01 良品倉庫有 100PCS，不良品倉庫有 50PCS，4/03 當天須領料 30PCS，4/05 日當天有訂單零組件須出貨 120PCS，4/08 日當天須領料 100PCS，已經發出去的採購單在 4/10 預計入庫 200PCS。（註：領料及出貨必須運用前一天的存貨量），以下日期存貨數量何者錯誤？',
         options: [
@@ -6762,6 +7435,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '674',
+        category: '導入與效益',
         question: '有關 ERP 效益之評量計算，何者描述為非？',
         options: [
           '企業應該設定評量週期，追蹤 ERP 效益是否有如期達成',
@@ -6774,6 +7448,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '675',
+        category: '系統架構',
         question:
           '有關 WF ERP 報表處理的描述何者為是？\na. 報表產生要派班中心 Dispatcher 啟動才能執行\nb. 派班中心可以不與 DB Server 同一個網域\nc. 報表產生速度很慢可以追加 APP Server 是最佳的方案\nd. 報表產生結果存在 ConductorS.ini 中',
         options: ['ab', 'a', 'abc', 'cd'],
@@ -6782,6 +7457,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '676',
+        category: '概念',
         question: 'MRP 計算後可能產生兩種計畫，請問會是哪兩種？',
         options: [
           '採購計畫與存貨計畫',
@@ -6794,6 +7470,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '677',
+        category: '導入與效益',
         question:
           '若 ERP 推動時，假設專案組織分為企業主/E 化規劃小組/E 化執行小組，而有關企業主權責的描述，以下何者為非？',
         options: [
@@ -6807,6 +7484,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '678',
+        category: '快捷鍵與按鈕',
         question: '以下有關建立作業時「刪除」功能的說明，何者有誤？',
         options: [
           '可分為「整張單據刪除」及「單身單筆刪除」兩種方式',
@@ -6819,6 +7497,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '679',
+        category: '操作介面',
         question:
           '在 WF ERP 系統裡，設定查詢的條件式「like」用法，以下何者有誤？',
         options: [
@@ -6832,6 +7511,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '680',
+        category: '報表',
         question: '以下何者不是工作佇列的處理狀態？',
         options: ['等待中', '產生中', '已完成', '鎖定中'],
         correctIndex: 1,
@@ -6839,6 +7519,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '681',
+        category: '導入與效益',
         question: '可藉 ERP 系統導入，來衡量財務效能的可用指標，以下何者為非？',
         options: [
           '應收帳款結帳時效',
@@ -6851,6 +7532,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '682',
+        category: '導入與效益',
         question: '以下何者非 ERP 系統導入效益？',
         options: [
           '透過資訊整合，提供各種查核報表',
@@ -6863,6 +7545,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '683',
+        category: '導入與效益',
         question: '以下何者不是 ERP 專案計畫內容應該具備的項目？',
         options: ['智慧財產權切結書', '專案時程', '專案組織', '專案產出'],
         correctIndex: 0,
@@ -6870,6 +7553,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '684',
+        category: '報表',
         question: '有關 WF ERP 系統之報表格式設定，以下說明何者為是？',
         options: [
           '「處理縮排」表示調整報表行距',
@@ -6882,6 +7566,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '685',
+        category: '概念',
         question:
           '設計 ERP 系統時必須了解企業的營運需求，而營運需求應包含哪些？\na. 企業價值鏈與管理重點\nb. 規章制度\nc. 作業流程\nd. 股東權益',
         options: ['abc', 'bcd', 'abd', 'acd'],
@@ -6890,6 +7575,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '686',
+        category: '概念',
         question:
           '鼎新發展出改良型之 MRP 系統，稱之為 LRP 系統，而以下描述何者為非？',
         options: [
@@ -6903,6 +7589,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '687',
+        category: '導入與效益',
         question: '以下哪一個 E 化專案組織是由 ERP 系統廠商與各部門共同組成？',
         options: ['E 化策略委員會', 'E 化規劃小組', 'E 化執行小組', '以上皆非'],
         correctIndex: 1,
@@ -6910,6 +7597,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '688',
+        category: '概念',
         question:
           '能夠通過使用最新資訊，在關鍵商務流程中消除管理合實施中的延遲，從而提高競爭力的企業」，以上是在定義資訊系統發展的哪個階段？',
         options: ['MRP', 'ERP', 'RTE', 'ERP II'],
@@ -6918,6 +7606,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '689',
+        category: '概念',
         question: '以下何者不是內部控制-九大交易循環之一？',
         options: ['薪工循環', '採購付款循環', '研發循環', '資產處分循環'],
         correctIndex: 3,
@@ -6925,6 +7614,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '690',
+        category: '概念',
         question: '以下何者不是 ERP 系統被切割成不同模組的原因？',
         options: [
           '考量企業預算問題',
@@ -6954,6 +7644,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '1',
+        category: '概念',
         question: 'ERP 的全名為何？',
         options: [
           'Extend Requirement Plan',
@@ -6966,6 +7657,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '2',
+        category: '概念',
         question: '以下哪一個 ERP 模組與業務部門的職能關聯性較低？',
         options: [
           '訂單管理系統',
@@ -6978,6 +7670,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '3',
+        category: '系統架構',
         question:
           '在 WF ERP 系統的程式及資料處理架構中，Client 端及 APP Sever 間是透過什麼程式做連結？',
         options: ['MIDAS Socket', 'BDE', '工作佇列員', 'DB Sever'],
@@ -6986,6 +7679,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '4',
+        category: '系統架構',
         question: '下列哪種作業不會由派班中心處理？',
         options: ['報表', '批次作業', '單據建立作業', '文字檔報表'],
         correctIndex: 2,
@@ -6993,6 +7687,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '5',
+        category: '操作介面',
         question:
           '在 WF ERP 系統中，資料欄位呈現孔雀綠色（如下圖），那麼其顏色意義為何？',
         options: [
@@ -7007,6 +7702,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '6',
+        category: '帳號與權限',
         question: '系統預設之最高使用權限者帳號是？',
         options: ['DSC', 'dsc', 'DS', 'ds'],
         correctIndex: 2,
@@ -7014,6 +7710,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '7',
+        category: '操作介面',
         question: '『鍵值(KEY)』的欄位在 WF ERP 系統的作業下列說明何者為非？',
         options: [
           '孔雀綠色',
@@ -7026,6 +7723,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '8',
+        category: '操作介面',
         question:
           '若要查詢某一個「備註」性質欄位，為「南」字開頭，最適合選擇的「條件式」為何？',
         options: ['=', '>=', '%Like', 'Like%'],
@@ -7034,6 +7732,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '9',
+        category: '操作介面',
         question:
           '在 WF ERP 系統裡，設定查詢的條件式「like」用法，以下何者有誤？',
         options: [
@@ -7047,6 +7746,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '10',
+        category: '快捷鍵與按鈕',
         question:
           '在 WF ERP 系統裡，若要查詢該作業之線上說明文件，可使用下列哪一個功能鍵？',
         options: ['F1', 'F2', 'F5', 'F12'],
@@ -7055,6 +7755,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '11',
+        category: '快捷鍵與按鈕',
         question:
           '在 WF ERP 系統中，若要新增一張採購單據，可按下哪一功能鍵視同為新增？',
         options: ['F1', 'F2', 'F3', 'F5'],
@@ -7063,6 +7764,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '12',
+        category: '報表',
         question: '以下何者不是工作佇列的處理狀態？',
         options: ['等待中', '產生中', '已完成', '鎖定中'],
         correctIndex: 1,
@@ -7070,6 +7772,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '13',
+        category: '報表',
         question: '當報表工作佇列的處理狀態是何種狀況才可以開啟報表？',
         options: ['處理中', '已完成', '等待中', '有問題'],
         correctIndex: 1,
@@ -7077,6 +7780,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '14',
+        category: '報表',
         question: '調整報表寬度時，WF ERP 系統會出現何種顏色的直線表示？',
         options: ['紅色', '藍色', '綠色', '黃色'],
         correctIndex: 0,
@@ -7084,6 +7788,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '15',
+        category: '報表',
         question: 'WF ERP 系統報表轉出的檔案類型，下列何者不是？',
         options: ['EXCEL 檔', '文字檔', 'Power Point 檔', 'HTML 格式'],
         correctIndex: 2,
@@ -7091,6 +7796,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '16',
+        category: '帳號與權限',
         question: '有關 WF ERP 系統使用者，登錄密碼管理的描述何者為非？',
         options: [
           '密碼長度可以統一規定',
@@ -7103,6 +7809,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '17',
+        category: '帳號與權限',
         question:
           '使用者在使用手冊裡，查看得到系統有某建立作業、畫面說明，但是在系統中卻無法執行該作業，原因可能是？',
         options: [
@@ -7116,6 +7823,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '18',
+        category: '基本資料',
         question: '有關 WF ERP 系統的「廠別資料建立」，以下描述何者有誤？',
         options: [
           '至少要建立一筆廠別資料',
@@ -7128,6 +7836,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '19',
+        category: '基本資料',
         question:
           '憑證、報表常用的備註事項及簽核程序，可以先在那一支作業建立後以便後續使用？',
         options: [
@@ -7141,6 +7850,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '20',
+        category: '基本資料',
         question:
           '關於 WF ERP 系統之基本資料「付款條件建立作業」，以下描述何者為是？',
         options: [
@@ -7154,6 +7864,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '21',
+        category: '概念',
         question: '以教材「成功科技」為例，下列何者不是採購人員之工作項目？',
         options: [
           '供應商的開發、遴選',
@@ -7166,6 +7877,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '22',
+        category: '概念',
         question: '以下那一功能不是庫存系統的範圍？',
         options: [
           '兩倉庫間的轉撥',
@@ -7178,6 +7890,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '23',
+        category: '概念',
         question: '以下何者不是訂單管理系統的效益？',
         options: [
           '掌握客戶基本資料管理',
@@ -7190,6 +7903,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '24',
+        category: '概念',
         question: '以下何者不是訂單管理系統的範圍？',
         options: [
           '報價單管理',
@@ -7202,6 +7916,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '25',
+        category: '流程',
         question:
           '有關接單出貨的流程順序，下列何者正確？\n(1)報價(2)客戶訂單(3)銷貨單(4)折讓單(5)收款單(6)結帳單',
         options: [
@@ -7215,6 +7930,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '26',
+        category: '基本資料',
         question:
           '開始建立『品號資料建立』時，有關商品的資料內容，下列敘述何者錯誤？',
         options: [
@@ -7228,6 +7944,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '27',
+        category: '基本資料',
         question:
           '『品號資料建立作業』有關【品號屬性】這個欄位的意義，下列敘述何者錯誤？',
         options: [
@@ -7241,6 +7958,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '28',
+        category: '基本資料',
         question:
           '要對『銷貨單建立作業』中的【銷貨單價】進行下限管制時，要在哪項作業先設定單價管制？',
         options: [
@@ -7254,6 +7972,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '29',
+        category: '基本資料',
         question:
           '若有零件每次進料價低量多，成本考量無需進行品管手續，在 ERP 系統的哪一項設定收料無需品檢？',
         options: [
@@ -7267,6 +7986,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '30',
+        category: '基本資料',
         question: '有關「客戶資料建立」的說明，下列敘述何者錯誤？',
         options: [
           '系統允許一家客戶有多個送貨地址',
@@ -7279,6 +7999,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '31',
+        category: '基本資料',
         question:
           '如果有一家客戶有三個固定的送貨地點，可以請客戶在哪支作業建立這三個地址，而後只要用選取即可，不需要每一張訂單手動輸入？',
         options: [
@@ -7292,6 +8013,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '32',
+        category: '單據與作業',
         question: '報價單的資料內容中下列何者一定不得空白？',
         options: ['生效日', '失效日', '贈品量', '客戶品號'],
         correctIndex: 0,
@@ -7299,6 +8021,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '33',
+        category: '單據與作業',
         question:
           '輸入客戶訂單時，欲利用複製前置單據功能複製報價單，可是卻找不到報價單資料，可能的原因是？',
         options: [
@@ -7312,6 +8035,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '34',
+        category: '單據與作業',
         question: '訂單如果已經交貨完成，單身欄位【結案碼】是呈現什麼狀態？',
         options: ['Y：自動結案', 'N：未結案', 'y：指定結案', 'n：未出貨'],
         correctIndex: 0,
@@ -7319,6 +8043,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '35',
+        category: '單據與作業',
         question:
           '有一筆客戶訂單，訂單數量 100 已交數量 90，呈現未結案狀態，而該筆訂單已確定不再出貨，請問該如何處理為佳？',
         options: [
@@ -7332,6 +8057,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '36',
+        category: '單據與作業',
         question:
           '如果針對已經確認的訂單，想要保留客戶變更的軌跡，應該如何處理最適當？',
         options: [
@@ -7345,6 +8071,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '37',
+        category: '單據與作業',
         question: '若公司銷貨時便開立發票，可將開出發票資訊輸入在哪支作業？',
         options: ['銷項發票維護作業', '發票號碼建立作業', '客戶訂單', '銷貨單'],
         correctIndex: 3,
@@ -7352,6 +8079,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '38',
+        category: '單據與作業',
         question: '『銷退單建立作業』，下列敘述何者正確？',
         options: [
           '如果是核對訂單，原來訂單為已結案，銷退後會更新為未結案',
@@ -7364,6 +8092,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '39',
+        category: '基本資料',
         question:
           '在「訂單轉採購單複製作業」時，需求日計算方式依「前置天數推算」，其中的前置天數該在下列哪一個基本資料設定？',
         options: [
@@ -7378,6 +8107,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '40',
+        category: '報表',
         question:
           '在執行「廠商交貨/品質評等作業」後，以下哪一作業無法表示出評等結果？',
         options: [
@@ -7392,6 +8122,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '41',
+        category: '單據與作業',
         question:
           '採購系統的單據性質設定作業中，下列哪一種可以做「核對採購」？',
         options: ['請購單', '核價單', '採購單', '進貨單'],
@@ -7400,6 +8131,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '42',
+        category: '流程',
         question:
           '採購人員針對請購人員提出之請購需求所進行的採購審核程序，下列何者正確？\n(1)採購單(2)請購資料更新(3)請購資料維護(4)請購單',
         options: [
@@ -7413,6 +8145,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '43',
+        category: '單據與作業',
         question: '有關『請購資料維護作業』的描述，下列何者為非？',
         options: [
           '鎖定碼可應用於表示該筆請購資料，採購人員已做過資料檢查無誤，等待發放採購單',
@@ -7425,6 +8158,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '44',
+        category: '單據與作業',
         question:
           '需求單位請購五項料件，採購人員目前只欲採購其中兩項，下列作法何者比較恰當？',
         options: [
@@ -7438,6 +8172,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '45',
+        category: '單據與作業',
         question: '透過哪支作業可將已經審核過的請購單，轉成正式的採購單？',
         options: [
           '請購變更建立作業',
@@ -7450,6 +8185,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '46',
+        category: '單據與作業',
         question:
           '採購單產生的方式有哪些？\n(1)手動新增(2)訂單轉採購單複製(3)請購資料更新(4)進貨單產生採購單',
         options: ['(1)(4)', '(1)(2)(3)', '(1)(2)(3)(4)', '(1)(2)(4)'],
@@ -7458,6 +8194,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '47',
+        category: '單據與作業',
         question: '下列何者描述適合將採購單指定結案？',
         options: [
           '廠商已經完全交貨就需要執行指定結案',
@@ -7470,6 +8207,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '48',
+        category: '單據與作業',
         question: '當採購單變更時，想要留下變更的記錄，請問要輸入哪個作業？',
         options: [
           '採購單建立作業',
@@ -7482,6 +8220,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '49',
+        category: '報表',
         question: '『廠商預計進貨表』是依何種角度查詢預計進貨資料？',
         options: ['品號', '廠商', '客戶', '採購單的預計交貨日'],
         correctIndex: 1,
@@ -7489,6 +8228,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '50',
+        category: '單據與作業',
         question:
           '『進貨單建立作業』中的【複製前置單據】功能，可複製的是什麼單據？',
         options: [
@@ -7502,6 +8242,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '51',
+        category: '單據與作業',
         question:
           '輸入進貨單時，當採購單的【預交日】小於進貨單的【進貨日】時，下列哪個欄位會顯示打勾？',
         options: ['不良碼', '逾期碼', '驗退碼', '結帳碼'],
@@ -7510,6 +8251,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '52',
+        category: '單據與作業',
         question:
           '輸入進貨單時，有四個與數量有關的欄位說明，下列描述何者有誤？',
         options: [
@@ -7523,6 +8265,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '53',
+        category: '單據與作業',
         question:
           '進貨 500 個(要算錢)，贈品 2 個(不算錢)，該如何輸入『進貨單』？',
         options: [
@@ -7536,6 +8279,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '54',
+        category: '單據與作業',
         question:
           '進貨之貨品經過驗收後，若有驗收不合格、驗退者，則檢驗狀態顯示下列何者？',
         options: ['待驗', '合格', '不良', '加嚴抽檢'],
@@ -7544,6 +8288,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '55',
+        category: '快捷鍵與按鈕',
         question: '輸入退貨單時，欲選取先前的進貨資料，是使用下列哪個功能鍵？',
         options: ['F2', 'F4', 'F6', 'F8'],
         correctIndex: 1,
@@ -7551,6 +8296,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '56',
+        category: '單據與作業',
         question:
           '有關採購系統退貨單上類型之「退貨」與「折讓」說明，下列描述何者有誤？',
         options: [
@@ -7564,6 +8310,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '57',
+        category: '單據與作業',
         question: '下列何者單據不屬於「統計資料更新作業」的統計範圍？',
         options: ['進退貨單', '結帳單', '應付憑單', '託外進退貨單'],
         correctIndex: 1,
@@ -7571,6 +8318,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '58',
+        category: '快捷鍵與按鈕',
         question:
           '品號變更資料建立時，若欲修改該品號之換算單位相關資料，需透過哪一功能鈕進行修改？',
         options: ['', '', '', ''],
@@ -7586,6 +8334,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '59',
+        category: '單據與作業',
         question:
           '下列哪一種單據對庫存的影響，正常情況下會同時有可能是增也可能是減？',
         options: ['盤盈損單', '借出單', '其他出庫單', '成本開帳單'],
@@ -7594,6 +8343,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '60',
+        category: '單據與作業',
         question:
           '『客戶反應商品-數位相機的鏡頭問題，於是研發部工程師由倉庫領取一台進行研究測試，以便釐清產品問題。』以上狀況，在系統中該如何記錄？',
         options: [
@@ -7607,6 +8357,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '61',
+        category: '單據與作業',
         question:
           '『資材部將 12 組三腳架由製造二廠移轉至製造一廠的成品倉，以便後天出貨用』若上述情況該如何在 ERP 系統裡呈現？',
         options: [
@@ -7620,6 +8371,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '62',
+        category: '單據與作業',
         question: '有關轉撥單的描述，下列敘述何者錯誤？',
         options: [
           '一進一出，不影響總體庫存量',
@@ -7632,6 +8384,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '63',
+        category: '單據與作業',
         question:
           '向廠商借入的 A 貨品 100 個，已轉進貨數量 80 個，還有 20 個尚未歸還，下列敘述何者正確？',
         options: [
@@ -7645,6 +8398,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '64',
+        category: '報表',
         question:
           '庫存管理系統中哪一張報表，可以看到品號一段期間內各個日期的進出明細？',
         options: [
@@ -7658,6 +8412,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '65',
+        category: '報表',
         question: '可利用下列哪張報表查出庫存金額或數量的【異常資料】？',
         options: [
           '庫存異動統計表',
@@ -7670,6 +8425,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '66',
+        category: '報表',
         question: '下列何者不為『進耗存統計表』結算異動別？',
         options: ['銷貨', '訂購', '轉撥', '調整'],
         correctIndex: 1,
@@ -7677,6 +8433,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '67',
+        category: '單據與作業',
         question: '關於『批號管理』的說明，下列敘述何者正確？',
         options: [
           'Ｙ：料件入/出庫時須輸入批號進行管理，若批號庫存量不足，仍可出庫',
@@ -7689,6 +8446,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '68',
+        category: '單據與作業',
         question:
           '如果計劃在『6/30』進行期中盤點，那麼在『6/20』產生盤點資料時，要輸入那一天當作盤點日期？',
         options: ['6/20', '6/25', '6/30', '7/1'],
@@ -7697,6 +8455,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '69',
+        category: '單據與作業',
         question:
           '在『實盤資料補入作業』中，不同儲位輸入時，要輸入何種符號加以分隔？',
         options: ['句號(。)', '分號(；)', '頓號(、)', '逗號(，)'],
@@ -7705,6 +8464,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '70',
+        category: '單據與作業',
         question:
           '『盤點資料建立作業』中，單身的帳面數量要執行下列何種作業後才會出現？',
         options: [
@@ -7718,6 +8478,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '71',
+        category: '單據與作業',
         question: '有關盤點程序，下列何者會調整庫存數量？',
         options: [
           '抽盤品號產生',
@@ -7744,6 +8505,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '1',
+        category: '概念',
         question: 'ERP 的全名為何？',
         options: [
           'Extend Requirement Plan',
@@ -7756,6 +8518,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '2',
+        category: '概念',
         question: '以下哪一個 ERP 模組與業務部門的職能關聯性較低？',
         options: [
           '訂單管理系統',
@@ -7768,6 +8531,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '3',
+        category: '系統架構',
         question:
           '在 WF ERP 系統的程式及資料處理架構中，Client 端及 APP Sever 間是透過什麼程式做連結？',
         options: ['MIDAS Socket', 'BDE', '工作佇列員', 'DB Sever'],
@@ -7776,6 +8540,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '4',
+        category: '系統架構',
         question: '下列哪種作業不會由派班中心處理？',
         options: ['報表', '批次作業', '單據建立作業', '文字檔報表'],
         correctIndex: 2,
@@ -7783,6 +8548,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '5',
+        category: '操作介面',
         question:
           '在 WF ERP 系統中，資料欄位呈現孔雀綠色（如下圖），那麼其顏色意義為何？',
         options: [
@@ -7797,6 +8563,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '6',
+        category: '帳號與權限',
         question: '系統預設之最高使用權限者帳號是？',
         options: ['DSC', 'dsc', 'DS', 'ds'],
         correctIndex: 2,
@@ -7804,6 +8571,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '7',
+        category: '操作介面',
         question: '『鍵值(KEY)』的欄位在 WF ERP 系統的作業下列說明何者為非？',
         options: [
           '孔雀綠色',
@@ -7816,6 +8584,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '8',
+        category: '操作介面',
         question:
           '若要查詢某一個「備註」性質欄位，為「南」字開頭，最適合選擇的「條件式」為何？',
         options: ['=', '>=', '%Like', 'Like%'],
@@ -7824,6 +8593,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '9',
+        category: '操作介面',
         question:
           '在 WF ERP 系統裡，設定查詢的條件式「like」用法，以下何者有誤？',
         options: [
@@ -7837,6 +8607,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '10',
+        category: '快捷鍵與按鈕',
         question:
           '在 WF ERP 系統裡，若要查詢該作業之線上說明文件，可使用下列哪一個功能鍵？',
         options: ['F1', 'F2', 'F5', 'F12'],
@@ -7845,6 +8616,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '11',
+        category: '快捷鍵與按鈕',
         question:
           '在 WF ERP 系統中，若要新增一張採購單據，可按下哪一功能鍵視同為新增？',
         options: ['F1', 'F2', 'F3', 'F5'],
@@ -7853,6 +8625,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '12',
+        category: '報表',
         question: '以下何者不是工作佇列的處理狀態？',
         options: ['等待中', '產生中', '已完成', '鎖定中'],
         correctIndex: 1,
@@ -7860,6 +8633,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '13',
+        category: '報表',
         question: '當報表工作佇列的處理狀態是何種狀況才可以開啟報表？',
         options: ['處理中', '已完成', '等待中', '有問題'],
         correctIndex: 1,
@@ -7867,6 +8641,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '14',
+        category: '報表',
         question: '調整報表寬度時，WF ERP 系統會出現何種顏色的直線表示？',
         options: ['紅色', '藍色', '綠色', '黃色'],
         correctIndex: 0,
@@ -7874,6 +8649,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '15',
+        category: '報表',
         question: 'WF ERP 系統報表轉出的檔案類型，下列何者不是？',
         options: ['EXCEL 檔', '文字檔', 'Power Point 檔', 'HTML 格式'],
         correctIndex: 2,
@@ -7881,6 +8657,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '16',
+        category: '帳號與權限',
         question: '有關 WF ERP 系統使用者，登錄密碼管理的描述何者為非？',
         options: [
           '密碼長度可以統一規定',
@@ -7893,6 +8670,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '17',
+        category: '帳號與權限',
         question:
           '使用者在使用手冊裡，查看得到系統有某建立作業、畫面說明，但是在系統中卻無法執行該作業，原因可能是？',
         options: [
@@ -7906,6 +8684,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '18',
+        category: '基本資料',
         question: '有關 WF ERP 系統的「廠別資料建立」，以下描述何者有誤？',
         options: [
           '至少要建立一筆廠別資料',
@@ -7918,6 +8697,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '19',
+        category: '基本資料',
         question:
           '憑證、報表常用的備註事項及簽核程序，可以先在那一支作業建立後以便後續使用？',
         options: [
@@ -7931,6 +8711,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '20',
+        category: '基本資料',
         question:
           '關於 WF ERP 系統之基本資料「付款條件建立作業」，以下描述何者為是？',
         options: [
@@ -7944,6 +8725,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '21',
+        category: '基本資料',
         question:
           '「批次需求計劃系統」只計算【納入可用量】的倉庫庫存量，請問可在哪項作業中設定？',
         options: [
@@ -7957,6 +8739,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '22',
+        category: '基本資料',
         question:
           '「行事曆建立作業」中哪一種行業別的【行事曆】，才能作為「批次需求計劃」展算時所參考的行事曆？',
         options: ['銀行', '工廠', '政府', '刷卡班別'],
@@ -7965,6 +8748,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '23',
+        category: '流程',
         question: '關於標準製程的作業流程，下列何種順序是正確的？',
         options: [
           '於「品號資料建立作業」建好標準途程→於「產品途程資料建立作業」指定產出品號之標準途程→執行「製令製程自動產生作業」產生製令之標準途程',
@@ -7977,6 +8761,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '24',
+        category: '基本資料',
         question: '下列哪一選項不在製令/託外管理系統的單據性質設定作業裡？',
         options: ['控制缺領', '控制超入', '核對製令', '自動扣料'],
         correctIndex: 3,
@@ -7984,6 +8769,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '25',
+        category: '基本資料',
         question:
           '在執行「料件用量資料複製作業」時，【輸入新主件品號】必須符合下列哪項條件？',
         options: [
@@ -7998,6 +8784,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '26',
+        category: '概念',
         question: '請問「BOM」的全名是？',
         options: [
           'Bill Of Material',
@@ -8010,6 +8797,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '27',
+        category: '計算',
         question:
           '原子筆 A1 在『第 3 階』用到元件 E，而原子筆 A2 則在『第 2 階』用到元件 E，那麼 E 的低階碼應是？',
         options: ['01', '02', '03', '00'],
@@ -8018,6 +8806,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '28',
+        category: '基本資料',
         question: '關於「Y：虛設料件」的說明，下列敘述何者錯誤？',
         options: [
           '將產品結構資料清晰化、模組化，以降低資料量及增加輸入效率。',
@@ -8030,6 +8819,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '29',
+        category: '基本資料',
         question: '「BOM 用量資料建立作業」與下列哪一個基本資料關聯度最低？',
         options: [
           '品號資料建立作業',
@@ -8042,6 +8832,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '30',
+        category: '基本資料',
         question:
           '在「BOM 用量資料建立作業」中，如果在單身新增第一筆用料明細時，序號會出現幾號？',
         options: ['0000', '0001', '0005', '0010'],
@@ -8050,6 +8841,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '31',
+        category: '基本資料',
         question:
           '如果「BOM 用量資料建立作業」中的【製程代號】不需要輸入資料，請問可以輸入以下哪一種符號表示不需要輸入資料？',
         options: ['「####」', '「****」', '「!!!!」', '「////」'],
@@ -8058,6 +8850,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '32',
+        category: '基本資料',
         question: '關於 BOM 之「生效日期、失效日期」說明，下列敘述何者錯誤？',
         options: [
           '生效日指該元件對主件之生效日期',
@@ -8070,6 +8863,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '33',
+        category: '基本資料',
         question:
           '因製程關係，需要在不同時段進行料件領用，我們可以將領用時段規劃在 BOM 用量資料哪一個欄位裡？',
         options: ['組成用量', '底數', '損耗率', '投料時距'],
@@ -8078,6 +8872,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '34',
+        category: '基本資料',
         question:
           '若標準生產 1 個成品 A 需用 1 個元件 C，依據實際生產狀況，每製造 100 個成品 A 需使用 105 個元件 C，該如何將此資訊反映在 BOM 材料用量資料裡？',
         options: [
@@ -8091,6 +8886,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '35',
+        category: '基本資料',
         question:
           '假設新產品與舊產品的用料結構差異，只在用量上有差別，那麼我們可以執行哪一支作業來節省 BOM 建立的時間？',
         options: [
@@ -8104,6 +8900,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '36',
+        category: '報表',
         question:
           '只需要列印主件的【最終組成材料】用量資料的報表，下列哪張報表最適合？',
         options: [
@@ -8117,6 +8914,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '37',
+        category: '計算',
         question:
           '有一組產品結構：A 是由 2 個 B、1 個 E 與 1 個 F 所組成， B 是由 1 個 C 與 3 個 D 所組成，F 是 1 個 G 所組成的；若以 A 的【單階材料用量清單】可查詢到的料號？',
         options: ['BEF', 'BCDEFG', 'CDEF', 'CDEG'],
@@ -8125,6 +8923,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '38',
+        category: '基本資料',
         question:
           '元件的變更會同時影響多個成品或半成品資料，可利用下列哪一作業進行變更以節省人工輸入時間？',
         options: [
@@ -8138,6 +8937,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '39',
+        category: '基本資料',
         question: '下列何者不是「元件整批修改作業」可變更項目？',
         options: ['元件新增', '元件複製', '元件刪除', '指定元件失效'],
         correctIndex: 1,
@@ -8145,6 +8945,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '40',
+        category: '單據與作業',
         question:
           '「製令/託外管理系統」中，有關「製造命令建立作業」單頭的【母製令】描述，何者為非？',
         options: [
@@ -8159,6 +8960,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '41',
+        category: '單據與作業',
         question: '下列何種單據會增加庫存的數量？',
         options: ['製造命令', '領料單', '託外進貨單', '應付憑單'],
         correctIndex: 2,
@@ -8166,6 +8968,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '42',
+        category: '概念',
         question: '下列哪一個英文名詞不可代表「製造命令」？',
         options: [
           'Standard Operation Procedure',
@@ -8178,6 +8981,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '43',
+        category: '單據與作業',
         question:
           '製令變更單的「用料重計」方式，包含\n( 1 )依變更比率重計製令單身材料用量\n( 2 ) 依 BOM 展階及變更比率重計製令單身材料用量\n( 3 )依 BOM 展階重計製令單身材料用量？',
         options: ['( 1 )( 2 )( 3 )', '( 2 )( 3 )', '( 1 )( 2 )', '( 1 )( 3 )'],
@@ -8186,6 +8990,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '44',
+        category: '單據與作業',
         question:
           '資材單位在工單生產前，將材料備妥並交由廠內生產線以便開工生產，以上動作資材單位該在 ERP 系統如何記錄？',
         options: [
@@ -8199,6 +9004,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '45',
+        category: '單據與作業',
         question: '「領料單建立作業」中【領料方式】，以下何者為是？',
         options: ['成套領料', '補足已領套數', '補足需領用量', '以上皆是'],
         correctIndex: 3,
@@ -8206,6 +9012,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '46',
+        category: '單據與作業',
         question:
           '某張製令預計生產 100PCS 的成品 A，需領用材料 B、C 及 D 各 100 PCS；\n第一次只需生產領用 30 套所需用量，但 C 料件庫存只剩 18 PCS，待 C 料補足庫存後的補領料單，該選擇何種「領用方式」？',
         options: ['成套領料', '補足需領用量', '補足已領套數', '補足已生產量'],
@@ -8214,6 +9021,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '47',
+        category: '單據與作業',
         question:
           '關於『報廢數量轉庫存異動單據產生作業』的【選擇庫別】、【輸入庫別】說明，下列敘述何者錯誤？',
         options: [
@@ -8227,6 +9035,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '48',
+        category: '單據與作業',
         question: '託外件驗退與退貨之差異的描述，下列何者有誤？',
         options: [
           '驗退：進料檢驗時發現不良，需退回廠商者',
@@ -8239,6 +9048,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '49',
+        category: '單據與作業',
         question:
           '當託外進貨單的日期大於託外製令單的【預計完工日】時，「託外進貨單建立作業」的哪個欄位會顯示打勾？',
         options: ['不良碼', '逾期碼', '驗退碼', '結帳碼'],
@@ -8247,6 +9057,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '50',
+        category: '單據與作業',
         question: '關於「退料單建立作業」的說明，下列敘述何者錯誤？',
         options: [
           '製令若需要進行領退料管制，則領退料單應輸入製令資料。',
@@ -8259,6 +9070,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '51',
+        category: '單據與作業',
         question:
           '假設本公司與加工廠商 A 協議，若加工品驗收入庫後發現有不良者，可退回給加工廠商 A，並可減少對廠商之應付帳款，請問該在哪一支作業記錄退回的資料？',
         options: [
@@ -8272,6 +9084,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '52',
+        category: '報表',
         question:
           '想要檢視已完工製令，但卻沒有領料的異常狀況時，可以查詢哪一張報表？',
         options: [
@@ -8285,6 +9098,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '53',
+        category: '單據與作業',
         question:
           '關於「批次需求計劃產生」中【已發放料件之補充方式】的《項目》，下列何者正確？',
         options: ['不再補充', '重新補充', '補充差額', '以上皆是'],
@@ -8294,6 +9108,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '54',
+        category: '報表',
         question:
           '執行「批次需求計劃產生」前，要先產生什麼報表來檢查【基本資料】是否皆已輸入？',
         options: [
@@ -8307,6 +9122,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '55',
+        category: '單據與作業',
         question: '執行「批次需求計劃產生」時，可選擇計劃來源不包含下列何者？',
         options: ['採購單', '客戶訂單', '製造命令單', '生產計劃'],
         correctIndex: 0,
@@ -8314,6 +9130,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '56',
+        category: '單據與作業',
         question:
           '執行「批次需求計劃產生」時，對於所需產生的計劃說明，下列敘述何者錯誤？',
         options: [
@@ -8327,6 +9144,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '57',
+        category: '基本資料',
         question:
           '執行「批次需求計劃產生」時，所選的「補貨政策」應事先於哪一個基本資料設定？',
         options: [
@@ -8340,6 +9158,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '58',
+        category: '概念',
         question: 'LRP 系統的【十大量】，下列何者不是供給量？',
         options: ['計劃採購量', '計劃領用量', '計劃生產量', '請拋採未確認量'],
         correctIndex: 1,
@@ -8347,6 +9166,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '59',
+        category: '基本資料',
         question: '「批次需求計劃系統」不會將哪一種「屬性」的品號納入計算？',
         options: ['自製件', '託外加工件', '採購件', 'Feature 件'],
         correctIndex: 3,
@@ -8354,6 +9174,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '60',
+        category: '計算',
         question:
           '某一訂單需採購件 A 共 1000 pcs，目前無任何可用量，假設 A 之「最低補量」為 1000 pcs，「補量倍量」為 36 pcs，請問應建議採購多少？',
         options: ['1000 pcs', '1005 pcs', '1008 pcs', '1036 pcs'],
@@ -8362,6 +9183,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '61',
+        category: '計算',
         question:
           '某一採購件在 2/20 發放了毛需求 100 pcs 至採購單，在 2/21 毛需求更改為 110 pcs，若針對變更後的需求再執行一次 LRP 計劃，同時選擇「對於已發放料件之補充方式＝不再補充」，系統在 2/21 會建議採購多少數量？',
         options: ['0 pcs', '10 pcs', '100 pcs', '110 pcs'],
@@ -8370,6 +9192,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '62',
+        category: '單據與作業',
         question:
           '批次需求計劃系統中，關於計劃的「鎖定」說明，下列敘述何者錯誤？',
         options: [
@@ -8383,6 +9206,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '63',
+        category: '報表',
         question:
           '執行「批次需求計劃產生」之後，可列印以下哪張報表查詢【採購計劃】資料？',
         options: [
@@ -8396,6 +9220,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '64',
+        category: '基本資料',
         question:
           '要設定採購計劃發放為【請購單】或是【採購單】，請問要在下列哪項作業中設定？',
         options: [
@@ -8409,6 +9234,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '65',
+        category: '概念',
         question: '關於「製程管理系統」的【效益】，下列敘述何者錯誤？',
         options: [
           '管控【在製品】狀況。',
@@ -8421,6 +9247,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '66',
+        category: '流程',
         question:
           '請將下列項目排序構成「生產製程派工」流程，\n( 1 )製令製程建立\n( 2 )製造命令建立\n( 3 )生產製造需求\n( 4 )判斷需製程管理？',
         options: [
@@ -8434,6 +9261,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '67',
+        category: '流程',
         question: '決定【製令製程】之前，必須先開立什麼單據？',
         options: ['製造命令(工單)', '訂單', '採購單', '領料單'],
         correctIndex: 0,
@@ -8441,6 +9269,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '68',
+        category: '單據與作業',
         question:
           '假設我們要將台北生產線一課某一製程的完工品移轉到給加工廠商 A 進行下一道加工，請問應該以何種單據記錄上述事件？',
         options: ['製程投料單', '製程移轉單', '製程入庫單', '製程報工單'],
@@ -8449,6 +9278,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '69',
+        category: '單據與作業',
         question:
           '關於「製令製程建立作業」中【待轉數量】的說明，下列何者正確？',
         options: [
@@ -8462,6 +9292,7 @@ const rawSubjects: Subjects = {
       {
         type: 'single_choice',
         id: '70',
+        category: '報表',
         question:
           '下列哪一張報表可用來統計各生產線每日的生產狀況(人時、機時..等)？',
         options: [

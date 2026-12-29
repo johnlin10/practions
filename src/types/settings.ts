@@ -129,6 +129,8 @@ export interface AppSettings {
   bankGroup: BankGroup
   // 一般題庫的選項顯示方式（所有一般題庫共用）
   bankOptions: BankOptions
+  // 有分類的題庫：依分類分成多個列表顯示（所有題庫共用）
+  bankByCategory: boolean
   // 節日裝飾總開關（聖誕下雪、跨年倒數與煙火等共用，沿用原鍵名相容既有用戶設定）
   christmasSnow: boolean
   // 聖誕下雪的雪量與風勢（風越強雪越斜吹、帶陣風與略快飄動）
@@ -184,6 +186,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   bankSort: 'none',
   bankGroup: 'none',
   bankOptions: 'all',
+  bankByCategory: false,
   christmasSnow: true,
   snowAmount: 'default',
   snowWind: 'still',

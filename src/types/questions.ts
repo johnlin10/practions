@@ -17,6 +17,7 @@ export const QUESTION_TYPE_LABELS: Record<QuestionTypeId, string> = {
 export interface SingleChoiceQuestion {
   type: 'single_choice'
   id: string
+  category?: string // 題目分類（如「概念」），自由命名；沒有設定時為「未分類」
   question: string
   options: string[]
   images?: string[] // 題目附圖的檔名（src/data/images/）
@@ -29,6 +30,7 @@ export interface SingleChoiceQuestion {
 export interface MultipleChoiceQuestion {
   type: 'multiple_choice'
   id: string
+  category?: string // 題目分類（如「概念」），自由命名；沒有設定時為「未分類」
   question: string
   options: string[]
   images?: string[] // 題目附圖的檔名（src/data/images/）
@@ -41,6 +43,7 @@ export interface MultipleChoiceQuestion {
 export interface TrueFalseQuestion {
   type: 'true_false'
   id: string
+  category?: string // 題目分類（如「概念」），自由命名；沒有設定時為「未分類」
   question: string
   correctAnswer: boolean
 }
@@ -49,6 +52,7 @@ export interface TrueFalseQuestion {
 export interface VocabularyQuestion {
   type: 'vocabulary'
   id: string
+  category?: string // 題目分類（如「概念」），自由命名；沒有設定時為「未分類」
   english: string
   chinese: string
   // 題庫裡中文一樣的其他英文（例如 AI 和 artificial intelligence），載入題庫時算好

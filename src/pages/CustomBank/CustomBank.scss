@@ -536,6 +536,36 @@ button.custom-bank-row:not(:disabled):active {
   }
 }
 
+/* ------------------------------ 分類 ------------------------------ */
+
+.custom-bank-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  // 按鈕往上抬 3px，留出空間才不會貼到輸入框
+  padding-top: 3px;
+  border-radius: 0;
+
+  > button {
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 8px;
+
+    &.on,
+    &.on:not(:disabled):hover {
+      color: var(--primary-text-color);
+      background-color: var(--primary-background-color);
+      border-color: var(--primary-color);
+      box-shadow: 0 3px 0 var(--primary-color);
+    }
+
+    &.on:not(:disabled):active {
+      box-shadow: 0 0 0 var(--primary-color);
+    }
+  }
+}
+
 /* ------------------------------ 底部按鈕 ------------------------------ */
 
 .custom-bank-dock {

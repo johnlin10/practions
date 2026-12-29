@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import Modal from '@/components/Modal/Modal'
+import CategoryField from './CategoryField'
 import Field from './Field'
 import { QuestionFields, QuestionTypeSwitch } from './QuestionFields'
 import { parseWord, type ImportRow } from './table'
@@ -8,6 +9,8 @@ import { parseForm, type FormError } from './utils'
 interface FixRowModalProps {
   open: boolean
   row: ImportRow
+  // 題庫裡已經用過的分類
+  categories: string[]
   onClose: () => void
   onApply: (row: ImportRow) => void
   onSkip: () => void
@@ -20,6 +23,7 @@ interface FixRowModalProps {
 function FixRowModal({
   open,
   row,
+  categories,
   onClose,
   onApply,
   onSkip,
@@ -83,6 +87,7 @@ function FixRowModal({
             />
             <QuestionFields
               form={form}
+              categories={categories}
               error={error}
               onChange={(next) => {
                 setForm(next)
@@ -116,6 +121,14 @@ function FixRowModal({
                 </Field>
               )
             })}
+            <CategoryField
+              value={word.category}
+              categories={categories}
+              onChange={(category) => {
+                setWord({ ...word, category })
+                setError(undefined)
+              }}
+            />
           </>
         )}
       </form>

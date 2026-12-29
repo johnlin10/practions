@@ -21,6 +21,8 @@ export interface QuestionForm {
   options: { text: string; correct: boolean }[]
   // 是非題的答案；還沒選時為 null
   answer: boolean | null
+  // 空字串為未分類
+  category: string
 }
 
 export const optionLetter = (index: number): string =>
@@ -31,11 +33,16 @@ export const emptyForm = (type: FormType = 'single_choice'): QuestionForm => ({
   question: '',
   options: Array.from({ length: 4 }, () => ({ text: '', correct: false })),
   answer: null,
+  category: '',
 })
 
 export function toForm(question: Question): QuestionForm {
   if (question.type === 'vocabulary') return emptyForm()
-  const form = { ...emptyForm(question.type), question: question.question }
+  const form = {
+    ...emptyForm(question.type),
+    question: question.question,
+    category: question.category ?? '',
+  }
   if (question.type === 'true_false')
     return { ...form, answer: question.correctAnswer }
   return {
@@ -65,7 +72,7 @@ export function changeType(form: QuestionForm, type: FormType): QuestionForm {
 }
 
 export interface FormError {
-  field: 'question' | 'answer'
+  field: 'question' | 'answer' | 'category'
   message: string
 }
 
@@ -81,6 +88,7 @@ export function parseForm(
     // 新題目儲存時才編題號，檢查時先借用一個
     id: id || '1',
     question: form.question,
+    category: form.category,
     options: options.map((o) => o.text),
     correctIndex: correct[0],
     correctIndexes: correct,
@@ -91,7 +99,7 @@ export function parseForm(
   const field = String(issue.path[0] ?? '')
   return {
     error: {
-      field: field === 'question' ? 'question' : 'answer',
+      field: field === 'question' || field === 'category' ? field : 'answer',
       message:
         field === 'correctIndex' || field === 'correctAnswer'
           ? '請選擇正確答案'
@@ -100,10 +108,11 @@ export function parseForm(
   }
 }
 
-/** 題目列表的第二行：題型與正確答案。 */
+/** 題目列表的第二行：分類、題型與正確答案。 */
 export function describeAnswer(question: Question): string {
-  if (question.type === 'vocabulary') return question.chinese
-  const label = QUESTION_TYPE_LABELS[question.type].replace('題', '')
+  const prefix = question.category ? `${question.category} · ` : ''
+  if (question.type === 'vocabulary') return prefix + question.chinese
+  const label = prefix + QUESTION_TYPE_LABELS[question.type].replace('題', '')
   if (question.type === 'true_false')
     return `${label} · ${question.correctAnswer ? 'O' : 'X'}`
   const indexes =
